@@ -15,6 +15,7 @@ import { InstancesService } from '../instances/instances.service';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import { testPack } from '../../../test/packs/test-pack';
 import { AgentSessionService } from './agent-session.service';
+import { InstanceStreamService } from './instance-stream.service';
 import { TranscriptService } from './transcript.service';
 import type { IConnectionsService } from '../connections/connections.service.interface';
 
@@ -93,8 +94,10 @@ function createHarness(scriptPrompts: unknown[]) {
     okConnections,
   );
 
+  const stream = new InstanceStreamService();
   const sessions = new AgentSessionService(
     transcript,
+    stream,
     events,
     instances,
     workspaces,

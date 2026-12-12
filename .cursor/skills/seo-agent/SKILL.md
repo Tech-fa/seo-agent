@@ -36,7 +36,7 @@ docs/work-items.json
 
 Core modules (spec §7): `store`, `workspaces`, `agents`, `instances`, `tasks`, `loop`, `agent-session`, `tools`, `connections`, `browser`, `mail`, `git`, `approvals`, `changes`, `views`.
 
-## Agent session (WI-3006)
+## Agent session (WI-3006, WI-3008)
 
 - One `agent acp` child per instance (`AGENT_BIN` / `resolveAgentBin()`, args `acp`); cwd = workspace `realPath`; child env drops `APP_HOME`.
 - `AcpClient` speaks JSON-RPC NDJSON (`initialize`, `session/new` with `mcpServers`, `session/prompt`, `session/cancel`); handles `session/update` and `session/request_permission`.
@@ -45,6 +45,7 @@ Core modules (spec §7): `store`, `workspaces`, `agents`, `instances`, `tasks`, 
 - Transcripts: `transcripts` collection via `TranscriptService` (per update, `instanceId`, `runId`, `recordedAt`).
 - Tests: `api/test/fake-acp-agent.js` + `session-manager.spec.ts`, `permission-policy.spec.ts`, `transcript.spec.ts`.
 - Spike: `api/scripts/acp-spike.ts`; notes `docs/acp-notes.md`; spec `docs/agent-session-spec.md`; manual `docs/verification/WI-3006.md`.
+- **Conversation (WI-3008):** `GET /api/instances/:id/stream` (SSE + `Last-Event-ID`), `GET .../transcript`, `POST .../messages` (`cancelPass`, queue max 20). `InstanceStreamHub`, `messages.service.ts`, `stream.controller.ts`. Console `web/src/components/ConversationPanel.vue` (DOMPurify markdown, queue). Tests: `stream.controller.spec.ts`, `messages.service.spec.ts`, `ConversationPanel.spec.ts`.
 
 ## Instances (WI-3005)
 
@@ -115,6 +116,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- WI-3008: Per-instance SSE session stream with Last-Event-ID resume, queued chat with cancel-pass, transcript API, and ConversationPanel in the instance view.
 - WI-3006: ACP `agent acp` sessions per instance with permission policy, restart backoff, transcripts, fake ACP agent, and `acp-spike` notes.
 - WI-3005: Instances API with requirement checks, ajv settings, state machine, profile manual overrides, budget counters, and `instance.created` events.
 - WI-3004: Pack SDK (`AgentPack`, `defineAgentPack`), agent registry with validation and namespacing, seed task/view sync, test pack, `GET /api/agents`, `docs/agents/README.md`.

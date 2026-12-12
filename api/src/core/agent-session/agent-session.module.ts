@@ -3,6 +3,9 @@ import { InstancesModule } from '../instances/instances.module';
 import { StoreModule } from '../store/store.module';
 import { WorkspacesModule } from '../workspaces/workspaces.module';
 import { AgentSessionService } from './agent-session.service';
+import { InstanceStreamService } from './instance-stream.service';
+import { MessagesService } from './messages.service';
+import { StreamController } from './stream.controller';
 import { TranscriptService } from './transcript.service';
 
 @Module({
@@ -11,7 +14,18 @@ import { TranscriptService } from './transcript.service';
     forwardRef(() => InstancesModule),
     forwardRef(() => WorkspacesModule),
   ],
-  providers: [AgentSessionService, TranscriptService],
-  exports: [AgentSessionService, TranscriptService],
+  controllers: [StreamController],
+  providers: [
+    AgentSessionService,
+    InstanceStreamService,
+    MessagesService,
+    TranscriptService,
+  ],
+  exports: [
+    AgentSessionService,
+    InstanceStreamService,
+    MessagesService,
+    TranscriptService,
+  ],
 })
 export class AgentSessionModule {}

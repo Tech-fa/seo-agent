@@ -25,6 +25,8 @@ let promptIndex = 0;
 let sessionId = 'fake-session';
 let sessionCwd = process.cwd();
 let outboundId = 0;
+/** @type {{ respond: () => void } | null} */
+let heldPrompt = null;
 
 const rl = readline.createInterface({ input: process.stdin });
 
@@ -60,6 +62,10 @@ rl.on('line', (line) => {
 
   if (msg.method === 'session/cancel') {
     respond(msg.id, {});
+    if (heldPrompt) {
+      heldPrompt.respond();
+      heldPrompt = null;
+    }
     return;
   }
 
@@ -70,29 +76,40 @@ rl.on('line', (line) => {
     };
     promptIndex += 1;
 
-    if (scenario.exitDuringPrompt) {
-      process.exit(0);
-    }
+    const finishPrompt = () => {
+      if (scenario.exitDuringPrompt) {
+        process.exit(0);
+      }
 
-    for (const update of scenario.updates ?? []) {
-      send({
-        jsonrpc: '2.0',
-        method: 'session/update',
-        params: { sessionId, update },
+      for (const update of scenario.updates ?? []) {
+        send({
+          jsonrpc: '2.0',
+          method: 'session/update',
+          params: { sessionId, update },
+        });
+      }
+
+      if (scenario.requestPermission) {
+        const permId = outboundId++;
+        send({
+          jsonrpc: '2.0',
+          id: permId,
+          method: 'session/request_permission',
+          params: scenario.requestPermission,
+        });
+      }
+
+      respond(msg.id, {
+        stopReason: scenario.stopReason ?? 'end_turn',
       });
+    };
+
+    if (scenario.holdUntilCancel) {
+      heldPrompt = { respond: finishPrompt };
+      return;
     }
 
-    if (scenario.requestPermission) {
-      const permId = outboundId++;
-      send({
-        jsonrpc: '2.0',
-        id: permId,
-        method: 'session/request_permission',
-        params: scenario.requestPermission,
-      });
-    }
-
-    respond(msg.id, { stopReason: scenario.stopReason ?? 'end_turn' });
+    finishPrompt();
     return;
   }
 

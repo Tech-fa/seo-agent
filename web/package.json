@@ -11,6 +11,9 @@
     "lint": "eslint --config ../eslint.config.mjs src"
   },
   "dependencies": {
+    "@types/dompurify": "^3.0.5",
+    "dompurify": "^3.5.1",
+    "marked": "^18.4.1",
     "pinia": "^3.0.4",
     "vue": "^3.5.25",
     "vue-router": "^4.6.3"
