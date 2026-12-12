@@ -48,13 +48,17 @@ export const testPack = defineAgentPack({
       handler: async (_ctx, input) => input,
     },
     {
-      name: 'report',
-      description: 'Writes a report document (test namespacing).',
+      name: 'write',
+      description: 'Writes an item document for tool allowlist tests.',
       inputSchema: {
         type: 'object',
         properties: { text: { type: 'string' } },
       },
-      handler: async () => ({ ok: true }),
+      handler: async (ctx, input) =>
+        ctx.store.put('test_pack_items', {
+          id: `item-${Date.now()}`,
+          text: (input as { text?: string }).text ?? '',
+        }),
     },
   ],
   summaryProviders: [

@@ -1,6 +1,6 @@
 # Agent session (WI-3006)
 
-Implements platform spec §3.5 (FR-SES-01, FR-SES-05, FR-SES-06, FR-SES-07) and FR-GIT-04.
+Implements platform spec §3.5 (FR-SES-01, FR-SES-02, FR-SES-05, FR-SES-06, FR-SES-07) and FR-GIT-04.
 
 ## Runtime
 

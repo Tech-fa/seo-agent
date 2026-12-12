@@ -23,6 +23,7 @@ export interface RegisteredPackState {
 
 export interface RegisteredPackContributions {
   settingsSchema?: Record<string, unknown>;
+  profileSchema?: Record<string, unknown>;
   seedTasks: PackSeedTask[];
   tools: (PackToolDefinition & { namespacedName: string })[];
   summaryProviders: (PackSummaryProvider & { namespacedId: string })[];

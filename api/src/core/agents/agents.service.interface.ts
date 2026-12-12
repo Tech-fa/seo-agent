@@ -50,6 +50,8 @@ export interface IAgentsService {
 
   getSettingsSchema(kindId: string): Record<string, unknown> | undefined;
 
+  getProfileSchema(kindId: string): Record<string, unknown> | undefined;
+
   getDiscoveryTaskSlug(kindId: string): string | undefined;
 
   getPackState(kindId: string): RegisteredPackState | null;

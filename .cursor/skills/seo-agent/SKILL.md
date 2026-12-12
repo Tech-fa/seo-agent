@@ -40,6 +40,7 @@ Core modules (spec §7): `store`, `workspaces`, `agents`, `instances`, `tasks`, 
 
 - One `agent acp` child per instance (`AGENT_BIN` / `resolveAgentBin()`, args `acp`); cwd = workspace `realPath`; child env drops `APP_HOME`.
 - `AcpClient` speaks JSON-RPC NDJSON (`initialize`, `session/new` with `mcpServers`, `session/prompt`, `session/cancel`); handles `session/update` and `session/request_permission`.
+- `session/new` includes MCP server `agent-platform` (`mcp-bridge.ts` stdio → `POST /api/tools/mcp/*` on 127.0.0.1; per-session token).
 - `PermissionPolicy` allows in-workspace edits; denies git commit/push/reset/rebase/checkout/switch/branch delete/clean, rm of tracked paths, and paths outside the workspace. Decisions → `session.permission_decision` events.
 - Restarts: backoff 10 s / 60 s / 300 s; fourth failure in an hour → instance `waiting` / `session_unstable`. Failed pass → `run.failed` / `session_exited`.
 - Transcripts: `transcripts` collection via `TranscriptService` (per update, `instanceId`, `runId`, `recordedAt`).
@@ -78,14 +79,25 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Tech stack (D1)
 
-- **API:** Node 22, NestJS 11, TypeScript strict, **better-sqlite3** (WAL JSON document store), Jest; ajv, MCP, etc. on later items.
+- **API:** Node 22, NestJS 11, TypeScript strict, **better-sqlite3** (WAL JSON document store), Jest; ajv, `@modelcontextprotocol/sdk`, zod.
 - **Console:** Vue 3 script setup, TypeScript, Vite, Vue Router 4, Pinia, Vitest.
 - **Agent runtime:** Cursor CLI `agent acp` (ACP sessions, WI-3006).
+
+## Tools (WI-3007)
+
+- **Registry:** `api/src/core/tools/tool-registry.ts` merges platform builtins and pack tools (namespaced).
+- **Allowlists:** pass = task tools + `run.report`; chat = read-only only; idle refuses calls (`tool_not_allowed`).
+- **Scope:** `scoped-store.ts` filters pack collections by `instanceId` (collection prefix `kind_with_underscores`, hyphens in kind id → `_`).
+- **Bridge:** `mcp-bridge.ts` via `@modelcontextprotocol/sdk`; env `AGENT_PLATFORM_API_BASE`, `AGENT_PLATFORM_TOOL_TOKEN`.
+- **Builtins:** `store.read`, `profile.read`, `profile.write` (optional pack `profileSchema`), `run.report`.
+- **Redaction:** `redactor.ts` (sensitive keys and URL userinfo; summaries ≤ 2,000 chars).
+- **Spec:** `docs/tools-spec.md`.
+- **Tests:** `api/test/tools-bridge.spec.ts`, `tool-registry.spec.ts`, `tool-context.spec.ts`, `redactor.spec.ts`, `tools.controller.spec.ts`.
 
 ## Agent packs and registry (WI-3004)
 
 - **SDK:** `api/src/core/sdk/` — `defineAgentPack`, `SDK_VERSION` (1), `AgentPack` types, re-exported platform service interfaces.
-- **Registry:** discovers `api/src/agents/*/index.js` at startup via `load-agent-packs.ts`, validates with ajv, namespaces tools (`kind.name`), collections (`kind_name`), records disabled packs without stopping others.
+- **Registry:** discovers `api/src/agents/*/index.js` at startup via `load-agent-packs.ts`, validates with ajv, namespaces tools (`kind.name`), collections (`kind_with_hyphens_as_underscores` + `_` + local name), records disabled packs without stopping others.
 - **State:** `agent_kinds` collection documents enabled flag, version, problems; seed tasks/views upserted into `tasks` / `views` by `seedVersion` (skips rows with `editedByYou`).
 - **API:** `GET /api/agents` → `{ kinds: [...] }`.
 - **Docs:** `docs/agents/README.md`; manual checklist `docs/verification/WI-3004.md`.
@@ -115,6 +127,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- WI-3007: Unified tool registry, MCP stdio bridge, per-pass allowlists, scoped store context, redacted run records, and built-in platform tools.
 - WI-3006: ACP `agent acp` sessions per instance with permission policy, restart backoff, transcripts, fake ACP agent, and `acp-spike` notes.
 - WI-3005: Instances API with requirement checks, ajv settings, state machine, profile manual overrides, budget counters, and `instance.created` events.
 - WI-3004: Pack SDK (`AgentPack`, `defineAgentPack`), agent registry with validation and namespacing, seed task/view sync, test pack, `GET /api/agents`, `docs/agents/README.md`.
