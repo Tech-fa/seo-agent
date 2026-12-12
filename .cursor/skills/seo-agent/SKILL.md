@@ -36,6 +36,17 @@ docs/work-items.json
 
 Core modules (spec §7): `store`, `workspaces`, `agents`, `instances`, `tasks`, `loop`, `agent-session`, `tools`, `connections`, `browser`, `mail`, `git`, `approvals`, `changes`, `views`.
 
+## Loop (WI-3012)
+
+- **Scheduler:** `LoopService` ticks every 30 s, respects `platform_config` (`maxConcurrentPasses`, `passTimeoutMinutes`) and per-instance `loop.passIntervalMinutes` (default 30) from last pass end.
+- **Pass:** write lock for full pass → discovery first pass (no choice) or eligibility → choice prompt (`task.choose`) → task tools + `run.report`. Runs in `runs` collection.
+- **Eligibility:** `api/src/core/loop/eligibility.ts` (+ pack rules, budgets, changes lock hook, `requiresData`).
+- **Prompt:** role + eligible tasks + summary providers (messages, approvals, changes, neighbours, pack providers) ≤ 12k chars (`prompt-builder.ts`).
+- **Tools:** `task.choose` in `builtin-tools.ts`; `PassContextStore` in `api/src/core/tools/pass-context.store.ts`.
+- **Recovery:** `recoverInterruptedPasses` on startup (FR-LOOP-09).
+- **Spec:** `docs/loop-spec.md`.
+- **Tests:** `scheduler.spec.ts`, `eligibility.spec.ts`, `prompt-builder.spec.ts`, `pass.spec.ts`.
+
 ## Agent session (WI-3006, WI-3008)
 
 - One `agent acp` child per instance (`AGENT_BIN` / `resolveAgentBin()`, args `acp`); cwd = workspace `realPath`; child env drops `APP_HOME`.

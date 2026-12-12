@@ -10,9 +10,16 @@ export interface RunRecord {
   id: string;
   workspaceId: string;
   instanceId: string;
+  taskId?: string;
+  reason?: string;
+  startedAt?: string;
+  endedAt?: string;
+  failureReason?: string;
   toolCalls?: ToolCallRecord[];
   outcome?: string;
   summary?: string;
+  changes?: string[];
+  commits?: string[];
   createdAt: string;
   updatedAt: string;
 }

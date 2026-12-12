@@ -6,6 +6,7 @@ import { SqliteStore } from '../store/sqlite-store';
 import { StoreService } from '../store/store.service';
 import { RUNS_COLLECTION } from './builtin-tools';
 import { ToolsController } from './tools.controller';
+import { PassContextStore } from './pass-context.store';
 import { ToolsService } from './tools.service';
 import type { IConnectionsService } from '../connections/connections.service.interface';
 import { WorkspacesService } from '../workspaces/workspaces.service';
@@ -70,7 +71,13 @@ describe('ToolsController (AC-4)', () => {
       okConnections,
     );
 
-    const tools = new ToolsService(store, events, agents, instances);
+    const tools = new ToolsService(
+      store,
+      events,
+      agents,
+      instances,
+      new PassContextStore(),
+    );
     tools.onModuleInit();
 
     const controller = new ToolsController(tools);

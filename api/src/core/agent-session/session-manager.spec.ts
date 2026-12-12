@@ -14,6 +14,7 @@ import { StoreService } from '../store/store.service';
 import { InstancesService } from '../instances/instances.service';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import { testPack } from '../../../test/packs/test-pack';
+import { PassContextStore } from '../tools/pass-context.store';
 import { ToolsService } from '../tools/tools.service';
 import { AgentSessionService } from './agent-session.service';
 import { InstanceStreamService } from './instance-stream.service';
@@ -96,7 +97,13 @@ function createHarness(scriptPrompts: unknown[]) {
   );
 
   const stream = new InstanceStreamService();
-  const tools = new ToolsService(store, events, agents, instances);
+  const tools = new ToolsService(
+    store,
+    events,
+    agents,
+    instances,
+    new PassContextStore(),
+  );
   tools.onModuleInit();
 
   const sessions = new AgentSessionService(

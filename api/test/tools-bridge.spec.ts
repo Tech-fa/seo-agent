@@ -13,6 +13,7 @@ import { InstancesService } from '../src/core/instances/instances.service';
 import { EventsService } from '../src/core/store/events.service';
 import { SqliteStore } from '../src/core/store/sqlite-store';
 import { StoreModule } from '../src/core/store/store.module';
+import { PassContextStore } from '../src/core/tools/pass-context.store';
 import { StoreService } from '../src/core/store/store.service';
 import { ToolsController } from '../src/core/tools/tools.controller';
 import { ToolsService } from '../src/core/tools/tools.service';
@@ -97,7 +98,13 @@ describe('tools MCP bridge (AC-1)', () => {
       okConnections,
     );
 
-    const tools = new ToolsService(store, events, agents, instances);
+    const tools = new ToolsService(
+      store,
+      events,
+      agents,
+      instances,
+      new PassContextStore(),
+    );
     tools.onModuleInit();
 
     const stream = new InstanceStreamService();
