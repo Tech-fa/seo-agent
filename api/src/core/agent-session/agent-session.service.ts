@@ -6,6 +6,7 @@ import {
 } from './permission-policy';
 import { InstanceSessionManager } from './session-manager';
 import { TranscriptService } from './transcript.service';
+import { InstanceStreamService } from './instance-stream.service';
 import { EventsService } from '../store/events.service';
 import { InstancesService } from '../instances/instances.service';
 import type { IInstancesService } from '../instances/instances.service.interface';
@@ -23,11 +24,16 @@ export class AgentSessionService
 {
   readonly moduleId = 'agent-session' as const;
   private readonly sessions = new Map<string, InstanceSessionManager>();
+  private readonly promptSettledListeners = new Set<
+    (instanceId: string, runId: string) => void
+  >();
+  private readonly updateUnsubs = new Map<string, () => void>();
   private spawnOverride: ((cwd: string) => AcpClientSpawnOptions) | null =
     null;
 
   constructor(
     private readonly transcript: TranscriptService,
+    private readonly stream: InstanceStreamService,
     private readonly events: EventsService,
     @Inject(forwardRef(() => InstancesService))
     private readonly instances: IInstancesService,
@@ -46,6 +52,10 @@ export class AgentSessionService
   }
 
   onModuleDestroy(): void {
+    for (const unsub of this.updateUnsubs.values()) {
+      unsub();
+    }
+    this.updateUnsubs.clear();
     for (const session of this.sessions.values()) {
       session.close();
     }
@@ -68,6 +78,8 @@ export class AgentSessionService
   }
 
   closeInstanceSession(instanceId: string): void {
+    this.updateUnsubs.get(instanceId)?.();
+    this.updateUnsubs.delete(instanceId);
     const manager = this.sessions.get(instanceId);
     manager?.close();
     this.sessions.delete(instanceId);
@@ -85,6 +97,20 @@ export class AgentSessionService
   async cancelPrompt(instanceId: string): Promise<void> {
     const manager = this.sessions.get(instanceId);
     await manager?.cancel();
+  }
+
+  isPromptInProgress(instanceId: string): boolean {
+    return this.sessions.get(instanceId)?.isPromptActive() ?? false;
+  }
+
+  getActiveRunId(instanceId: string): string | null {
+    return this.sessions.get(instanceId)?.getActiveRunId() ?? null;
+  }
+
+  registerPromptSettledListener(
+    listener: (instanceId: string, runId: string) => void,
+  ): void {
+    this.promptSettledListeners.add(listener);
   }
 
   getSessionManagerForTests(instanceId: string): InstanceSessionManager | null {
@@ -121,8 +147,28 @@ export class AgentSessionService
         return [this.tools.mcpServerConfigForInstance(instanceId)];
       },
     );
+    this.wireStream(instanceId, manager);
     this.sessions.set(instanceId, manager);
     return manager;
+  }
+
+  private wireStream(
+    instanceId: string,
+    manager: InstanceSessionManager,
+  ): void {
+    this.updateUnsubs.get(instanceId)?.();
+    const unsubUpdate = manager.subscribeUpdates((runId, update) => {
+      this.stream.publishSessionUpdate(instanceId, runId, update);
+    });
+    const unsubSettled = manager.onPromptSettled((runId) => {
+      for (const listener of this.promptSettledListeners) {
+        listener(instanceId, runId);
+      }
+    });
+    this.updateUnsubs.set(instanceId, () => {
+      unsubUpdate();
+      unsubSettled();
+    });
   }
 
   private logPermissionDecision(entry: PermissionDecisionLogEntry): void {

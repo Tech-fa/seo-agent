@@ -1,6 +1,6 @@
 # Agent session (WI-3006)
 
-Implements platform spec §3.5 (FR-SES-01, FR-SES-02, FR-SES-05, FR-SES-06, FR-SES-07) and FR-GIT-04.
+Implements platform spec §3.5 (FR-SES-01 through FR-SES-07) and FR-GIT-04. FR-SES-03 and FR-SES-04 (WI-3008): SSE stream, queued chat, conversation panel.
 
 ## Runtime
 
@@ -18,6 +18,17 @@ Implements platform spec §3.5 (FR-SES-01, FR-SES-02, FR-SES-05, FR-SES-06, FR-S
 | `permission-policy.ts` | Allow workspace edits; deny git writes, outside paths, rm of tracked files; log decisions. |
 | `transcript.service.ts` | `transcripts` collection entries per update (`instanceId`, `runId`, `recordedAt`). |
 | `agent-session.service.ts` | Nest wiring, events, instance state `session_unstable`. |
+| `instance-stream-hub.ts` | Per-instance SSE buffer with monotonic event ids (Last-Event-ID resume). |
+| `instance-stream.service.ts` | Publishes session updates, user messages, queue and state on the stream. |
+| `stream.controller.ts` | `GET /api/instances/:id/stream`, `GET .../transcript`, `POST .../messages`. |
+| `messages.service.ts` | Chat vs pass queue (max 20), optional `cancelPass` → `session/cancel` + `run.cancelled`. |
+
+## Conversation API (WI-3008)
+
+- **Stream:** `GET /api/instances/:id/stream` — `text/event-stream`; each event has `id`, `event`, and JSON `data` with a `type` field (`session_update`, `user_message`, `queue_changed`, `instance_state`). Reconnect with `Last-Event-ID` to receive only newer events (D1).
+- **Transcript:** `GET /api/instances/:id/transcript` — stored `transcripts` rows plus the in-memory message queue.
+- **Messages:** `POST /api/instances/:id/messages` body `{ text, cancelPass? }`. Idle → chat prompt immediately. Active pass → queue unless `cancelPass` cancels the run and sends at once. Queued messages are exposed for the next pass summary (WI-3012).
+- **Console:** `web/src/components/ConversationPanel.vue` — sanitized markdown (DOMPurify), plans, collapsed tool calls, queue display.
 
 ## Restarts (D3)
 

@@ -32,11 +32,23 @@ export interface PromptRunResult {
   updates: SessionUpdate[];
 }
 
+export interface PromptSettledOutcome {
+  stopReason: string;
+}
+
 export interface SessionManagerHandle {
   prompt(runId: string, text: string): Promise<PromptRunResult>;
   cancel(): Promise<void>;
   close(): void;
   getEmittedUpdates(): SessionUpdate[];
+  isPromptActive(): boolean;
+  getActiveRunId(): string | null;
+  subscribeUpdates(
+    listener: (runId: string, update: SessionUpdate) => void,
+  ): () => void;
+  onPromptSettled(
+    listener: (runId: string, outcome: PromptSettledOutcome) => void,
+  ): () => void;
 }
 
 interface ActivePrompt {
@@ -75,6 +87,44 @@ export class InstanceSessionManager implements SessionManagerHandle {
 
   getEmittedUpdates(): SessionUpdate[] {
     return this.activePrompt?.updates ?? [];
+  }
+
+  isPromptActive(): boolean {
+    return this.activePrompt !== null;
+  }
+
+  getActiveRunId(): string | null {
+    return this.activePrompt?.runId ?? null;
+  }
+
+  subscribeUpdates(
+    listener: (runId: string, update: SessionUpdate) => void,
+  ): () => void {
+    const handler = (update: SessionUpdate) => {
+      const runId = this.activePrompt?.runId;
+      if (runId) {
+        listener(runId, update);
+      }
+    };
+    this.emitter.on('update', handler);
+    return () => {
+      this.emitter.off('update', handler);
+    };
+  }
+
+  onPromptSettled(
+    listener: (runId: string, outcome: PromptSettledOutcome) => void,
+  ): () => void {
+    const handler = (payload: {
+      runId: string;
+      outcome: PromptSettledOutcome;
+    }) => {
+      listener(payload.runId, payload.outcome);
+    };
+    this.emitter.on('prompt_settled', handler);
+    return () => {
+      this.emitter.off('prompt_settled', handler);
+    };
   }
 
   async ensureConnected(): Promise<void> {
@@ -138,9 +188,15 @@ export class InstanceSessionManager implements SessionManagerHandle {
       this.client!
         .prompt(text)
         .then((result) => {
+          const outcome = { stopReason: result.stopReason };
+          this.emitter.emit('prompt_settled', { runId, outcome });
           resolve({ stopReason: result.stopReason, updates });
         })
         .catch((error: Error) => {
+          this.emitter.emit('prompt_settled', {
+            runId,
+            outcome: { stopReason: 'failed' },
+          });
           reject(error);
         })
         .finally(() => {

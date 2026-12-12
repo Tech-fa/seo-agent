@@ -22,4 +22,12 @@ export interface IAgentSessionService {
   ): Promise<PromptRunResult>;
 
   cancelPrompt(instanceId: string): Promise<void>;
+
+  isPromptInProgress(instanceId: string): boolean;
+
+  getActiveRunId(instanceId: string): string | null;
+
+  registerPromptSettledListener(
+    listener: (instanceId: string, runId: string) => void,
+  ): void;
 }

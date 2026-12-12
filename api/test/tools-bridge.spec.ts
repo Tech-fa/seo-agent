@@ -6,6 +6,7 @@ import { Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { AgentsService } from '../src/core/agents/agents.service';
 import { AgentSessionService } from '../src/core/agent-session/agent-session.service';
+import { InstanceStreamService } from '../src/core/agent-session/instance-stream.service';
 import { TranscriptService } from '../src/core/agent-session/transcript.service';
 import type { IConnectionsService } from '../src/core/connections/connections.service.interface';
 import { InstancesService } from '../src/core/instances/instances.service';
@@ -99,8 +100,10 @@ describe('tools MCP bridge (AC-1)', () => {
     const tools = new ToolsService(store, events, agents, instances);
     tools.onModuleInit();
 
+    const stream = new InstanceStreamService();
     const sessions = new AgentSessionService(
       transcript,
+      stream,
       events,
       instances,
       workspaces,

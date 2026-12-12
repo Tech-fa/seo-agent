@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import ConversationPanel from '../components/ConversationPanel.vue';
+
 defineProps<{ id: string }>();
 </script>
 
 <template>
   <section>
     <h1>Instance</h1>
-    <p class="muted">ID: {{ id }}</p>
+    <ConversationPanel :instance-id="id" />
   </section>
 </template>
 

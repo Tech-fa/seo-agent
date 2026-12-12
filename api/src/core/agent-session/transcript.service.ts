@@ -47,6 +47,25 @@ export class TranscriptService {
     };
   }
 
+  listForInstance(instanceId: string, limit = 1000): TranscriptEntry[] {
+    return this.store
+      .find(TRANSCRIPTS_COLLECTION, {
+        filters: [{ path: 'instanceId', op: 'eq', value: instanceId }],
+        sort: [{ path: 'recordedAt', direction: 'asc' }],
+        limit,
+      })
+      .map((doc) => ({
+        id: doc.id,
+        workspaceId: String(doc.workspaceId),
+        instanceId: String(doc.instanceId),
+        runId: String(doc.runId),
+        recordedAt: String(doc.recordedAt),
+        update: doc.update as SessionUpdate,
+        createdAt: doc.createdAt,
+        updatedAt: doc.updatedAt,
+      }));
+  }
+
   listForRun(instanceId: string, runId: string): TranscriptEntry[] {
     return this.store
       .find(TRANSCRIPTS_COLLECTION, {
