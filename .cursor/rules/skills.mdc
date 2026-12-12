@@ -1,0 +1,17 @@
+---
+description: Where to find skills when this workspace opens
+alwaysApply: true
+---
+
+# Skills
+
+Before changing code, read the skills below. Cursor loads them from these folders when the workspace opens.
+
+- Project skill: `.cursor/skills/seo-agent/SKILL.md` in this checkout. What this repo is, how it is built, and the rules that must not be broken. If it is missing, create it from the template path in the task prompt, on the ticket branch. Update it before you report and commit it.
+- Ticket skill: `docs/skill.md` in the ticket-runner root (the other workspace; the task prompt has its path). Branch, pull request, tests, and how to report.
+- This project's skills and knowledge hub are listed in the task prompt. Read them before you change code.
+- Workflow skills on this machine: `~/.cursor/skills/` and `~/.agents/skills/`. Read `using-agent-skills` first, then the skill that matches the work.
+
+This checkout's skill folders are `.cursor/skills/` and `.agents/skills/`.
+
+This file is `.cursor/rules/skills.mdc`. Commit it on the ticket branch when it is new.

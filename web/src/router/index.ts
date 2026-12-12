@@ -1,0 +1,31 @@
+import { createRouter, createWebHistory } from 'vue-router';
+import AgentsView from '../views/AgentsView.vue';
+import ApprovalsView from '../views/ApprovalsView.vue';
+import HomeView from '../views/HomeView.vue';
+import InstanceView from '../views/InstanceView.vue';
+import SettingsView from '../views/SettingsView.vue';
+import TasksView from '../views/TasksView.vue';
+import WorkspaceView from '../views/WorkspaceView.vue';
+
+export const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    { path: '/', name: 'home', component: HomeView },
+    {
+      path: '/workspaces/:id',
+      name: 'workspace',
+      component: WorkspaceView,
+      props: true,
+    },
+    {
+      path: '/instances/:id',
+      name: 'instance',
+      component: InstanceView,
+      props: true,
+    },
+    { path: '/agents', name: 'agents', component: AgentsView },
+    { path: '/tasks', name: 'tasks', component: TasksView },
+    { path: '/approvals', name: 'approvals', component: ApprovalsView },
+    { path: '/settings', name: 'settings', component: SettingsView },
+  ],
+});
