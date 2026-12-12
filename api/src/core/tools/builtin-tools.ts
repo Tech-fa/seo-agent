@@ -3,6 +3,7 @@ import type { IAgentsService } from '../agents/agents.service.interface';
 import type { InstanceRecord } from '../instances/instance.types';
 import type { IInstancesService } from '../instances/instances.service.interface';
 import type { IStoreService } from '../store/store.service.interface';
+import type { PassContextStore } from './pass-context.store';
 import type { RegisteredTool, RunRecord } from './tool.types';
 
 const ajv = new Ajv({ allErrors: true, strict: false });
@@ -13,6 +14,7 @@ export function createBuiltinTools(deps: {
   store: IStoreService;
   instances: IInstancesService;
   agents: IAgentsService;
+  passContext: PassContextStore;
 }): RegisteredTool[] {
   return [
     {
@@ -67,6 +69,36 @@ export function createBuiltinTools(deps: {
           profile: input,
         });
         return { profile: updated.profile };
+      },
+    },
+    {
+      name: 'task.choose',
+      description: 'Choose one eligible task for this pass.',
+      readOnly: false,
+      inputSchema: {
+        type: 'object',
+        properties: {
+          taskId: { type: 'string' },
+          reason: { type: 'string' },
+        },
+        required: ['taskId', 'reason'],
+      },
+      handler: async (ctx, input) => {
+        const result = deps.passContext.handleChoose(ctx.instance.id, {
+          taskId: input.taskId as string | undefined,
+          reason: input.reason as string | undefined,
+        });
+        if (result.ok) {
+          const runId = ctx.run?.id;
+          if (runId) {
+            deps.store.patch(RUNS_COLLECTION, runId, {
+              taskId: input.taskId,
+              reason: input.reason,
+            });
+          }
+          return { ok: true };
+        }
+        throw new Error(result.message);
       },
     },
     {

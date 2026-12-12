@@ -3,6 +3,7 @@ import { AgentsModule } from '../agents/agents.module';
 import { InstancesModule } from '../instances/instances.module';
 import { StoreModule } from '../store/store.module';
 import { ToolsController } from './tools.controller';
+import { PassContextStore } from './pass-context.store';
 import { ToolsService } from './tools.service';
 
 @Module({
@@ -12,7 +13,7 @@ import { ToolsService } from './tools.service';
     forwardRef(() => InstancesModule),
   ],
   controllers: [ToolsController],
-  providers: [ToolsService],
-  exports: [ToolsService],
+  providers: [PassContextStore, ToolsService],
+  exports: [ToolsService, PassContextStore],
 })
 export class ToolsModule {}

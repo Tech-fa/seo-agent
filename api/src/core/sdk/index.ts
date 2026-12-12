@@ -29,6 +29,7 @@ export type {
   PackToolDefinition,
   PackViewableCollection,
 } from './pack-types';
+export type { PackSummaryProvider as SummaryProvider } from './pack-types';
 
 export type {
   EventListFilters,

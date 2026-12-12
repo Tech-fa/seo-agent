@@ -13,6 +13,7 @@ import { SqliteStore } from '../store/sqlite-store';
 import { StoreService } from '../store/store.service';
 import { InstancesService } from '../instances/instances.service';
 import { WorkspacesService } from '../workspaces/workspaces.service';
+import { PassContextStore } from '../tools/pass-context.store';
 import { ToolsService } from '../tools/tools.service';
 import { testPack } from '../../../test/packs/test-pack';
 import { AgentSessionService } from './agent-session.service';
@@ -90,6 +91,7 @@ function createHarness(scriptPrompts: unknown[]) {
     events,
     agents,
     instancesWithoutSessions,
+    new PassContextStore(),
   );
   tools.onModuleInit();
 

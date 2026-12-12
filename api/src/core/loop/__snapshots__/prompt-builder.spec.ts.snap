@@ -1,0 +1,24 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`prompt-builder (AC-3) matches snapshot with role, tasks, neighbour runs, and pack section 1`] = `
+"# Role
+
+You are the test agent used only in automated tests.
+
+# Eligible tasks
+
+- test-pack.sample_task (Sample task): Last run: none
+
+# Data summary
+
+## Neighbour agents
+### test-pack (instance-b)
+Recent runs:
+- test-pack.sample_task: First neighbour run (ended 2026-01-01T10:00:00.000Z)
+- test-pack.sample_task: Second neighbour run (ended 2026-01-01T11:00:00.000Z)
+
+## Test stats
+stats: ok
+
+Choose exactly one eligible task. Call task.choose with taskId and a reason citing the data above."
+`;

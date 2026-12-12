@@ -11,6 +11,7 @@ import {
   ensureRunDocument,
 } from './builtin-tools';
 import { InstanceToolSessionStore } from './instance-tool-session';
+import { PassContextStore } from './pass-context.store';
 import { resolveMcpBridgeEntrypoint } from './mcp-bridge-path';
 import { redactValue, summarizeToolResult } from './redactor';
 import { buildToolContext } from './tool-context';
@@ -42,6 +43,7 @@ export class ToolsService implements IToolsService, OnModuleInit {
   private readonly agents: AgentsService,
     @Inject(forwardRef(() => InstancesService))
     private readonly instances: InstancesService,
+    private readonly passContext: PassContextStore,
   ) {}
 
   onModuleInit(): void {
@@ -49,6 +51,7 @@ export class ToolsService implements IToolsService, OnModuleInit {
       store: this.store,
       instances: this.instances,
       agents: this.agents,
+      passContext: this.passContext,
     })) {
       this.registry.registerPlatform(tool);
     }
