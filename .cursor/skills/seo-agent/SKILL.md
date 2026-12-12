@@ -95,6 +95,17 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Spec:** `docs/tools-spec.md`.
 - **Tests:** `api/test/tools-bridge.spec.ts`, `tool-registry.spec.ts`, `tool-context.spec.ts`, `redactor.spec.ts`, `tools.controller.spec.ts`.
 
+## Tasks (WI-3011)
+
+- Collection `tasks`: catalog documents (`id` = `{kind}.{slug}`, limits, `allowedTools`, `enabled`, `version`, `seedVersion`, `editedByYou`, `unavailable` when tools missing).
+- Collection `task_versions`: prior snapshots on each user edit (`{taskId}@v{n}`).
+- Seeding: `upsertSeedTasks` in `api/src/core/agents/seed-sync.ts` (unchanged rule from WI-3004).
+- API: `GET/POST/PATCH /api/tasks`, `GET /api/tasks/kinds/:kindId/tools`, duplicate/enable/disable on `POST .../duplicate|enable|disable`.
+- `TasksService` validates name and instructions (max 8,000 chars); duplicates use `-copy-n` id suffix (D1).
+- Console: `web/src/views/tasks/` global list with kind/group filters, editor with per-kind tool picker; disabled kinds greyed (D2).
+- Spec: `docs/tasks-spec.md`.
+- Tests: `tasks.seed.spec.ts`, `tasks.service.spec.ts`, `TasksView.spec.ts`.
+
 ## Agent packs and registry (WI-3004)
 
 - **SDK:** `api/src/core/sdk/` — `defineAgentPack`, `SDK_VERSION` (1), `AgentPack` types, re-exported platform service interfaces.
@@ -128,6 +139,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- WI-3011: Task catalog API with version history, pack seed idempotency tests, and global tasks console with filters, tool picker, and enable/disable.
 - WI-3008: Per-instance SSE session stream with Last-Event-ID resume, queued chat with cancel-pass, transcript API, and ConversationPanel in the instance view.
 - WI-3007: Unified tool registry, MCP stdio bridge, per-pass allowlists, scoped store context, redacted run records, and built-in platform tools.
 - WI-3006: ACP `agent acp` sessions per instance with permission policy, restart backoff, transcripts, fake ACP agent, and `acp-spike` notes.

@@ -4,7 +4,7 @@ import ApprovalsView from '../views/ApprovalsView.vue';
 import HomeView from '../views/HomeView.vue';
 import InstanceView from '../views/InstanceView.vue';
 import SettingsView from '../views/SettingsView.vue';
-import TasksView from '../views/TasksView.vue';
+import TasksView from '../views/tasks/TasksView.vue';
 import WorkspaceView from '../views/WorkspaceView.vue';
 
 export const router = createRouter({
