@@ -1,4 +1,6 @@
-import { forwardRef, Inject, Injectable } from '@nestjs/common';
+import { forwardRef, Inject, Injectable, Optional } from '@nestjs/common';
+import type { IAgentSessionService } from '../agent-session/agent-session.service.interface';
+import { AgentSessionService } from '../agent-session/agent-session.service';
 import { AgentsService } from '../agents/agents.service';
 import type { IAgentsService } from '../agents/agents.service.interface';
 import { ConnectionsService } from '../connections/connections.service';
@@ -44,6 +46,9 @@ export class InstancesService implements IInstancesService {
     @Inject(AgentsService) private readonly agents: IAgentsService,
     @Inject(ConnectionsService)
     private readonly connections: IConnectionsService,
+    @Optional()
+    @Inject(forwardRef(() => AgentSessionService))
+    private readonly agentSessions?: IAgentSessionService,
   ) {}
 
   list(workspaceId?: string): InstanceRecord[] {
@@ -143,6 +148,7 @@ export class InstancesService implements IInstancesService {
       'instance.created',
       { kindId: record.kindId },
     );
+    this.agentSessions?.scheduleInstanceSession(record.id);
     return record;
   }
 
@@ -262,6 +268,7 @@ export class InstancesService implements IInstancesService {
       if (instance.state.status === 'archived') {
         continue;
       }
+      this.agentSessions?.closeInstanceSession(instance.id);
       this.store.patch(INSTANCES_COLLECTION, instance.id, {
         state: { status: 'archived' },
       });
