@@ -15,8 +15,8 @@ for (let i = 0; i < 1000; i += 1) {
       workspaceId: 'ws-crash',
       index: i,
     });
-    appendFileSync(progressPath, `${i}\n`);
   });
+  appendFileSync(progressPath, `${i}\n`);
 }
 
 store.close();

@@ -33,6 +33,13 @@ docs/work-items.json
 
 Core modules (spec §7): `store`, `workspaces`, `agents`, `instances`, `tasks`, `loop`, `agent-session`, `tools`, `connections`, `browser`, `mail`, `git`, `approvals`, `changes`, `views`.
 
+## Workspaces (WI-3003)
+
+- Collection `workspaces` in the store: path, `realPath`, git facts (origin without credentials), settings (`name`, `publishBranch`, `buildCommand`), `state`, and optional `writeLock` on the document (stale heartbeat > 2 minutes).
+- API: `GET/POST /api/workspaces`, `GET/PATCH /api/workspaces/:id`, `POST .../pause|resume|archive`. Error codes include `WORKSPACE_PATH_NOT_FOUND`, `WORKSPACE_PATH_ALREADY_ADDED`, `WORKSPACE_ARCHIVED`.
+- `WriteLock` (`api/src/core/workspaces/write-lock.ts`): `acquire` / `release` / heartbeat; cleared on module start when stale.
+- Console: `web/src/views/workspaces/` (add dialog, list on home), settings on `WorkspaceView`.
+
 ## Commands
 
 | What | Command |
@@ -78,5 +85,6 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- WI-3003: Workspaces API and store documents, git path inspection, per-workspace write lock, console add/list/settings UI.
 - WI-3002: SQLite JSON store (`SqliteStore`, `StoreService`), `EventsService`, `npm run backup-store`, SDK store/event types, unit and crash integration tests.
 - WI-3001: Scaffolded npm workspaces, Nest API with 15 core module skeletons, pack SDK entry, ESLint pack boundary, rotating logs, Vue console shell routes, and root `npm test`.
