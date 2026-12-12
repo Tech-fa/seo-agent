@@ -150,6 +150,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- WI-3012: Paced loop scheduler, eligibility, choice prompt with summary providers, `task.choose`, pass lifecycle, discovery first pass, neighbour summaries, and loop unit specs.
 - WI-3011: Task catalog API with version history, pack seed idempotency tests, and global tasks console with filters, tool picker, and enable/disable.
 - WI-3008: Per-instance SSE session stream with Last-Event-ID resume, queued chat with cancel-pass, transcript API, and ConversationPanel in the instance view.
 - WI-3007: Unified tool registry, MCP stdio bridge, per-pass allowlists, scoped store context, redacted run records, and built-in platform tools.
