@@ -1,7 +1,164 @@
-import { Injectable } from '@nestjs/common';
-import type { IAgentSessionService } from './agent-session.service.interface';
+import { forwardRef, Inject, Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import type { AcpClientSpawnOptions } from './acp-client';
+import type { AcpMcpServerConfig } from './acp.types';
+import {
+  type PermissionDecisionLogEntry,
+} from './permission-policy';
+import { InstanceSessionManager } from './session-manager';
+import { TranscriptService } from './transcript.service';
+import { EventsService } from '../store/events.service';
+import { InstancesService } from '../instances/instances.service';
+import type { IInstancesService } from '../instances/instances.service.interface';
+import { WorkspacesService } from '../workspaces/workspaces.service';
+import type { IWorkspacesService } from '../workspaces/workspaces.service.interface';
+import type {
+  IAgentSessionService,
+  PromptRunResult,
+} from './agent-session.service.interface';
 
 @Injectable()
-export class AgentSessionService implements IAgentSessionService {
+export class AgentSessionService
+  implements IAgentSessionService, OnModuleInit, OnModuleDestroy
+{
   readonly moduleId = 'agent-session' as const;
+  private readonly sessions = new Map<string, InstanceSessionManager>();
+  private spawnOverride: ((cwd: string) => AcpClientSpawnOptions) | null =
+    null;
+
+  constructor(
+    private readonly transcript: TranscriptService,
+    private readonly events: EventsService,
+    @Inject(forwardRef(() => InstancesService))
+    private readonly instances: IInstancesService,
+    @Inject(forwardRef(() => WorkspacesService))
+    private readonly workspaces: IWorkspacesService,
+  ) {}
+
+  onModuleInit(): void {
+    for (const instance of this.instances.list()) {
+      if (instance.state.status === 'archived') {
+        continue;
+      }
+      this.scheduleInstanceSession(instance.id);
+    }
+  }
+
+  onModuleDestroy(): void {
+    for (const session of this.sessions.values()) {
+      session.close();
+    }
+    this.sessions.clear();
+  }
+
+  /** @internal tests replace the agent binary with fake-acp-agent.js */
+  setSpawnOverrideForTests(
+    factory: (cwd: string) => AcpClientSpawnOptions,
+  ): void {
+    this.spawnOverride = factory;
+  }
+
+  scheduleInstanceSession(instanceId: string): void {
+    void this.getOrCreateManager(instanceId)
+      .ensureConnected()
+      .catch(() => {
+        /* restart policy handles failures */
+      });
+  }
+
+  closeInstanceSession(instanceId: string): void {
+    const manager = this.sessions.get(instanceId);
+    manager?.close();
+    this.sessions.delete(instanceId);
+  }
+
+  async prompt(
+    instanceId: string,
+    runId: string,
+    text: string,
+  ): Promise<PromptRunResult> {
+    const manager = this.getOrCreateManager(instanceId);
+    return manager.prompt(runId, text);
+  }
+
+  async cancelPrompt(instanceId: string): Promise<void> {
+    const manager = this.sessions.get(instanceId);
+    await manager?.cancel();
+  }
+
+  getSessionManagerForTests(instanceId: string): InstanceSessionManager | null {
+    return this.sessions.get(instanceId) ?? null;
+  }
+
+  private getOrCreateManager(instanceId: string): InstanceSessionManager {
+    const existing = this.sessions.get(instanceId);
+    if (existing) {
+      return existing;
+    }
+    const instance = this.instances.get(instanceId);
+    if (!instance) {
+      throw new Error(`Instance not found: ${instanceId}`);
+    }
+    const workspace = this.workspaces.get(instance.workspaceId);
+    if (!workspace) {
+      throw new Error(`Workspace not found: ${instance.workspaceId}`);
+    }
+    const manager = new InstanceSessionManager(
+      instanceId,
+      instance.workspaceId,
+      workspace.realPath,
+      {
+        transcript: this.transcript,
+        logPermission: (entry) => this.logPermissionDecision(entry),
+        onRunFailed: (id, runId, reason) =>
+          this.recordRunFailed(id, runId, reason),
+        onSessionUnstable: (id) => this.markSessionUnstable(id),
+        spawnOptions: this.spawnOverride ?? undefined,
+      },
+      [] satisfies AcpMcpServerConfig[],
+    );
+    this.sessions.set(instanceId, manager);
+    return manager;
+  }
+
+  private logPermissionDecision(entry: PermissionDecisionLogEntry): void {
+    const instance = entry.instanceId
+      ? this.instances.get(entry.instanceId)
+      : null;
+    this.events.record(
+      {
+        workspaceId: instance?.workspaceId ?? null,
+        instanceId: entry.instanceId ?? null,
+      },
+      'session.permission_decision',
+      {
+        request: entry.request,
+        outcome: entry.decision.outcome,
+        reason: entry.decision.reason,
+        selectedOptionId: entry.decision.selectedOptionId,
+      },
+    );
+  }
+
+  private recordRunFailed(
+    instanceId: string,
+    runId: string,
+    reason: string,
+  ): void {
+    const instance = this.instances.get(instanceId);
+    this.events.record(
+      {
+        workspaceId: instance?.workspaceId ?? null,
+        instanceId,
+      },
+      'run.failed',
+      { runId, reason },
+    );
+  }
+
+  private markSessionUnstable(instanceId: string): void {
+    this.instances.transitionState(instanceId, {
+      status: 'waiting',
+      reason: 'session_unstable',
+    });
+  }
 }
