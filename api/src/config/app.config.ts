@@ -27,3 +27,9 @@ export function resolvePort(): number {
 export function logsDirectory(appHome: string): string {
   return join(appHome, 'logs');
 }
+
+/** Cursor CLI binary for `agent acp` (D1). */
+export function resolveAgentBin(): string {
+  const fromEnv = process.env.AGENT_BIN?.trim();
+  return fromEnv && fromEnv.length > 0 ? fromEnv : 'agent';
+}

@@ -1,7 +1,21 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
+import { AgentSessionModule } from '../agent-session/agent-session.module';
+import { AgentsModule } from '../agents/agents.module';
+import { ConnectionsModule } from '../connections/connections.module';
+import { StoreModule } from '../store/store.module';
+import { WorkspacesModule } from '../workspaces/workspaces.module';
+import { InstancesController } from './instances.controller';
 import { InstancesService } from './instances.service';
 
 @Module({
+  imports: [
+    StoreModule,
+    AgentsModule,
+    ConnectionsModule,
+    forwardRef(() => WorkspacesModule),
+    forwardRef(() => AgentSessionModule),
+  ],
+  controllers: [InstancesController],
   providers: [InstancesService],
   exports: [InstancesService],
 })

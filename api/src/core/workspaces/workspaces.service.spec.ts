@@ -39,6 +39,15 @@ function createHarness(instances?: Partial<IInstancesService>) {
 
   const inst: IInstancesService = {
     moduleId: 'instances',
+    list: jest.fn(() => []),
+    get: jest.fn(() => null),
+    create: jest.fn(),
+    patchSettings: jest.fn(),
+    patchProfile: jest.fn(),
+    transitionState: jest.fn(),
+    writeDiscoveryProfile: jest.fn(),
+    incrementBudget: jest.fn(),
+    budgetLeft: jest.fn(() => 0),
     pauseInstancesForWorkspace: jest.fn(),
     resumeInstancesForWorkspace: jest.fn(),
     archiveInstancesForWorkspace: jest.fn(),

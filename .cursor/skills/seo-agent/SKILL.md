@@ -36,6 +36,25 @@ docs/work-items.json
 
 Core modules (spec §7): `store`, `workspaces`, `agents`, `instances`, `tasks`, `loop`, `agent-session`, `tools`, `connections`, `browser`, `mail`, `git`, `approvals`, `changes`, `views`.
 
+## Agent session (WI-3006)
+
+- One `agent acp` child per instance (`AGENT_BIN` / `resolveAgentBin()`, args `acp`); cwd = workspace `realPath`; child env drops `APP_HOME`.
+- `AcpClient` speaks JSON-RPC NDJSON (`initialize`, `session/new` with `mcpServers`, `session/prompt`, `session/cancel`); handles `session/update` and `session/request_permission`.
+- `PermissionPolicy` allows in-workspace edits; denies git commit/push/reset/rebase/checkout/switch/branch delete/clean, rm of tracked paths, and paths outside the workspace. Decisions → `session.permission_decision` events.
+- Restarts: backoff 10 s / 60 s / 300 s; fourth failure in an hour → instance `waiting` / `session_unstable`. Failed pass → `run.failed` / `session_exited`.
+- Transcripts: `transcripts` collection via `TranscriptService` (per update, `instanceId`, `runId`, `recordedAt`).
+- Tests: `api/test/fake-acp-agent.js` + `session-manager.spec.ts`, `permission-policy.spec.ts`, `transcript.spec.ts`.
+- Spike: `api/scripts/acp-spike.ts`; notes `docs/acp-notes.md`; spec `docs/agent-session-spec.md`; manual `docs/verification/WI-3006.md`.
+
+## Instances (WI-3005)
+
+- Collection `instances`: `workspaceId`, `kindId`, ajv-validated `settings`, `state`, `profile` (manual overrides + discovery suggestions), `budgetCounters` (local day / ISO week).
+- API: `GET/POST /api/instances`, `GET/PATCH /api/instances/:id`, `PATCH .../profile`. Creates check enabled kind, git/origin, connections (`IConnectionsService.missingConnections`, stub until WI-3013), and refuse duplicate kind per workspace.
+- State machine: `api/src/core/instances/state-machine.ts` (idle ↔ running/waiting, paused, archived).
+- Workspace pause/resume/archive delegates to `InstancesService` (`forwardRef` between workspaces and instances modules).
+- Spec: `docs/instances-spec.md`.
+- Tests: `instances.service.spec.ts` (AC-1, AC-2), `state.spec.ts` (AC-3), `profile.spec.ts` (AC-4).
+
 ## Workspaces (WI-3003)
 
 - Collection `workspaces` in the store: path, `realPath`, git facts (origin without credentials), settings (`name`, `publishBranch`, `buildCommand`), `state`, and optional `writeLock` on the document (stale heartbeat > 2 minutes).
@@ -61,7 +80,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 - **API:** Node 22, NestJS 11, TypeScript strict, **better-sqlite3** (WAL JSON document store), Jest; ajv, MCP, etc. on later items.
 - **Console:** Vue 3 script setup, TypeScript, Vite, Vue Router 4, Pinia, Vitest.
-- **Agent runtime:** Cursor CLI `agent acp` (later work items).
+- **Agent runtime:** Cursor CLI `agent acp` (ACP sessions, WI-3006).
 
 ## Agent packs and registry (WI-3004)
 
@@ -96,6 +115,8 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- WI-3006: ACP `agent acp` sessions per instance with permission policy, restart backoff, transcripts, fake ACP agent, and `acp-spike` notes.
+- WI-3005: Instances API with requirement checks, ajv settings, state machine, profile manual overrides, budget counters, and `instance.created` events.
 - WI-3004: Pack SDK (`AgentPack`, `defineAgentPack`), agent registry with validation and namespacing, seed task/view sync, test pack, `GET /api/agents`, `docs/agents/README.md`.
 - WI-3003: Workspaces API and store documents, git path inspection, per-workspace write lock, console add/list/settings UI.
 - WI-3002: SQLite JSON store (`SqliteStore`, `StoreService`), `EventsService`, `npm run backup-store`, SDK store/event types, unit and crash integration tests.

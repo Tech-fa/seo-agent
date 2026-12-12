@@ -8,7 +8,7 @@ export const testPack = defineAgentPack({
     description: 'Exercises every pack contribution type for contract tests.',
     rolePrompt: 'You are the test agent used only in automated tests.',
     requires: {
-      git: false,
+      git: true,
       connections: [{ provider: 'google', scopes: ['openid'] }],
       capabilities: ['store'],
     },
