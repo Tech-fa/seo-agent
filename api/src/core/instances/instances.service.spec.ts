@@ -8,6 +8,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { AgentsService } from '../agents/agents.service';
+import { createConnectionsStub } from '../connections/test-connections-stub';
 import type { IConnectionsService } from '../connections/connections.service.interface';
 import { EventsService } from '../store/events.service';
 import { SqliteStore } from '../store/sqlite-store';
@@ -95,14 +96,12 @@ describe('InstancesService', () => {
       mkdirSync(repo);
       initGitRepo(repo, 'https://github.com/example/repo.git');
 
-      const allMissingConnections: IConnectionsService = {
-        moduleId: 'connections',
+      const allMissingConnections = createConnectionsStub({
         missingConnections: (req) => req,
-      };
-      const satisfiedConnections: IConnectionsService = {
-        moduleId: 'connections',
+      });
+      const satisfiedConnections = createConnectionsStub({
         missingConnections: () => [],
-      };
+      });
 
       const refusedHarness = createHarness(allMissingConnections);
       const okHarness = createHarness(satisfiedConnections);
@@ -153,10 +152,9 @@ describe('InstancesService', () => {
       mkdirSync(repo);
       initGitRepo(repo, 'https://github.com/example/repo.git');
 
-      const connections: IConnectionsService = {
-        moduleId: 'connections',
+      const connections = createConnectionsStub({
         missingConnections: () => [],
-      };
+      });
       const { workspaces, instances, agents, cleanup } = createHarness(connections);
       try {
         agents.registerPackForTests({

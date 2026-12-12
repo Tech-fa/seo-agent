@@ -7,7 +7,7 @@ import { StoreService } from '../store/store.service';
 import { RUNS_COLLECTION } from './builtin-tools';
 import { ToolsController } from './tools.controller';
 import { ToolsService } from './tools.service';
-import type { IConnectionsService } from '../connections/connections.service.interface';
+import { createConnectionsStub } from '../connections/test-connections-stub';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import { testPack } from '../../../test/packs/test-pack';
 import { execFileSync } from 'node:child_process';
@@ -43,10 +43,9 @@ describe('ToolsController (AC-4)', () => {
     const agents = new AgentsService(store);
     agents.registerPackForTests(testPack);
 
-    const okConnections: IConnectionsService = {
-      moduleId: 'connections',
+    const okConnections = createConnectionsStub({
       missingConnections: () => [],
-    };
+    });
 
     const partialInstances = {
       moduleId: 'instances' as const,

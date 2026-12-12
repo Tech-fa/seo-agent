@@ -92,6 +92,10 @@ export class AgentsService implements IAgentsService, OnModuleInit {
     return this.registry.getRegistered(kindId);
   }
 
+  listEnabledPacks(): RegisteredAgentPack[] {
+    return this.registry.listEnabled();
+  }
+
   getPackState(kindId: string): RegisteredPackState | null {
     return this.registry.getState(kindId);
   }

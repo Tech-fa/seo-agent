@@ -23,7 +23,7 @@ On `POST /api/instances` the platform checks:
 2. Workspace exists and is not archived
 3. No other non-archived instance of the same kind on the workspace (D2)
 4. **Git** requirement: when `requires.git` is true, the workspace must be a git work tree with origin and branch (see `IWorkspacesService.meetsGitRequirement`)
-5. **Connections**: every `requires.connections` entry must be satisfied via `IConnectionsService.missingConnections` (stub until WI-3013)
+5. **Connections**: every `requires.connections` entry must be satisfied via `IConnectionsService.missingConnections` (see `docs/connections-spec.md`)
 
 Refusal code `INSTANCE_REQUIREMENTS_NOT_MET` includes `missing: string[]` listing every item.
 

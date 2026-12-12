@@ -8,7 +8,7 @@ import { AgentsService } from '../src/core/agents/agents.service';
 import { AgentSessionService } from '../src/core/agent-session/agent-session.service';
 import { InstanceStreamService } from '../src/core/agent-session/instance-stream.service';
 import { TranscriptService } from '../src/core/agent-session/transcript.service';
-import type { IConnectionsService } from '../src/core/connections/connections.service.interface';
+import { createConnectionsStub } from '../src/core/connections/test-connections-stub';
 import { InstancesService } from '../src/core/instances/instances.service';
 import { EventsService } from '../src/core/store/events.service';
 import { SqliteStore } from '../src/core/store/sqlite-store';
@@ -70,10 +70,9 @@ describe('tools MCP bridge (AC-1)', () => {
     const agents = new AgentsService(store);
     agents.registerPackForTests(testPack);
 
-    const okConnections: IConnectionsService = {
-      moduleId: 'connections',
+    const okConnections = createConnectionsStub({
       missingConnections: () => [],
-    };
+    });
 
     const partialInstances = {
       moduleId: 'instances' as const,

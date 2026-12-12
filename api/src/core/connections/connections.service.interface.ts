@@ -1,14 +1,33 @@
+import type { OAuth2Client } from 'google-auth-library';
 import type { PackConnectionRequirement } from '../sdk/pack-types';
+import type { ConnectionListItem } from './connection.types';
+import type { RequestWithRetryOptions } from './request-wrapper';
+
+export type { ConnectionListItem };
 
 /** Public contract for the `connections` core module. */
 export interface IConnectionsService {
   readonly moduleId: 'connections';
 
-  /**
-   * Connection requirements that are not satisfied yet.
-   * Fully implemented in WI-3013; until then the default is "all missing".
-   */
   missingConnections(
     requirements: PackConnectionRequirement[],
   ): PackConnectionRequirement[];
+
+  listConnections(): ConnectionListItem[];
+
+  connect(provider: string): Promise<{ authorizationUrl: string }>;
+
+  reconnect(provider: string): Promise<{ authorizationUrl: string }>;
+
+  disconnect(provider: string): void;
+
+  getClient(provider: string, scopes: string[]): Promise<OAuth2Client>;
+
+  request<T>(
+    fn: () => Promise<T>,
+    options?: RequestWithRetryOptions,
+  ): Promise<T>;
+
+  /** Recompute scope union after enabled packs change (tests and registry hooks). */
+  refreshScopeState(): void;
 }
