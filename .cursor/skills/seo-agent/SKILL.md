@@ -39,6 +39,7 @@ Core modules (spec §7): `store`, `workspaces`, `agents`, `instances`, `tasks`, 
 - API: `GET/POST /api/workspaces`, `GET/PATCH /api/workspaces/:id`, `POST .../pause|resume|archive`. Error codes include `WORKSPACE_PATH_NOT_FOUND`, `WORKSPACE_PATH_ALREADY_ADDED`, `WORKSPACE_ARCHIVED`.
 - `WriteLock` (`api/src/core/workspaces/write-lock.ts`): `acquire` / `release` / heartbeat; cleared on module start when stale.
 - Console: `web/src/views/workspaces/` (add dialog, list on home), settings on `WorkspaceView`.
+- Tests: `workspaces.service.spec.ts` (AC-1–AC-3), `write-lock.spec.ts` (AC-4).
 
 ## Commands
 
