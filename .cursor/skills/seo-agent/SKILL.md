@@ -36,6 +36,15 @@ docs/work-items.json
 
 Core modules (spec §7): `store`, `workspaces`, `agents`, `instances`, `tasks`, `loop`, `agent-session`, `tools`, `connections`, `browser`, `mail`, `git`, `approvals`, `changes`, `views`.
 
+## Instances (WI-3005)
+
+- Collection `instances`: `workspaceId`, `kindId`, ajv-validated `settings`, `state`, `profile` (manual overrides + discovery suggestions), `budgetCounters` (local day / ISO week).
+- API: `GET/POST /api/instances`, `GET/PATCH /api/instances/:id`, `PATCH .../profile`. Creates check enabled kind, git/origin, connections (`IConnectionsService.missingConnections`, stub until WI-3013), and refuse duplicate kind per workspace.
+- State machine: `api/src/core/instances/state-machine.ts` (idle ↔ running/waiting, paused, archived).
+- Workspace pause/resume/archive delegates to `InstancesService` (`forwardRef` between workspaces and instances modules).
+- Spec: `docs/instances-spec.md`.
+- Tests: `instances.service.spec.ts` (AC-1, AC-2), `state.spec.ts` (AC-3), `profile.spec.ts` (AC-4).
+
 ## Workspaces (WI-3003)
 
 - Collection `workspaces` in the store: path, `realPath`, git facts (origin without credentials), settings (`name`, `publishBranch`, `buildCommand`), `state`, and optional `writeLock` on the document (stale heartbeat > 2 minutes).
@@ -96,6 +105,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- WI-3005: Instances API with requirement checks, ajv settings, state machine, profile manual overrides, budget counters, and `instance.created` events.
 - WI-3004: Pack SDK (`AgentPack`, `defineAgentPack`), agent registry with validation and namespacing, seed task/view sync, test pack, `GET /api/agents`, `docs/agents/README.md`.
 - WI-3003: Workspaces API and store documents, git path inspection, per-workspace write lock, console add/list/settings UI.
 - WI-3002: SQLite JSON store (`SqliteStore`, `StoreService`), `EventsService`, `npm run backup-store`, SDK store/event types, unit and crash integration tests.
