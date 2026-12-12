@@ -310,6 +310,8 @@ Platform collections: `workspaces`, `agent_kinds` (data-defined agents and pack 
 
 **`workspaces` document body** (FR-WS-01–05): `path` (absolute path as entered), `realPath` (resolved path for deduplication, including via symlinks), `state` (`active` | `paused` | `archived`), `git` (whether the folder is a git work tree), `gitOrigin` and `gitBranch` (origin URL stored without userinfo; branch at add time), `name`, `publishBranch`, `buildCommand` (empty until discovery or set in the console), `writeLock` (`null` or `{ holderRunId, heartbeatAt }`; heartbeat older than two minutes is stale and may be taken over or cleared on platform start).
 
+**`instances` document body** (FR-INS-01–03, FR-INS-05): see `docs/instances-spec.md` for settings validation, state machine, profile manual overrides, budget counters, and `/api/instances` routes.
+
 ## 6. External interfaces
 
 | Interface | Use |
