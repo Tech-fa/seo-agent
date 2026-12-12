@@ -19,7 +19,7 @@ import { ToolsService } from '../tools/tools.service';
 import { AgentSessionService } from './agent-session.service';
 import { InstanceStreamService } from './instance-stream.service';
 import { TranscriptService } from './transcript.service';
-import type { IConnectionsService } from '../connections/connections.service.interface';
+import { createConnectionsStub } from '../connections/test-connections-stub';
 
 const fakeAgentPath = join(__dirname, '../../../test/fake-acp-agent.js');
 
@@ -69,10 +69,9 @@ function createHarness(scriptPrompts: unknown[]) {
   const agents = new AgentsService(store);
   agents.registerPackForTests(testPack);
 
-  const okConnections: IConnectionsService = {
-    moduleId: 'connections',
+  const okConnections = createConnectionsStub({
     missingConnections: () => [],
-  };
+  });
 
   const partialInstances = {
     moduleId: 'instances' as const,

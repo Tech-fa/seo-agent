@@ -62,7 +62,7 @@ Core modules (spec §7): `store`, `workspaces`, `agents`, `instances`, `tasks`, 
 ## Instances (WI-3005)
 
 - Collection `instances`: `workspaceId`, `kindId`, ajv-validated `settings`, `state`, `profile` (manual overrides + discovery suggestions), `budgetCounters` (local day / ISO week).
-- API: `GET/POST /api/instances`, `GET/PATCH /api/instances/:id`, `PATCH .../profile`. Creates check enabled kind, git/origin, connections (`IConnectionsService.missingConnections`, stub until WI-3013), and refuse duplicate kind per workspace.
+- API: `GET/POST /api/instances`, `GET/PATCH /api/instances/:id`, `PATCH .../profile`. Creates check enabled kind, git/origin, connections (`IConnectionsService.missingConnections`), and refuse duplicate kind per workspace.
 - State machine: `api/src/core/instances/state-machine.ts` (idle ↔ running/waiting, paused, archived).
 - Workspace pause/resume/archive delegates to `InstancesService` (`forwardRef` between workspaces and instances modules).
 - Spec: `docs/instances-spec.md`.
@@ -91,7 +91,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Tech stack (D1)
 
-- **API:** Node 22, NestJS 11, TypeScript strict, **better-sqlite3** (WAL JSON document store), Jest; ajv, `@modelcontextprotocol/sdk`, zod.
+- **API:** Node 22, NestJS 11, TypeScript strict, **better-sqlite3** (WAL JSON document store), Jest; ajv, `googleapis`, `@modelcontextprotocol/sdk`, zod.
 - **Console:** Vue 3 script setup, TypeScript, Vite, Vue Router 4, Pinia, Vitest.
 - **Agent runtime:** Cursor CLI `agent acp` (ACP sessions, WI-3006).
 
@@ -105,6 +105,16 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Redaction:** `redactor.ts` (sensitive keys and URL userinfo; summaries ≤ 2,000 chars).
 - **Spec:** `docs/tools-spec.md`.
 - **Tests:** `api/test/tools-bridge.spec.ts`, `tool-registry.spec.ts`, `tool-context.spec.ts`, `redactor.spec.ts`, `tools.controller.spec.ts`.
+
+## Connections (WI-3013)
+
+- **Google OAuth:** loopback redirect on `127.0.0.1` via `GoogleConnectionProvider`; tokens and client credentials in `$APP_HOME/secrets.json` (mode `600`; `main.ts` refuses looser permissions).
+- **Scopes:** union of `PLATFORM_GOOGLE_SCOPES` (`gmail.send`) and enabled packs' `requires.connections`; growth → `reconnect_needed` and affected instances `waiting` / `reconnect`.
+- **Service:** `ConnectionsService` — `getClient`, `request` (429/5xx backoff 1s→16s + jitter, optional daily quota), `listConnections`, connect/reconnect/disconnect.
+- **API:** `GET/POST /api/connections`, `POST .../:provider/connect|reconnect|disconnect`.
+- **Console:** `web/src/views/settings/Connections.vue` on Settings.
+- **Spec:** `docs/connections-spec.md`; manual `docs/verification/WI-3013.md`.
+- **Tests:** `scopes.spec.ts`, `google-provider.spec.ts`, `request-wrapper.spec.ts`, `secrets.spec.ts`, `Connections.spec.ts`.
 
 ## Tasks (WI-3011)
 
@@ -150,6 +160,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- WI-3013: Google OAuth connections with `$APP_HOME/secrets.json`, scope union and reconnect flow, backoff/quota request wrapper, connections API and Settings UI.
 - WI-3011: Task catalog API with version history, pack seed idempotency tests, and global tasks console with filters, tool picker, and enable/disable.
 - WI-3008: Per-instance SSE session stream with Last-Event-ID resume, queued chat with cancel-pass, transcript API, and ConversationPanel in the instance view.
 - WI-3007: Unified tool registry, MCP stdio bridge, per-pass allowlists, scoped store context, redacted run records, and built-in platform tools.

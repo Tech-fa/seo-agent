@@ -9,7 +9,7 @@ import { testPack } from '../../../test/packs/test-pack';
 import { InstanceStreamService } from './instance-stream.service';
 import { MessagesService, MAX_QUEUED_MESSAGES } from './messages.service';
 import { TranscriptService } from './transcript.service';
-import type { IConnectionsService } from '../connections/connections.service.interface';
+import { createConnectionsStub } from '../connections/test-connections-stub';
 import type { IAgentSessionService } from './agent-session.service.interface';
 
 function buildInstances(sqlite: SqliteStore) {
@@ -19,10 +19,9 @@ function buildInstances(sqlite: SqliteStore) {
   events.attachForTests(sqlite);
   const agents = new AgentsService(store);
   agents.registerPackForTests(testPack);
-  const okConnections: IConnectionsService = {
-    moduleId: 'connections',
+  const okConnections = createConnectionsStub({
     missingConnections: () => [],
-  };
+  });
   const partialInstances = {
     moduleId: 'instances' as const,
     pauseInstancesForWorkspace: jest.fn(),

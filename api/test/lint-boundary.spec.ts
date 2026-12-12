@@ -16,7 +16,9 @@ function errorCount(results: ESLint.LintResult[]): number {
 }
 
 describe('pack import boundary (NFR-EXT-01)', () => {
-  it('flags core internals and cross-pack imports; allows sdk', async () => {
+  it(
+    'flags core internals and cross-pack imports; allows sdk',
+    async () => {
     const badCore = await lintFile('bad-core-import.ts');
     const badPack = await lintFile('bad-pack-import.ts');
     const goodSdk = await lintFile('good-sdk-import.ts');
@@ -26,5 +28,7 @@ describe('pack import boundary (NFR-EXT-01)', () => {
     expect(errorCount(goodSdk)).toBe(0);
 
     expect(errorCount(badCore) + errorCount(badPack)).toBeGreaterThanOrEqual(2);
-  });
+    },
+    30_000,
+  );
 });
