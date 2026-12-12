@@ -14,6 +14,7 @@ import { StoreService } from '../store/store.service';
 import { InstancesService } from '../instances/instances.service';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import { testPack } from '../../../test/packs/test-pack';
+import { ToolsService } from '../tools/tools.service';
 import { AgentSessionService } from './agent-session.service';
 import { TranscriptService } from './transcript.service';
 import type { IConnectionsService } from '../connections/connections.service.interface';
@@ -93,11 +94,15 @@ function createHarness(scriptPrompts: unknown[]) {
     okConnections,
   );
 
+  const tools = new ToolsService(store, events, agents, instances);
+  tools.onModuleInit();
+
   const sessions = new AgentSessionService(
     transcript,
     events,
     instances,
     workspaces,
+    tools,
   );
 
   const scriptPath = writeFakeScript(temp, scriptPrompts);

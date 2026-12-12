@@ -95,6 +95,7 @@ function namespacePack(pack: AgentPack): RegisteredAgentPack {
 
   const contributions: RegisteredPackContributions = {
     settingsSchema: pack.settingsSchema,
+    profileSchema: pack.profileSchema,
     seedTasks,
     tools,
     summaryProviders,
@@ -224,6 +225,10 @@ export class PackRegistry {
 
   getSettingsSchema(kindId: string) {
     return this.byKind.get(kindId)?.contributions.settingsSchema;
+  }
+
+  getProfileSchema(kindId: string) {
+    return this.byKind.get(kindId)?.contributions.profileSchema;
   }
 
   getDiscoveryTaskSlug(kindId: string) {

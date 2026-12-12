@@ -19,7 +19,7 @@ describe('PackRegistry (AC-1, AC-4)', () => {
     const pack = registry.getRegistered('test-pack');
     expect(pack).not.toBeNull();
     expect(pack!.contributions.tools.map((t) => t.namespacedName)).toEqual(
-      expect.arrayContaining(['test-pack.echo', 'test-pack.report']),
+      expect.arrayContaining(['test-pack.echo', 'test-pack.write']),
     );
     expect(registry.getSeedTasks('test-pack')).toHaveLength(1);
     expect(registry.getSummaryProviders('test-pack')).toHaveLength(1);

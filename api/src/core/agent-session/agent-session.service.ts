@@ -11,6 +11,7 @@ import { InstancesService } from '../instances/instances.service';
 import type { IInstancesService } from '../instances/instances.service.interface';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import type { IWorkspacesService } from '../workspaces/workspaces.service.interface';
+import { ToolsService } from '../tools/tools.service';
 import type {
   IAgentSessionService,
   PromptRunResult,
@@ -32,6 +33,7 @@ export class AgentSessionService
     private readonly instances: IInstancesService,
     @Inject(forwardRef(() => WorkspacesService))
     private readonly workspaces: IWorkspacesService,
+    private readonly tools: ToolsService,
   ) {}
 
   onModuleInit(): void {
@@ -114,7 +116,10 @@ export class AgentSessionService
         onSessionUnstable: (id) => this.markSessionUnstable(id),
         spawnOptions: this.spawnOverride ?? undefined,
       },
-      [] satisfies AcpMcpServerConfig[],
+      () => {
+        this.tools.rotateSessionToken(instanceId);
+        return [this.tools.mcpServerConfigForInstance(instanceId)];
+      },
     );
     this.sessions.set(instanceId, manager);
     return manager;
