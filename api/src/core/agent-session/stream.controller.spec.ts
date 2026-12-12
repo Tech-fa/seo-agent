@@ -13,6 +13,7 @@ import { SqliteStore } from '../store/sqlite-store';
 import { StoreService } from '../store/store.service';
 import { InstancesService } from '../instances/instances.service';
 import { WorkspacesService } from '../workspaces/workspaces.service';
+import { ToolsService } from '../tools/tools.service';
 import { testPack } from '../../../test/packs/test-pack';
 import { AgentSessionService } from './agent-session.service';
 import { InstanceStreamService } from './instance-stream.service';
@@ -84,6 +85,14 @@ function createHarness(scriptPrompts: unknown[]) {
     okConnections,
   );
 
+  const tools = new ToolsService(
+    store,
+    events,
+    agents,
+    instancesWithoutSessions,
+  );
+  tools.onModuleInit();
+
   const scriptPath = writeFakeScript(temp, scriptPrompts);
 
   const sessions = new AgentSessionService(
@@ -92,6 +101,7 @@ function createHarness(scriptPrompts: unknown[]) {
     events,
     instancesWithoutSessions,
     workspaces,
+    tools,
   );
   sessions.setSpawnOverrideForTests((cwd) => ({
     command: process.execPath,

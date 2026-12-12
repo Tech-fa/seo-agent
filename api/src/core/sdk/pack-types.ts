@@ -59,6 +59,8 @@ export interface PackToolDefinition<TInput = Record<string, unknown>> {
   description: string;
   inputSchema: Record<string, unknown>;
   readOnly?: boolean;
+  /** Read-only access across the workspace for pack collections. */
+  workspaceWide?: boolean;
   handler: (ctx: PackToolContext, input: TInput) => Promise<unknown>;
 }
 
@@ -162,6 +164,7 @@ export interface AgentPack {
   sdkVersion: number;
   manifest: PackManifest;
   settingsSchema?: Record<string, unknown>;
+  profileSchema?: Record<string, unknown>;
   seedTasks?: PackSeedTask[];
   tools?: PackToolDefinition[];
   summaryProviders?: PackSummaryProvider[];

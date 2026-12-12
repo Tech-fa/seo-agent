@@ -1,0 +1,136 @@
+import Ajv from 'ajv';
+import type { IAgentsService } from '../agents/agents.service.interface';
+import type { InstanceRecord } from '../instances/instance.types';
+import type { IInstancesService } from '../instances/instances.service.interface';
+import type { IStoreService } from '../store/store.service.interface';
+import type { RegisteredTool, RunRecord } from './tool.types';
+
+const ajv = new Ajv({ allErrors: true, strict: false });
+
+export const RUNS_COLLECTION = 'runs' as const;
+
+export function createBuiltinTools(deps: {
+  store: IStoreService;
+  instances: IInstancesService;
+  agents: IAgentsService;
+}): RegisteredTool[] {
+  return [
+    {
+      name: 'store.read',
+      description: 'Read documents from this instance pack collections.',
+      readOnly: true,
+      inputSchema: {
+        type: 'object',
+        properties: {
+          collection: { type: 'string' },
+          id: { type: 'string' },
+          limit: { type: 'number' },
+        },
+        required: ['collection'],
+      },
+      handler: async (ctx, input) => {
+        const collection = String(input.collection);
+        if (input.id) {
+          const doc = ctx.store.get(collection, String(input.id));
+          return doc ? { documents: [doc] } : { documents: [] };
+        }
+        const limit =
+          typeof input.limit === 'number' ? input.limit : undefined;
+        const documents = ctx.store.find(collection, { limit });
+        return { documents };
+      },
+    },
+    {
+      name: 'profile.read',
+      description: 'Read the instance profile.',
+      readOnly: true,
+      inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+      handler: async (ctx) => ({ profile: ctx.instance.profile }),
+    },
+    {
+      name: 'profile.write',
+      description: 'Update profile fields on this instance.',
+      readOnly: false,
+      inputSchema: {
+        type: 'object',
+        additionalProperties: true,
+      },
+      handler: async (ctx, input) => {
+        const schema = deps.agents.getProfileSchema(ctx.instance.kindId);
+        if (schema) {
+          const validate = ajv.compile(schema);
+          if (!validate(input)) {
+            throw new Error('Profile patch failed validation');
+          }
+        }
+        const updated = deps.instances.patchProfile(ctx.instance.id, {
+          profile: input,
+        });
+        return { profile: updated.profile };
+      },
+    },
+    {
+      name: 'run.report',
+      description: 'Report pass outcome and summary.',
+      readOnly: false,
+      inputSchema: {
+        type: 'object',
+        properties: {
+          outcome: { type: 'string' },
+          summary: { type: 'string' },
+        },
+        required: ['outcome'],
+      },
+      handler: async (ctx, input) => {
+        const runId = ctx.run?.id;
+        if (!runId) {
+          throw new Error('No active run for run.report');
+        }
+        const patch: Record<string, unknown> = {
+          outcome: input.outcome,
+        };
+        if (input.summary !== undefined) {
+          patch.summary = input.summary;
+        }
+        deps.store.patch(RUNS_COLLECTION, runId, patch);
+        return { ok: true, runId };
+      },
+    },
+  ];
+}
+
+export function ensureRunDocument(
+  store: IStoreService,
+  params: {
+    runId: string;
+    workspaceId: string;
+    instanceId: string;
+  },
+): RunRecord {
+  const existing = store.get(RUNS_COLLECTION, params.runId) as RunRecord | null;
+  if (existing) {
+    return existing;
+  }
+  const now = new Date().toISOString();
+  return store.put(RUNS_COLLECTION, {
+    id: params.runId,
+    workspaceId: params.workspaceId,
+    instanceId: params.instanceId,
+    toolCalls: [],
+    createdAt: now,
+    updatedAt: now,
+  }) as RunRecord;
+}
+
+export function appendToolCall(
+  store: IStoreService,
+  runId: string,
+  record: NonNullable<RunRecord['toolCalls']>[number],
+): void {
+  const run = store.get(RUNS_COLLECTION, runId) as RunRecord | null;
+  if (!run) {
+    return;
+  }
+  const toolCalls = [...(run.toolCalls ?? []), record];
+  store.patch(RUNS_COLLECTION, runId, { toolCalls });
+}

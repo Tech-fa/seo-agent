@@ -56,6 +56,16 @@ rl.on('line', (line) => {
   if (msg.method === 'session/new') {
     sessionCwd = msg.params?.cwd ?? sessionCwd;
     sessionId = `fake-${promptIndex}-${Date.now()}`;
+    const servers = msg.params?.mcpServers ?? [];
+    if (script.expectMcpServerName) {
+      const found = servers.some((s) => s.name === script.expectMcpServerName);
+      if (!found) {
+        console.error(
+          `Expected MCP server ${script.expectMcpServerName}, got ${servers.map((s) => s.name).join(',')}`,
+        );
+        process.exit(3);
+      }
+    }
     respond(msg.id, { sessionId, modes: {}, models: {} });
     return;
   }

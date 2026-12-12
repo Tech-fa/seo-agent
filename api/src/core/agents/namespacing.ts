@@ -17,7 +17,8 @@ export function namespaceToolName(kindId: string, name: string): string {
 }
 
 export function namespaceCollection(kindId: string, name: string): string {
-  return `${kindId}_${name}`;
+  const kindPart = kindId.replace(/-/g, '_');
+  return `${kindPart}_${name}`;
 }
 
 export function namespaceActionTypeId(kindId: string, id: string): string {

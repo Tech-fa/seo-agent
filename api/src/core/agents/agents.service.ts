@@ -144,6 +144,10 @@ export class AgentsService implements IAgentsService, OnModuleInit {
     return this.registry.getSettingsSchema(kindId);
   }
 
+  getProfileSchema(kindId: string) {
+    return this.registry.getProfileSchema(kindId);
+  }
+
   getDiscoveryTaskSlug(kindId: string) {
     return this.registry.getDiscoveryTaskSlug(kindId);
   }

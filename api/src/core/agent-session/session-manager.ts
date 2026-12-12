@@ -71,7 +71,9 @@ export class InstanceSessionManager implements SessionManagerHandle {
     private readonly workspaceId: string,
     private readonly workspaceRoot: string,
     private readonly deps: SessionManagerDeps,
-    private readonly mcpServers: AcpMcpServerConfig[] = [],
+    private readonly mcpServers:
+      | AcpMcpServerConfig[]
+      | (() => AcpMcpServerConfig[]) = [],
   ) {
     this.policyCtx = { workspaceRoot: resolve(workspaceRoot) };
   }
@@ -161,8 +163,14 @@ export class InstanceSessionManager implements SessionManagerHandle {
         };
       },
     });
-    await client.open(this.mcpServers);
+    await client.open(this.resolveMcpServers());
     this.client = client;
+  }
+
+  resolveMcpServers(): AcpMcpServerConfig[] {
+    return typeof this.mcpServers === 'function'
+      ? this.mcpServers()
+      : this.mcpServers;
   }
 
   async prompt(runId: string, text: string): Promise<PromptRunResult> {
