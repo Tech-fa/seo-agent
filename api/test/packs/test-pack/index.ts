@@ -1,0 +1,129 @@
+import { defineAgentPack } from '../../../src/core/sdk';
+
+export const testPack = defineAgentPack({
+  manifest: {
+    id: 'test-pack',
+    name: 'Test pack',
+    version: '1.0.0',
+    description: 'Exercises every pack contribution type for contract tests.',
+    rolePrompt: 'You are the test agent used only in automated tests.',
+    requires: {
+      git: false,
+      connections: [{ provider: 'google', scopes: ['openid'] }],
+      capabilities: ['store'],
+    },
+  },
+  settingsSchema: {
+    type: 'object',
+    properties: {
+      note: { type: 'string', default: 'hello' },
+    },
+  },
+  seedTasks: [
+    {
+      slug: 'sample_task',
+      name: 'Sample task',
+      group: 'tests',
+      instructions: 'Do something small.',
+      doneLooksLike: 'Done.',
+      allowedTools: ['echo'],
+      limits: {
+        cooldownHours: 1,
+        budgetKey: 'runs',
+        actionType: 'noop',
+      },
+      seedVersion: 1,
+    },
+  ],
+  tools: [
+    {
+      name: 'echo',
+      description: 'Returns the input message.',
+      inputSchema: {
+        type: 'object',
+        properties: { message: { type: 'string' } },
+        required: ['message'],
+      },
+      readOnly: true,
+      handler: async (_ctx, input) => input,
+    },
+    {
+      name: 'report',
+      description: 'Writes a report document (test namespacing).',
+      inputSchema: {
+        type: 'object',
+        properties: { text: { type: 'string' } },
+      },
+      handler: async () => ({ ok: true }),
+    },
+  ],
+  summaryProviders: [
+    {
+      id: 'stats',
+      title: 'Test stats',
+      summarize: async () => 'stats: ok',
+    },
+  ],
+  guardRules: [
+    {
+      id: 'no-tmp',
+      description: 'Refuse changes under tmp/',
+      check: ({ diff }) => !diff.includes('tmp/'),
+    },
+  ],
+  actionTypes: [
+    {
+      id: 'noop',
+      label: 'No-op',
+      defaultApproval: 'auto',
+      budgetKey: 'runs',
+    },
+  ],
+  budgets: [
+    {
+      key: 'runs',
+      period: 'day',
+      default: 10,
+    },
+  ],
+  evaluators: [
+    {
+      changeKind: 'noop-change',
+      baseline: async () => ({}),
+      isLive: async () => true,
+      window: async () => ({
+        startAt: new Date().toISOString(),
+        endAt: new Date().toISOString(),
+      }),
+      verdict: async () => 'keep' as const,
+    },
+  ],
+  discoveryTask: { taskSlug: 'sample_task' },
+  seedViews: [
+    {
+      slug: 'dashboard',
+      title: 'Test dashboard',
+      seedVersion: 1,
+      body: { widgets: [] },
+    },
+  ],
+  viewableCollections: [
+    { name: 'items', description: 'Items readable in views' },
+  ],
+  jobs: [
+    {
+      id: 'heartbeat',
+      schedule: '0 * * * *',
+      run: async () => undefined,
+    },
+  ],
+  eligibilityRules: [
+    {
+      id: 'always',
+      description: 'Always eligible in tests',
+      check: () => true,
+    },
+  ],
+});
+
+export default testPack;
