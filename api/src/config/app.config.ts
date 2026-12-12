@@ -11,6 +11,10 @@ export function resolveAppHome(): string {
   return join(homedir(), '.agent-platform');
 }
 
+export function storeDatabasePath(appHome = resolveAppHome()): string {
+  return join(appHome, 'store.sqlite');
+}
+
 export function resolvePort(): number {
   const raw = process.env.PORT ?? '3100';
   const port = Number.parseInt(raw, 10);

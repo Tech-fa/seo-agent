@@ -21,9 +21,11 @@ A private app on your laptop that runs AI **agent packs** on local **workspaces*
 ## Repository layout
 
 ```text
-api/src/core/<module>/     # 15 platform modules (skeletons in WI-3001)
+api/src/core/<module>/     # 15 platform modules
+api/src/core/store/        # SQLite JSON store + EventsService (WI-3002)
 api/src/core/sdk/          # only platform import allowed for packs
 api/src/agents/<kind>/     # packs (empty until SEO pack items)
+api/scripts/backup.ts      # store.sqlite backup via SQLite backup API
 web/src/                   # Vue 3 console (no per-pack Vue)
 docs/platform-spec.md
 docs/work-items.json
@@ -41,14 +43,24 @@ Core modules (spec §7): `store`, `workspaces`, `agents`, `instances`, `tasks`, 
 | Production API | `npm run start` |
 | All tests | `npm test` |
 | Lint | `npm run lint` |
+| Store backup | `npm run backup-store -w api` (optional destination path) |
 
 Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Tech stack (D1)
 
-- **API:** Node 22, NestJS 11, TypeScript strict, Jest; later better-sqlite3, MCP, etc.
+- **API:** Node 22, NestJS 11, TypeScript strict, **better-sqlite3** (WAL JSON document store), Jest; ajv, MCP, etc. on later items.
 - **Console:** Vue 3 script setup, TypeScript, Vite, Vue Router 4, Pinia, Vitest.
 - **Agent runtime:** Cursor CLI `agent acp` (later work items).
+
+## Store (WI-3002)
+
+- Database: `$APP_HOME/store.sqlite`, WAL + `synchronous NORMAL`.
+- Each **collection** (name `/^[a-z][a-z0-9_]{1,62}$/`) is a table (`id`, `workspace_id`, `instance_id`, `created_at`, `updated_at`, `body` JSON), created on first use.
+- **StoreService:** `get`, `put`, `patch` (deep merge), `find` (JSON path filters, sort, limit), `delete`, `count`, `transaction`, `ensureIndex`.
+- **EventsService:** `record(scope, type, data)` and `list(filters)` in `platform_events` (same DB file).
+- Missing document ids get a **ULID**. Every write runs in a transaction.
+- Pack-facing types: `api/src/core/sdk/index.ts` (`IStoreService`, `IEventsService`, document/query types).
 
 ## Decisions
 
@@ -56,12 +68,15 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **D2:** `$APP_HOME` default `~/.agent-platform` for store, logs, secrets, profiles.
 - **D3:** API never binds `0.0.0.0`; port `3100`; console dev `5173`.
 - **D4:** Core in `api/src/core`, packs in `api/src/agents/<kind>`; packs use only `api/src/core/sdk`.
+- **D5 (store):** SQLite via better-sqlite3, JSON bodies, no ORM; secrets never in the store DB.
 
 ## Gotchas
 
 - Dev: Vite proxies `/api` to the API; production serves `web/dist` from Nest when built.
 - `LoggingService` writes daily rotating files under `$APP_HOME/logs` (14 days); console shows recent errors via `GET /api/logs/errors`.
+- `StoreService` and `EventsService` each open their own SQLite connection to `store.sqlite` (fine under WAL).
 
 ## Changelog
 
+- WI-3002: SQLite JSON store (`SqliteStore`, `StoreService`), `EventsService`, `npm run backup-store`, SDK store/event types, unit and crash integration tests.
 - WI-3001: Scaffolded npm workspaces, Nest API with 15 core module skeletons, pack SDK entry, ESLint pack boundary, rotating logs, Vue console shell routes, and root `npm test`.
