@@ -1,4 +1,35 @@
-/** Pack SDK entry — platform types packs may depend on. */
+/** Pack SDK entry — the only platform import allowed for packs. */
+export { defineAgentPack } from './define-agent-pack';
+export { SDK_VERSION } from './sdk-version';
+export type {
+  AgentPack,
+  AgentPackInput,
+  ApprovalMode,
+  PackActionType,
+  PackBudget,
+  PackCapability,
+  PackChangeContext,
+  PackChangeVerdict,
+  PackConnectionRequirement,
+  PackDiscoveryTaskRef,
+  PackEligibilityContext,
+  PackEligibilityRule,
+  PackEvaluator,
+  PackGuardContext,
+  PackGuardRule,
+  PackJob,
+  PackJobContext,
+  PackManifest,
+  PackSeedTask,
+  PackSeedTaskLimits,
+  PackSeedView,
+  PackSummaryContext,
+  PackSummaryProvider,
+  PackToolContext,
+  PackToolDefinition,
+  PackViewableCollection,
+} from './pack-types';
+
 export type {
   EventListFilters,
   EventRecord,
@@ -15,3 +46,17 @@ export type {
   StoreSort,
   StoreWriteInput,
 } from '../store/store.service.interface';
+
+export type { IAgentSessionService } from '../agent-session/agent-session.service.interface';
+export type { IApprovalsService } from '../approvals/approvals.service.interface';
+export type { IBrowserService } from '../browser/browser.service.interface';
+export type { IChangesService } from '../changes/changes.service.interface';
+export type { IConnectionsService } from '../connections/connections.service.interface';
+export type { IGitService } from '../git/git.service.interface';
+export type { IInstancesService } from '../instances/instances.service.interface';
+export type { ILoopService } from '../loop/loop.service.interface';
+export type { IMailService } from '../mail/mail.service.interface';
+export type { ITasksService } from '../tasks/tasks.service.interface';
+export type { IToolsService } from '../tools/tools.service.interface';
+export type { IViewsService } from '../views/views.service.interface';
+export type { IWorkspacesService } from '../workspaces/workspaces.service.interface';

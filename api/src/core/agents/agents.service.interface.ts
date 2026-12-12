@@ -1,4 +1,59 @@
+import type { PackManifest } from '../sdk/pack-types';
+import type { RegisteredAgentPack, RegisteredPackState } from './registered-pack';
+
+export interface AgentKindListItem {
+  id: string;
+  name: string;
+  description: string;
+  version: string;
+  enabled: boolean;
+  problems: string[];
+  requires: PackManifest['requires'];
+  source: 'code';
+}
+
 /** Public contract for the `agents` core module. */
 export interface IAgentsService {
   readonly moduleId: 'agents';
+
+  listKinds(): AgentKindListItem[];
+
+  getRegistered(kindId: string): RegisteredAgentPack | null;
+
+  getTools(kindId: string): RegisteredAgentPack['contributions']['tools'];
+
+  getSeedTasks(kindId: string): RegisteredAgentPack['contributions']['seedTasks'];
+
+  getSummaryProviders(
+    kindId: string,
+  ): RegisteredAgentPack['contributions']['summaryProviders'];
+
+  getGuardRules(kindId: string): RegisteredAgentPack['contributions']['guardRules'];
+
+  getActionTypes(kindId: string): RegisteredAgentPack['contributions']['actionTypes'];
+
+  getBudgets(kindId: string): RegisteredAgentPack['contributions']['budgets'];
+
+  getEvaluators(kindId: string): RegisteredAgentPack['contributions']['evaluators'];
+
+  getSeedViews(kindId: string): RegisteredAgentPack['contributions']['seedViews'];
+
+  getViewableCollections(
+    kindId: string,
+  ): RegisteredAgentPack['contributions']['viewableCollections'];
+
+  getJobs(kindId: string): RegisteredAgentPack['contributions']['jobs'];
+
+  getEligibilityRules(
+    kindId: string,
+  ): RegisteredAgentPack['contributions']['eligibilityRules'];
+
+  getSettingsSchema(kindId: string): Record<string, unknown> | undefined;
+
+  getDiscoveryTaskSlug(kindId: string): string | undefined;
+
+  getPackState(kindId: string): RegisteredPackState | null;
+
+  /** @internal Unit tests register packs without touching disk. */
+  registerPackForTests(raw: unknown): void;
 }

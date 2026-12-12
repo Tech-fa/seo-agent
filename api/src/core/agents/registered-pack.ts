@@ -1,0 +1,44 @@
+import type {
+  AgentPack,
+  PackActionType,
+  PackBudget,
+  PackEligibilityRule,
+  PackEvaluator,
+  PackGuardRule,
+  PackJob,
+  PackSeedTask,
+  PackSeedView,
+  PackSummaryProvider,
+  PackToolDefinition,
+  PackViewableCollection,
+} from '../sdk/pack-types';
+
+export interface RegisteredPackState {
+  kindId: string;
+  source: 'code';
+  enabled: boolean;
+  version: string;
+  problems: string[];
+}
+
+export interface RegisteredPackContributions {
+  settingsSchema?: Record<string, unknown>;
+  seedTasks: PackSeedTask[];
+  tools: (PackToolDefinition & { namespacedName: string })[];
+  summaryProviders: (PackSummaryProvider & { namespacedId: string })[];
+  guardRules: (PackGuardRule & { namespacedId: string })[];
+  actionTypes: (PackActionType & { namespacedId: string; namespacedBudgetKey?: string })[];
+  budgets: (PackBudget & { namespacedKey: string })[];
+  evaluators: (PackEvaluator & { namespacedChangeKind: string })[];
+  discoveryTaskSlug?: string;
+  seedViews: PackSeedView[];
+  viewableCollections: (PackViewableCollection & { namespacedName: string })[];
+  jobs: (PackJob & { namespacedId: string })[];
+  eligibilityRules: (PackEligibilityRule & { namespacedId: string })[];
+}
+
+export interface RegisteredAgentPack {
+  manifest: AgentPack['manifest'];
+  state: RegisteredPackState;
+  contributions: RegisteredPackContributions;
+}

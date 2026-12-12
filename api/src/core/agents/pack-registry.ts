@@ -1,0 +1,232 @@
+import type { AgentPack, PackSeedTask, PackSeedView } from '../sdk/pack-types';
+import {
+  namespaceActionTypeId,
+  namespaceBudgetKey,
+  namespaceCollection,
+  namespaceEligibilityRuleId,
+  namespaceEvaluatorChangeKind,
+  namespaceGuardRuleId,
+  namespaceJobId,
+  namespaceSummaryProviderId,
+  namespaceToolName,
+} from './namespacing';
+import { validateAgentPack } from './pack-validator';
+import type {
+  RegisteredAgentPack,
+  RegisteredPackContributions,
+  RegisteredPackState,
+} from './registered-pack';
+
+export type { RegisteredPackState };
+
+function namespacePack(pack: AgentPack): RegisteredAgentPack {
+  const kindId = pack.manifest.id;
+
+  const tools = (pack.tools ?? []).map((tool) => ({
+    ...tool,
+    namespacedName: namespaceToolName(kindId, tool.name),
+  }));
+
+  const summaryProviders = (pack.summaryProviders ?? []).map((provider) => ({
+    ...provider,
+    namespacedId: namespaceSummaryProviderId(kindId, provider.id),
+  }));
+
+  const guardRules = (pack.guardRules ?? []).map((rule) => ({
+    ...rule,
+    namespacedId: namespaceGuardRuleId(kindId, rule.id),
+  }));
+
+  const actionTypes = (pack.actionTypes ?? []).map((action) => ({
+    ...action,
+    namespacedId: namespaceActionTypeId(kindId, action.id),
+    namespacedBudgetKey: action.budgetKey
+      ? namespaceBudgetKey(kindId, action.budgetKey)
+      : undefined,
+  }));
+
+  const budgets = (pack.budgets ?? []).map((budget) => ({
+    ...budget,
+    namespacedKey: namespaceBudgetKey(kindId, budget.key),
+  }));
+
+  const evaluators = (pack.evaluators ?? []).map((evaluator) => ({
+    ...evaluator,
+    namespacedChangeKind: namespaceEvaluatorChangeKind(
+      kindId,
+      evaluator.changeKind,
+    ),
+  }));
+
+  const viewableCollections = (pack.viewableCollections ?? []).map(
+    (collection) => ({
+      ...collection,
+      namespacedName: namespaceCollection(kindId, collection.name),
+    }),
+  );
+
+  const jobs = (pack.jobs ?? []).map((job) => ({
+    ...job,
+    namespacedId: namespaceJobId(kindId, job.id),
+  }));
+
+  const eligibilityRules = (pack.eligibilityRules ?? []).map((rule) => ({
+    ...rule,
+    namespacedId: namespaceEligibilityRuleId(kindId, rule.id),
+  }));
+
+  const seedTasks: PackSeedTask[] = (pack.seedTasks ?? []).map((task) => ({
+    ...task,
+    allowedTools: task.allowedTools?.map((name) =>
+      namespaceToolName(kindId, name),
+    ),
+    limits: task.limits
+      ? {
+          ...task.limits,
+          budgetKey: task.limits.budgetKey
+            ? namespaceBudgetKey(kindId, task.limits.budgetKey)
+            : undefined,
+          actionType: task.limits.actionType
+            ? namespaceActionTypeId(kindId, task.limits.actionType)
+            : undefined,
+        }
+      : undefined,
+  }));
+
+  const contributions: RegisteredPackContributions = {
+    settingsSchema: pack.settingsSchema,
+    seedTasks,
+    tools,
+    summaryProviders,
+    guardRules,
+    actionTypes,
+    budgets,
+    evaluators,
+    discoveryTaskSlug: pack.discoveryTask?.taskSlug,
+    seedViews: pack.seedViews ?? [],
+    viewableCollections,
+    jobs,
+    eligibilityRules,
+  };
+
+  const state: RegisteredPackState = {
+    kindId,
+    source: 'code',
+    enabled: true,
+    version: pack.manifest.version,
+    problems: [],
+  };
+
+  return {
+    manifest: pack.manifest,
+    state,
+    contributions,
+  };
+}
+
+export class PackRegistry {
+  private readonly byKind = new Map<string, RegisteredAgentPack>();
+  private readonly disabled = new Map<string, RegisteredPackState>();
+
+  register(raw: unknown): RegisteredPackState {
+    const result = validateAgentPack(raw);
+    if (!result.ok) {
+      const kindId = result.kindId ?? `invalid-${this.disabled.size + 1}`;
+      const state: RegisteredPackState = {
+        kindId,
+        source: 'code',
+        enabled: false,
+        version: '0',
+        problems: result.problems,
+      };
+      this.disabled.set(kindId, state);
+      this.byKind.delete(kindId);
+      return state;
+    }
+
+    const registered = namespacePack(result.pack);
+    this.disabled.delete(registered.state.kindId);
+    this.byKind.set(registered.state.kindId, registered);
+    return registered.state;
+  }
+
+  registerAll(packs: unknown[]): RegisteredPackState[] {
+    return packs.map((pack) => this.register(pack));
+  }
+
+  getRegistered(kindId: string): RegisteredAgentPack | null {
+    return this.byKind.get(kindId) ?? null;
+  }
+
+  getState(kindId: string): RegisteredPackState | null {
+    const enabled = this.byKind.get(kindId);
+    if (enabled) return enabled.state;
+    return this.disabled.get(kindId) ?? null;
+  }
+
+  listStates(): RegisteredPackState[] {
+    const states = [...this.byKind.values()].map((p) => p.state);
+    for (const state of this.disabled.values()) {
+      if (!this.byKind.has(state.kindId)) {
+        states.push(state);
+      }
+    }
+    return states.sort((a, b) => a.kindId.localeCompare(b.kindId));
+  }
+
+  listEnabled(): RegisteredAgentPack[] {
+    return [...this.byKind.values()];
+  }
+
+  getTools(kindId: string) {
+    return this.byKind.get(kindId)?.contributions.tools ?? [];
+  }
+
+  getSeedTasks(kindId: string) {
+    return this.byKind.get(kindId)?.contributions.seedTasks ?? [];
+  }
+
+  getSummaryProviders(kindId: string) {
+    return this.byKind.get(kindId)?.contributions.summaryProviders ?? [];
+  }
+
+  getGuardRules(kindId: string) {
+    return this.byKind.get(kindId)?.contributions.guardRules ?? [];
+  }
+
+  getActionTypes(kindId: string) {
+    return this.byKind.get(kindId)?.contributions.actionTypes ?? [];
+  }
+
+  getBudgets(kindId: string) {
+    return this.byKind.get(kindId)?.contributions.budgets ?? [];
+  }
+
+  getEvaluators(kindId: string) {
+    return this.byKind.get(kindId)?.contributions.evaluators ?? [];
+  }
+
+  getSeedViews(kindId: string): PackSeedView[] {
+    return this.byKind.get(kindId)?.contributions.seedViews ?? [];
+  }
+
+  getViewableCollections(kindId: string) {
+    return this.byKind.get(kindId)?.contributions.viewableCollections ?? [];
+  }
+
+  getJobs(kindId: string) {
+    return this.byKind.get(kindId)?.contributions.jobs ?? [];
+  }
+
+  getEligibilityRules(kindId: string) {
+    return this.byKind.get(kindId)?.contributions.eligibilityRules ?? [];
+  }
+
+  getSettingsSchema(kindId: string) {
+    return this.byKind.get(kindId)?.contributions.settingsSchema;
+  }
+
+  getDiscoveryTaskSlug(kindId: string) {
+    return this.byKind.get(kindId)?.contributions.discoveryTaskSlug;
+  }
+}

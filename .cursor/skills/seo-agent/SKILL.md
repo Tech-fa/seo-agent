@@ -23,8 +23,11 @@ A private app on your laptop that runs AI **agent packs** on local **workspaces*
 ```text
 api/src/core/<module>/     # 15 platform modules
 api/src/core/store/        # SQLite JSON store + EventsService (WI-3002)
-api/src/core/sdk/          # only platform import allowed for packs
-api/src/agents/<kind>/     # packs (empty until SEO pack items)
+api/src/core/sdk/          # pack contract (AgentPack, defineAgentPack, SDK_VERSION)
+api/src/core/agents/       # registry, validation, namespacing, seed sync, GET /api/agents
+api/src/agents/<kind>/     # one pack per folder (index.ts exports default pack)
+api/src/load-agent-packs.ts  # runtime discovery (not under core — ESLint)
+api/test/packs/test-pack/  # contract test pack (every contribution type)
 api/scripts/backup.ts      # store.sqlite backup via SQLite backup API
 web/src/                   # Vue 3 console (no per-pack Vue)
 docs/platform-spec.md
@@ -60,6 +63,14 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Console:** Vue 3 script setup, TypeScript, Vite, Vue Router 4, Pinia, Vitest.
 - **Agent runtime:** Cursor CLI `agent acp` (later work items).
 
+## Agent packs and registry (WI-3004)
+
+- **SDK:** `api/src/core/sdk/` — `defineAgentPack`, `SDK_VERSION` (1), `AgentPack` types, re-exported platform service interfaces.
+- **Registry:** discovers `api/src/agents/*/index.js` at startup via `load-agent-packs.ts`, validates with ajv, namespaces tools (`kind.name`), collections (`kind_name`), records disabled packs without stopping others.
+- **State:** `agent_kinds` collection documents enabled flag, version, problems; seed tasks/views upserted into `tasks` / `views` by `seedVersion` (skips rows with `editedByYou`).
+- **API:** `GET /api/agents` → `{ kinds: [...] }`.
+- **Docs:** `docs/agents/README.md`; manual checklist `docs/verification/WI-3004.md`.
+
 ## Store (WI-3002)
 
 - Database: `$APP_HOME/store.sqlite`, WAL + `synchronous NORMAL`.
@@ -85,6 +96,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- WI-3004: Pack SDK (`AgentPack`, `defineAgentPack`), agent registry with validation and namespacing, seed task/view sync, test pack, `GET /api/agents`, `docs/agents/README.md`.
 - WI-3003: Workspaces API and store documents, git path inspection, per-workspace write lock, console add/list/settings UI.
 - WI-3002: SQLite JSON store (`SqliteStore`, `StoreService`), `EventsService`, `npm run backup-store`, SDK store/event types, unit and crash integration tests.
 - WI-3001: Scaffolded npm workspaces, Nest API with 15 core module skeletons, pack SDK entry, ESLint pack boundary, rotating logs, Vue console shell routes, and root `npm test`.
