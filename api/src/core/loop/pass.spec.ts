@@ -16,11 +16,12 @@ import { RUNS_COLLECTION } from '../tools/builtin-tools';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import { WriteLock } from '../workspaces/write-lock';
 import { testPack } from '../../../test/packs/test-pack';
-import type { IConnectionsService } from '../connections/connections.service.interface';
+import { createConnectionsStub } from '../connections/test-connections-stub';
 import { namespaceTaskId } from '../agents/namespacing';
 import { documentToTask } from '../tasks/task.mapper';
 import { TASKS_COLLECTION } from '../tasks/task.types';
 import { upsertSeedTasks } from '../agents/seed-sync';
+import { GitService } from '../git/git.service';
 import { PassRunner } from './pass-runner';
 import type { EligibilityDeps } from './eligibility';
 import { knownToolNamesForKind } from '../tasks/task.tools';
@@ -59,10 +60,9 @@ function createHarness() {
   agents.registerPackForTests(testPack);
   upsertSeedTasks(store, 'test-pack', agents.getSeedTasks('test-pack'));
 
-  const okConnections: IConnectionsService = {
-    moduleId: 'connections',
+  const okConnections = createConnectionsStub({
     missingConnections: () => [],
-  };
+  });
 
   const partialInstances = {
     moduleId: 'instances' as const,
@@ -87,12 +87,14 @@ function createHarness() {
   );
 
   const passContext = new PassContextStore();
+  const git = new GitService(store);
   const tools = new ToolsService(
     store,
     events,
     agents,
     instances,
     passContext,
+    git,
   );
   tools.onModuleInit();
 

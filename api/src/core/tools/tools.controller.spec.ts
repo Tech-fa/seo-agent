@@ -9,6 +9,7 @@ import { ToolsController } from './tools.controller';
 import { PassContextStore } from './pass-context.store';
 import { ToolsService } from './tools.service';
 import { createConnectionsStub } from '../connections/test-connections-stub';
+import { GitService } from '../git/git.service';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import { testPack } from '../../../test/packs/test-pack';
 import { execFileSync } from 'node:child_process';
@@ -76,6 +77,7 @@ describe('ToolsController (AC-4)', () => {
       agents,
       instances,
       new PassContextStore(),
+      new GitService(store),
     );
     tools.onModuleInit();
 

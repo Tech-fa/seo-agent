@@ -59,6 +59,8 @@ export interface PackToolDefinition<TInput = Record<string, unknown>> {
   description: string;
   inputSchema: Record<string, unknown>;
   readOnly?: boolean;
+  /** When true, data-defined agents may reference this tool. */
+  shareable?: boolean;
   /** Read-only access across the workspace for pack collections. */
   workspaceWide?: boolean;
   handler: (ctx: PackToolContext, input: TInput) => Promise<unknown>;

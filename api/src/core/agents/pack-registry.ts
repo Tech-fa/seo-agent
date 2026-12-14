@@ -11,6 +11,8 @@ import {
   namespaceToolName,
 } from './namespacing';
 import { validateAgentPack } from './pack-validator';
+import { dataDefinedToRegisteredPack } from './data-defined.pack';
+import type { DataDefinedKindRecord } from './data-defined.types';
 import type {
   RegisteredAgentPack,
   RegisteredPackContributions,
@@ -25,6 +27,7 @@ function namespacePack(pack: AgentPack): RegisteredAgentPack {
   const tools = (pack.tools ?? []).map((tool) => ({
     ...tool,
     namespacedName: namespaceToolName(kindId, tool.name),
+    shareable: tool.shareable ?? false,
   }));
 
   const summaryProviders = (pack.summaryProviders ?? []).map((provider) => ({
@@ -176,7 +179,36 @@ export class PackRegistry {
   }
 
   listEnabled(): RegisteredAgentPack[] {
-    return [...this.byKind.values()];
+    return [...this.byKind.values()].filter((p) => p.state.enabled);
+  }
+
+  setEnabled(kindId: string, enabled: boolean): void {
+    const pack = this.byKind.get(kindId);
+    if (pack) {
+      pack.state.enabled = enabled;
+      return;
+    }
+    const disabled = this.disabled.get(kindId);
+    if (disabled) {
+      disabled.enabled = enabled;
+    }
+  }
+
+  registerDataDefined(record: DataDefinedKindRecord): RegisteredPackState {
+    const registered = dataDefinedToRegisteredPack(record);
+    if (!registered.state.enabled) {
+      this.disabled.set(record.kindId, registered.state);
+      this.byKind.delete(record.kindId);
+      return registered.state;
+    }
+    this.disabled.delete(record.kindId);
+    this.byKind.set(record.kindId, registered);
+    return registered.state;
+  }
+
+  unregisterDataDefined(kindId: string): void {
+    this.byKind.delete(kindId);
+    this.disabled.delete(kindId);
   }
 
   getTools(kindId: string) {

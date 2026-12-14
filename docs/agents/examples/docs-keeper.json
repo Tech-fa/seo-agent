@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "docs-keeper",
+  "name": "Docs keeper",
+  "description": "Keeps the repository README aligned with package.json scripts and top-level folders.",
+  "rolePrompt": "You maintain accurate developer documentation. Read package.json scripts and the repo layout, then update README.md so new contributors see how to install, test, and navigate the project. Propose changes through git.propose; never commit yourself.",
+  "requires": {
+    "git": true
+  },
+  "budgets": [],
+  "actionTypes": [
+    {
+      "id": "docs.update",
+      "label": "Documentation update",
+      "defaultApproval": "auto"
+    }
+  ],
+  "tasks": [
+    {
+      "slug": "sync-readme",
+      "name": "Sync README with project layout",
+      "instructions": "Compare README.md with package.json scripts and the top-level directories. Update README so scripts and folders are reflected accurately. When done, call git.propose with changeKind change and targets [\"README.md\"].",
+      "allowedTools": ["git.propose"],
+      "enabled": true
+    }
+  ]
+}

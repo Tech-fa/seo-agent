@@ -1,10 +1,34 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { loadAgentPacksFromDisk } from '../../load-agent-packs';
 import { StoreService } from '../store/store.service';
+import type { StoreWriteInput } from '../store/store.types';
 import type { AgentKindListItem, IAgentsService } from './agents.service.interface';
+import {
+  DataDefinedDomainError,
+  DataDefinedErrorCode,
+} from './data-defined.errors';
+import type {
+  DataDefinedExportBundle,
+  DataDefinedKindRecord,
+  DataDefinedKindWriteInput,
+} from './data-defined.types';
+import { validateDataDefinedWrite } from './data-defined.validator';
+import {
+  exportBundleToWriteInput,
+  loadTasksForKind,
+  readDataDefinedRecord,
+  recordToExportBundle,
+  upsertDataDefinedTasks,
+} from './export-import';
 import { PackRegistry } from './pack-registry';
 import type { RegisteredAgentPack, RegisteredPackState } from './registered-pack';
-import { persistPackState, upsertSeedTasks, upsertSeedViews } from './seed-sync';
+import {
+  AGENT_KINDS_COLLECTION,
+  persistPackState,
+  upsertSeedTasks,
+  upsertSeedViews,
+} from './seed-sync';
+import { listAllShareableTools } from './shareable-tools';
 
 @Injectable()
 export class AgentsService implements IAgentsService, OnModuleInit {
@@ -18,14 +42,26 @@ export class AgentsService implements IAgentsService, OnModuleInit {
     const packs = await loadAgentPacksFromDisk();
     this.registry.registerAll(packs);
     this.syncAll();
+    this.loadDataDefinedFromStore();
+  }
+
+  private loadDataDefinedFromStore(): void {
+    const docs = this.store.find(AGENT_KINDS_COLLECTION, {
+      filters: [{ path: 'source', op: 'eq', value: 'data' }],
+    });
+    for (const doc of docs) {
+      this.registry.registerDataDefined(doc as unknown as DataDefinedKindRecord);
+    }
   }
 
   private syncAll(): void {
     for (const pack of this.registry.listEnabled()) {
-      this.syncPack(pack);
+      if (pack.state.source === 'code') {
+        this.syncPack(pack);
+      }
     }
     for (const state of this.registry.listStates()) {
-      if (!state.enabled) {
+      if (!state.enabled && state.source === 'code') {
         persistPackState(this.store, {
           kindId: state.kindId,
           enabled: false,
@@ -83,9 +119,13 @@ export class AgentsService implements IAgentsService, OnModuleInit {
         enabled: state.enabled,
         problems: state.problems,
         requires: manifest?.requires ?? {},
-        source: 'code' as const,
+        source: state.source,
       };
     });
+  }
+
+  listShareableTools() {
+    return listAllShareableTools(this.registry);
   }
 
   getRegistered(kindId: string): RegisteredAgentPack | null {
@@ -98,6 +138,116 @@ export class AgentsService implements IAgentsService, OnModuleInit {
 
   getPackState(kindId: string): RegisteredPackState | null {
     return this.registry.getState(kindId);
+  }
+
+  setKindEnabled(kindId: string, enabled: boolean): AgentKindListItem {
+    const state = this.registry.getState(kindId);
+    if (!state) {
+      throw new DataDefinedDomainError(
+        DataDefinedErrorCode.KIND_NOT_FOUND,
+        `Agent kind not found: ${kindId}`,
+      );
+    }
+    this.registry.setEnabled(kindId, enabled);
+    if (state.source === 'code') {
+      const pack = this.registry.getRegistered(kindId);
+      persistPackState(this.store, {
+        kindId,
+        enabled,
+        version: state.version,
+        problems: state.problems,
+        manifest:
+          (pack?.manifest as unknown as Record<string, unknown>) ?? {
+            id: kindId,
+          },
+      });
+    } else {
+      this.store.patch(AGENT_KINDS_COLLECTION, kindId, { enabled });
+    }
+    return this.listKinds().find((k) => k.id === kindId)!;
+  }
+
+  createDataDefined(input: DataDefinedKindWriteInput): AgentKindListItem {
+    validateDataDefinedWrite(input, this.registry);
+    const record: DataDefinedKindRecord = {
+      id: input.id,
+      kindId: input.id,
+      source: 'data',
+      enabled: input.enabled ?? true,
+      version: '1.0.0',
+      problems: [],
+      name: input.name.trim(),
+      description: input.description?.trim() ?? '',
+      rolePrompt: input.rolePrompt.trim(),
+      requires: input.requires ?? {},
+      budgets: input.budgets ?? [],
+      actionTypes: input.actionTypes ?? [],
+      settingsSchema: input.settingsSchema,
+    };
+    this.store.put(AGENT_KINDS_COLLECTION, record as unknown as StoreWriteInput);
+    upsertDataDefinedTasks(this.store, input.id, input.tasks);
+    this.registry.registerDataDefined(record);
+    return this.listKinds().find((k) => k.id === input.id)!;
+  }
+
+  updateDataDefined(
+    kindId: string,
+    input: DataDefinedKindWriteInput,
+  ): AgentKindListItem {
+    const existing = readDataDefinedRecord(this.store, kindId);
+    if (!existing) {
+      throw new DataDefinedDomainError(
+        DataDefinedErrorCode.NOT_DATA_DEFINED,
+        `Not a data-defined agent: ${kindId}`,
+      );
+    }
+    validateDataDefinedWrite({ ...input, id: kindId }, this.registry, {
+      allowExistingId: kindId,
+    });
+    const record: DataDefinedKindRecord = {
+      ...existing,
+      name: input.name.trim(),
+      description: input.description?.trim() ?? '',
+      rolePrompt: input.rolePrompt.trim(),
+      requires: input.requires ?? {},
+      budgets: input.budgets ?? [],
+      actionTypes: input.actionTypes ?? [],
+      settingsSchema: input.settingsSchema,
+    };
+    this.store.patch(
+      AGENT_KINDS_COLLECTION,
+      kindId,
+      record as unknown as Record<string, unknown>,
+    );
+    upsertDataDefinedTasks(this.store, kindId, input.tasks);
+    this.registry.registerDataDefined(record);
+    return this.listKinds().find((k) => k.id === kindId)!;
+  }
+
+  exportDataDefined(kindId: string): DataDefinedExportBundle {
+    const record = readDataDefinedRecord(this.store, kindId);
+    if (!record) {
+      throw new DataDefinedDomainError(
+        DataDefinedErrorCode.NOT_DATA_DEFINED,
+        `Not a data-defined agent: ${kindId}`,
+      );
+    }
+    const tasks = loadTasksForKind(this.store, kindId);
+    return recordToExportBundle(record, tasks);
+  }
+
+  importDataDefined(
+    bundle: DataDefinedExportBundle,
+    newId?: string,
+  ): AgentKindListItem {
+    const kindId = newId ?? bundle.id;
+    const writeInput = exportBundleToWriteInput(bundle, kindId);
+    return this.createDataDefined(writeInput);
+  }
+
+  /** @internal */
+  getRegistryForTests(): PackRegistry {
+    return this.registry;
   }
 
   getTools(kindId: string) {
