@@ -20,6 +20,8 @@ export interface RunRecord {
   summary?: string;
   changes?: string[];
   commits?: string[];
+  choicePrompt?: string;
+  taskPrompt?: string;
   createdAt: string;
   updatedAt: string;
 }

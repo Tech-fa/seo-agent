@@ -34,6 +34,7 @@ import type {
   PatchInstanceProfileInput,
   PatchInstanceSettingsInput,
 } from './instances.service.interface';
+import type { OverviewService } from './overview.service';
 
 @Injectable()
 export class InstancesService implements IInstancesService {
@@ -53,6 +54,7 @@ export class InstancesService implements IInstancesService {
     @Optional()
     @Inject(forwardRef(() => WaitAlertsService))
     private readonly waitAlerts?: WaitAlertsService,
+    @Optional() private readonly overview?: OverviewService,
   ) {}
 
   list(workspaceId?: string): InstanceRecord[] {
@@ -200,6 +202,7 @@ export class InstancesService implements IInstancesService {
     } else if (current.state.status === 'waiting') {
       this.waitAlerts?.clearWaitEpisode(id);
     }
+    void this.overview?.notifyInstanceChanged(id);
     return record;
   }
 

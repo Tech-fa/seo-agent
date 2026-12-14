@@ -69,6 +69,13 @@ export const testPack = defineAgentPack({
       summarize: async () => 'stats: ok',
     },
   ],
+  headlineProvider: {
+    headline: async () => ({
+      label: 'Test headline',
+      value: '42',
+      trend: 'up' as const,
+    }),
+  },
   guardRules: [
     {
       id: 'no-tmp',

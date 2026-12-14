@@ -132,6 +132,7 @@ export class PassRunner {
       taskId: 'choosing',
     });
 
+    this.deps.store.patch(RUNS_COLLECTION, runId, { choicePrompt });
     this.scheduleTimeout(instance.id, runId);
     await this.deps.sessions.prompt(instance.id, runId, choicePrompt);
     const choice = await choicePromise;
@@ -226,6 +227,7 @@ export class PassRunner {
       .filter(Boolean)
       .join('\n\n');
 
+    this.deps.store.patch(RUNS_COLLECTION, runId, { taskPrompt: instructionPrompt });
     this.scheduleTimeout(instance.id, runId);
     await this.deps.sessions.prompt(instance.id, runId, instructionPrompt);
 
