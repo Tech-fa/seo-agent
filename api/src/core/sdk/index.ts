@@ -2,6 +2,13 @@
 export { defineAgentPack } from './define-agent-pack';
 export { SDK_VERSION } from './sdk-version';
 export type {
+  GuardDiffChange,
+  GuardDiffEntry,
+  GuardInspectContext,
+  GuardRefusal,
+  GuardRule,
+} from './guard-rule';
+export type {
   AgentPack,
   AgentPackInput,
   ApprovalMode,

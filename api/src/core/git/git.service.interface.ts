@@ -1,22 +1,43 @@
+import type { WorkspaceGuardSettings } from './guard/guard-settings';
+import type {
+  PreflightInput,
+  PreflightOutcome,
+  ProposeInput,
+  ProposeOutcome,
+  RevertInput,
+  RevertOutcome,
+} from './git.types';
+
+export type { WorkspaceGuardSettings, WorkspaceExtraGuardRule } from './guard/guard-settings';
+export type {
+  PreflightOutcome,
+  ProposeOutcome,
+  RevertOutcome,
+  GuardRefusal,
+  GitWaitingReason,
+} from './git.types';
+
+export interface PatchGuardSettingsInput {
+  current?: WorkspaceGuardSettings;
+  patch: WorkspaceGuardSettings;
+  mandatoryPackRuleIds?: string[];
+}
+
 /** Public contract for the `git` core module. */
-export interface ProposeChangeInput {
-  workspaceId: string;
-  kindId: string;
-  taskSlug: string;
-  summary: string;
-  changeKind: string;
-  targets: string[];
-  buildCommand?: string;
-}
-
-export interface ProposeChangeResult {
-  changeId: string;
-  commitSha: string;
-  trailer: string;
-}
-
 export interface IGitService {
   readonly moduleId: 'git';
 
-  propose(input: ProposeChangeInput): ProposeChangeResult;
+  preflight(input: PreflightInput): Promise<PreflightOutcome>;
+
+  propose(input: ProposeInput): Promise<ProposeOutcome>;
+
+  applyDraft(input: ProposeInput & { draftBranch: string }): Promise<ProposeOutcome>;
+
+  revert(input: RevertInput): Promise<RevertOutcome>;
+
+  patchGuardSettings(
+    input: PatchGuardSettingsInput,
+  ):
+    | { ok: true; settings: WorkspaceGuardSettings }
+    | { ok: false; ruleId: string; reason: 'platform_rule' | 'mandatory_pack_rule' };
 }

@@ -21,6 +21,12 @@ export interface ActivePassContext {
   choiceRetryUsed: boolean;
   choicePromise: Promise<PassChoiceResult>;
   resolveChoice: (result: PassChoiceResult) => void;
+  /** Set for git.propose during a pass on a git workspace. */
+  workspacePath?: string;
+  publishBranch?: string;
+  buildCommand?: string;
+  originUrl?: string | null;
+  taskId?: string;
 }
 
 export class PassContextStore {

@@ -16,7 +16,7 @@ import { StoreModule } from '../src/core/store/store.module';
 import { PassContextStore } from '../src/core/tools/pass-context.store';
 import { StoreService } from '../src/core/store/store.service';
 import { ToolsController } from '../src/core/tools/tools.controller';
-import { GitService } from '../src/core/git/git.service';
+import { createGitServiceForTests } from './git-service-factory';
 import { ToolsService } from '../src/core/tools/tools.service';
 import { stubViewsService } from './stub-views-service';
 import { WorkspacesService } from '../src/core/workspaces/workspaces.service';
@@ -32,7 +32,7 @@ const fakeAgentPath = join(__dirname, 'fake-acp-agent.js');
 @Module({
   imports: [StoreModule],
   controllers: [ToolsController],
-  providers: [ToolsService, EventsService, AgentsService, InstancesService, GitService],
+  providers: [ToolsService, EventsService, AgentsService, InstancesService],
 })
 class ToolsHttpApp {}
 
@@ -111,7 +111,7 @@ describe('tools MCP bridge (AC-1)', () => {
       instances,
       stubViewsService(),
       new PassContextStore(),
-      new GitService(store),
+      createGitServiceForTests(agents, events),
       createBrowserServiceStub(),
       createMailServiceStub(),
       createApprovalsServiceStub(),

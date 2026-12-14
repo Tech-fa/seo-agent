@@ -75,6 +75,12 @@ export const testPack = defineAgentPack({
       description: 'Refuse changes under tmp/',
       check: ({ diff }) => !diff.includes('tmp/'),
     },
+    {
+      id: 'no-forbidden-marker',
+      description: 'Refuse FORBIDDEN_MARKER in diff',
+      mandatory: true,
+      check: ({ diff }) => !diff.includes('FORBIDDEN_MARKER'),
+    },
   ],
   actionTypes: [
     {
