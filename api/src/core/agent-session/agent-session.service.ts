@@ -113,6 +113,16 @@ export class AgentSessionService
     this.promptSettledListeners.add(listener);
   }
 
+  recheckSessionsAfterWake(): void {
+    for (const instance of this.instances.list()) {
+      if (instance.state.status === 'archived') {
+        continue;
+      }
+      this.closeInstanceSession(instance.id);
+      this.scheduleInstanceSession(instance.id);
+    }
+  }
+
   getSessionManagerForTests(instanceId: string): InstanceSessionManager | null {
     return this.sessions.get(instanceId) ?? null;
   }

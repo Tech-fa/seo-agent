@@ -67,6 +67,7 @@ describe('MessagesService (AC-2)', () => {
       registerPromptSettledListener: jest.fn((listener) => {
         settledListeners.push(listener);
       }),
+      recheckSessionsAfterWake: jest.fn(),
     };
 
     const messages = new MessagesService(
@@ -128,6 +129,7 @@ describe('MessagesService (AC-2)', () => {
       isPromptInProgress: jest.fn().mockReturnValue(true),
       getActiveRunId: jest.fn().mockReturnValue('run-active'),
       registerPromptSettledListener: jest.fn(),
+      recheckSessionsAfterWake: jest.fn(),
     };
 
     const messages = new MessagesService(
@@ -187,6 +189,7 @@ describe('MessagesService (AC-2)', () => {
       isPromptInProgress: jest.fn().mockReturnValue(true),
       getActiveRunId: jest.fn().mockReturnValue('run'),
       registerPromptSettledListener: jest.fn(),
+      recheckSessionsAfterWake: jest.fn(),
     };
 
     const messages = new MessagesService(

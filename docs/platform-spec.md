@@ -274,6 +274,8 @@ macOS laptop, Node 22, Google Chrome, the Cursor CLI (`agent`) logged in, git au
 | NFR-REL-02 | Instances are isolated: a failure, wait or crash in one never stops another, and a broken pack never stops the others. | M |
 | NFR-REL-03 | The app can start at login (a launchd agent installed with one command) and resumes the loop. | S |
 
+NFR-REL-03 is implemented on macOS via `npm run install-agent` (`api/scripts/launchd.ts`), sleep-gap handling in the loop (`docs/operations-spec.md`), and daily store backups (14 retained).
+
 ### 4.3 Observability (OBS)
 
 | ID | Requirement | P |

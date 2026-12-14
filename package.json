@@ -16,7 +16,9 @@
     "build": "npm run build -w web && npm run build -w api",
     "start": "npm run start -w api",
     "test": "npm test -w api && npm test -w web",
-    "lint": "npm run lint -w api && npm run lint -w web"
+    "lint": "npm run lint -w api && npm run lint -w web",
+    "install-agent": "npm run install-agent -w api",
+    "uninstall-agent": "npm run uninstall-agent -w api"
   },
   "engines": {
     "node": ">=22"

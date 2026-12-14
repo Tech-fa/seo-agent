@@ -8,6 +8,8 @@
     "start": "node dist/main.js",
     "test": "NODE_OPTIONS=--experimental-vm-modules jest",
     "backup-store": "ts-node scripts/backup.ts",
+    "install-agent": "ts-node scripts/launchd.ts install",
+    "uninstall-agent": "ts-node scripts/launchd.ts uninstall",
     "lint": "eslint --config ../eslint.config.mjs src test"
   },
   "dependencies": {

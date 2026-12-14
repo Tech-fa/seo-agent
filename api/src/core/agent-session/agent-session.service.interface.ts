@@ -30,4 +30,7 @@ export interface IAgentSessionService {
   registerPromptSettledListener(
     listener: (instanceId: string, runId: string) => void,
   ): void;
+
+  /** After sleep wake: tear down and reopen sessions for non-archived instances. */
+  recheckSessionsAfterWake(): void;
 }

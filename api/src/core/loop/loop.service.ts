@@ -39,6 +39,12 @@ import { pickInstancesToStart, type SchedulerDeps } from './scheduler';
 import { buildSummaryProviders } from './summary-providers';
 import { recoverInterruptedPasses } from './loop-recovery';
 import { LOOP_TICK_MS, type InstanceLoopMeta } from './loop.types';
+import {
+  detectSleepWake,
+  interruptPassesOnSleepWake,
+} from './sleep-wake';
+import { maybeRunScheduledStoreBackup } from './backup-scheduler';
+import { writePlatformOperationsConfig } from './operations-settings';
 
 @Injectable()
 export class LoopService implements ILoopService, OnModuleInit, OnModuleDestroy {
@@ -48,6 +54,7 @@ export class LoopService implements ILoopService, OnModuleInit, OnModuleDestroy 
   private readonly activePasses = new Set<string>();
   private readonly workspacePasses = new Map<string, string>();
   private tickTimer: ReturnType<typeof setInterval> | null = null;
+  private lastTickAtMs: number | null = null;
   private nowMs = () => Date.now();
 
   constructor(
@@ -72,6 +79,7 @@ export class LoopService implements ILoopService, OnModuleInit, OnModuleDestroy 
 
   onModuleInit(): void {
     writePlatformLoopConfig(this.store, {});
+    writePlatformOperationsConfig(this.store, {});
     this.markInterruptedPasses();
     this.startScheduler();
   }
@@ -106,6 +114,13 @@ export class LoopService implements ILoopService, OnModuleInit, OnModuleDestroy 
   }
 
   private tick(): void {
+    const now = this.nowMs();
+    if (detectSleepWake(this.lastTickAtMs, now)) {
+      void this.handleSleepWake();
+    }
+    this.lastTickAtMs = now;
+    maybeRunScheduledStoreBackup(this.store, now);
+
     const config = readPlatformLoopConfig(this.store);
     const deps: SchedulerDeps = {
       listInstances: () => this.instances.list(),
@@ -268,6 +283,34 @@ export class LoopService implements ILoopService, OnModuleInit, OnModuleDestroy 
 
   private markInterruptedPasses(): void {
     recoverInterruptedPasses(this.store, this.instances, this.nowMs());
+  }
+
+  private async handleSleepWake(): Promise<void> {
+    await interruptPassesOnSleepWake({
+      store: this.store,
+      instances: this.instances,
+      sessions: this.sessions,
+      tools: this.tools,
+      passContext: this.passContext,
+      writeLock: this.writeLock,
+      activePassInstanceIds: this.activePasses,
+      workspacePassRunId: (workspaceId) => this.workspacePasses.get(workspaceId),
+      clearWorkspacePass: (workspaceId, runId) => {
+        if (this.workspacePasses.get(workspaceId) === runId) {
+          this.workspacePasses.delete(workspaceId);
+        }
+      },
+      removeActivePass: (instanceId) => {
+        this.activePasses.delete(instanceId);
+      },
+      nowMs: () => this.nowMs(),
+      recheckSessions: () => this.sessions.recheckSessionsAfterWake(),
+    });
+  }
+
+  /** @internal tests run sleep handling */
+  async handleSleepWakeForTests(): Promise<void> {
+    await this.handleSleepWake();
   }
 
   /** Called when a new instance is created */
