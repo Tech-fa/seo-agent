@@ -7,6 +7,7 @@ import type {
   PackEligibilityRule,
   PackEvaluator,
   PackGuardRule,
+  PackHeadlineProvider,
   PackJob,
   PackSeedTask,
   PackSeedView,
@@ -29,6 +30,7 @@ export interface RegisteredPackContributions {
   seedTasks: PackSeedTask[];
   tools: (PackToolDefinition & { namespacedName: string; shareable?: boolean })[];
   summaryProviders: (PackSummaryProvider & { namespacedId: string })[];
+  headlineProvider?: PackHeadlineProvider;
   guardRules: (PackGuardRule & { namespacedId: string })[];
   actionTypes: (PackActionType & { namespacedId: string; namespacedBudgetKey?: string })[];
   actionExecutors: (PackActionExecutor & { namespacedActionTypeId: string })[];

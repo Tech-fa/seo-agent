@@ -80,6 +80,24 @@ export function useInstances() {
     return (await res.json()) as InstanceSummary;
   }
 
+  async function patchProfile(
+    instanceId: string,
+    profile: Record<string, unknown>,
+  ): Promise<InstanceSummary> {
+    const res = await fetch(
+      `/api/instances/${encodeURIComponent(instanceId)}/profile`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profile }),
+      },
+    );
+    if (!res.ok) {
+      throw new Error(await parseError(res));
+    }
+    return (await res.json()) as InstanceSummary;
+  }
+
   async function fetchOne(instanceId: string): Promise<InstanceSummary> {
     const res = await fetch(`/api/instances/${encodeURIComponent(instanceId)}`);
     if (!res.ok) {
@@ -96,6 +114,7 @@ export function useInstances() {
     create,
     patchSettings,
     fetchOne,
+    patchProfile,
     resume,
   };
 }

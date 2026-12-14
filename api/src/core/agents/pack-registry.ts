@@ -107,6 +107,7 @@ function namespacePack(pack: AgentPack): RegisteredAgentPack {
     seedTasks,
     tools,
     summaryProviders,
+    headlineProvider: pack.headlineProvider,
     guardRules,
     actionTypes,
     actionExecutors,
@@ -234,6 +235,10 @@ export class PackRegistry {
 
   getSummaryProviders(kindId: string) {
     return this.byKind.get(kindId)?.contributions.summaryProviders ?? [];
+  }
+
+  getHeadlineProvider(kindId: string) {
+    return this.byKind.get(kindId)?.contributions.headlineProvider;
   }
 
   getGuardRules(kindId: string) {

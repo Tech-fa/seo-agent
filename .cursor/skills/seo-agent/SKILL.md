@@ -187,6 +187,15 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - Spec: `docs/tasks-spec.md`.
 - Tests: `tasks.seed.spec.ts`, `tasks.service.spec.ts`, `TasksView.spec.ts`.
 
+## Console home and instance (WI-3020)
+
+- **SDK:** `headlineProvider` on `AgentPack` (`HeadlineProvider` in `api/src/core/sdk`) returns `{ label, value, trend }` for the home card.
+- **API:** `GET /api/overview`, `GET /api/overview/stream` (SSE `instance_updated`), `GET /api/instances/:id/runs`, `.../runs/:runId`, `.../changes`. Passes persist `choicePrompt` / `taskPrompt` on run documents.
+- **Overview:** `api/src/core/instances/overview.service.ts` aggregates state, loop meta, approvals, open changes, and pack headline.
+- **Console:** `web/src/views/home/HomeView.vue` (workspace instance cards, no polling), `web/src/views/instances/InstanceView.vue` (tabs: conversation, runs, changes, profile, settings, views).
+- **Spec:** `docs/console-home-spec.md`; manual `docs/verification/WI-3020.md`.
+- **Tests:** `overview.spec.ts`, `HomeView.spec.ts`, `InstanceView.spec.ts`, `App.spec.ts`.
+
 ## Views (WI-3019)
 
 - Collection `views` (seeded by packs via `upsertSeedViews`); instance views set `instanceId` when agents call `views.write`.

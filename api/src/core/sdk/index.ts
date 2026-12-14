@@ -32,6 +32,9 @@ export type {
   PackEvaluator,
   PackGuardContext,
   PackGuardRule,
+  PackHeadlineMetric,
+  PackHeadlineProvider,
+  PackHeadlineTrend,
   PackJob,
   PackJobContext,
   PackManifest,
@@ -46,6 +49,11 @@ export type {
 } from './pack-types';
 export type { PackEvaluator as ChangeEvaluator } from './evaluator';
 export type { PackSummaryProvider as SummaryProvider } from './pack-types';
+export type {
+  PackHeadlineMetric as HeadlineMetric,
+  PackHeadlineProvider as HeadlineProvider,
+  PackHeadlineTrend as HeadlineTrend,
+} from './pack-types';
 
 export type {
   EventListFilters,
