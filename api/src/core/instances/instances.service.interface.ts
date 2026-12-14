@@ -27,6 +27,9 @@ export interface IInstancesService {
 
   transitionState(id: string, state: InstanceState): InstanceRecord;
 
+  /** Clear a waiting episode (manual resume or auto-detected clearance). */
+  resumeFromWait(id: string, via?: string): InstanceRecord;
+
   writeDiscoveryProfile(id: string, profile: Record<string, unknown>): InstanceRecord;
 
   incrementBudget(

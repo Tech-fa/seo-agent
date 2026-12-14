@@ -16,11 +16,17 @@ import { WorkspacesService } from '../workspaces/workspaces.service';
 import { PassContextStore } from '../tools/pass-context.store';
 import { ToolsService } from '../tools/tools.service';
 import { stubViewsService } from '../../../test/stub-views-service';
+import { createBrowserServiceStub } from '../../../test/fixtures/browser-service-stub';
+import {
+  createApprovalsServiceStub,
+  createMailServiceStub,
+} from '../../../test/fixtures/mail-services-stub';
 import { testPack } from '../../../test/packs/test-pack';
 import { AgentSessionService } from './agent-session.service';
 import { InstanceStreamService } from './instance-stream.service';
 import { TranscriptService } from './transcript.service';
 import { createConnectionsStub } from '../connections/test-connections-stub';
+import { GitService } from '../git/git.service';
 
 const fakeAgentPath = join(__dirname, '../../../test/fake-acp-agent.js');
 
@@ -93,6 +99,10 @@ function createHarness(scriptPrompts: unknown[]) {
     instancesWithoutSessions,
     stubViewsService(),
     new PassContextStore(),
+    new GitService(store),
+    createBrowserServiceStub(),
+    createMailServiceStub(),
+    createApprovalsServiceStub(),
   );
   tools.onModuleInit();
 

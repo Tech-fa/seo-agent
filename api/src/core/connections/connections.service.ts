@@ -1,4 +1,6 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { forwardRef, Inject, Injectable, OnModuleInit } from '@nestjs/common';
+import type { IInstancesService } from '../instances/instances.service.interface';
+import { InstancesService } from '../instances/instances.service';
 import type { OAuth2Client } from 'google-auth-library';
 import { resolveAppHome } from '../../config/app.config';
 import { AgentsService } from '../agents/agents.service';
@@ -40,6 +42,8 @@ export class ConnectionsService implements IConnectionsService, OnModuleInit {
   constructor(
     private readonly store: StoreService,
     private readonly agents: AgentsService,
+    @Inject(forwardRef(() => InstancesService))
+    private readonly instances: IInstancesService,
   ) {
     this.appHome = resolveAppHome();
     this.google = new GoogleConnectionProvider({ appHome: this.appHome });
@@ -306,7 +310,7 @@ export class ConnectionsService implements IConnectionsService, OnModuleInit {
       ) {
         continue;
       }
-      this.store.patch(INSTANCES_COLLECTION, record.id, { state: next });
+      this.instances.transitionState(record.id, next);
     }
   }
 }

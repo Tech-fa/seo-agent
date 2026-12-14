@@ -16,12 +16,18 @@ import { stubViewsService } from '../../../test/stub-views-service';
 import { RUNS_COLLECTION } from '../tools/builtin-tools';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import { WriteLock } from '../workspaces/write-lock';
+import { createBrowserServiceStub } from '../../../test/fixtures/browser-service-stub';
+import {
+  createApprovalsServiceStub,
+  createMailServiceStub,
+} from '../../../test/fixtures/mail-services-stub';
 import { testPack } from '../../../test/packs/test-pack';
 import { createConnectionsStub } from '../connections/test-connections-stub';
 import { namespaceTaskId } from '../agents/namespacing';
 import { documentToTask } from '../tasks/task.mapper';
 import { TASKS_COLLECTION } from '../tasks/task.types';
 import { upsertSeedTasks } from '../agents/seed-sync';
+import { GitService } from '../git/git.service';
 import { PassRunner } from './pass-runner';
 import type { EligibilityDeps } from './eligibility';
 import { knownToolNamesForKind } from '../tasks/task.tools';
@@ -87,6 +93,7 @@ function createHarness() {
   );
 
   const passContext = new PassContextStore();
+  const git = new GitService(store);
   const tools = new ToolsService(
     store,
     events,
@@ -94,6 +101,10 @@ function createHarness() {
     instances,
     stubViewsService(),
     passContext,
+    git,
+    createBrowserServiceStub(),
+    createMailServiceStub(),
+    createApprovalsServiceStub(),
   );
   tools.onModuleInit();
 

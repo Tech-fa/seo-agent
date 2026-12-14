@@ -5,6 +5,11 @@ export function knownToolNamesForKind(
   agents: AgentsService,
   kindId: string,
 ): Set<string> {
+  const state = agents.getPackState(kindId);
+  if (state?.source === 'data') {
+    return new Set(agents.listShareableTools().map((tool) => tool.name));
+  }
+
   const names = new Set<string>(PLATFORM_TASK_TOOL_NAMES);
   const pack = agents.getRegistered(kindId);
   if (pack) {
@@ -30,6 +35,15 @@ export function listToolsForKindResponse(
   agents: AgentsService,
   kindId: string,
 ): { name: string; description: string; readOnly: boolean }[] {
+  const state = agents.getPackState(kindId);
+  if (state?.source === 'data') {
+    return agents.listShareableTools().map((tool) => ({
+      name: tool.name,
+      description: tool.description,
+      readOnly: tool.readOnly,
+    }));
+  }
+
   const out: { name: string; description: string; readOnly: boolean }[] =
     PLATFORM_TASK_TOOL_NAMES.map((name) => ({
       name,

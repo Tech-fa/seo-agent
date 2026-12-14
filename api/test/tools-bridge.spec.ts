@@ -16,9 +16,15 @@ import { StoreModule } from '../src/core/store/store.module';
 import { PassContextStore } from '../src/core/tools/pass-context.store';
 import { StoreService } from '../src/core/store/store.service';
 import { ToolsController } from '../src/core/tools/tools.controller';
+import { GitService } from '../src/core/git/git.service';
 import { ToolsService } from '../src/core/tools/tools.service';
 import { stubViewsService } from './stub-views-service';
 import { WorkspacesService } from '../src/core/workspaces/workspaces.service';
+import { createBrowserServiceStub } from './fixtures/browser-service-stub';
+import {
+  createApprovalsServiceStub,
+  createMailServiceStub,
+} from './fixtures/mail-services-stub';
 import { testPack } from './packs/test-pack';
 
 const fakeAgentPath = join(__dirname, 'fake-acp-agent.js');
@@ -26,7 +32,7 @@ const fakeAgentPath = join(__dirname, 'fake-acp-agent.js');
 @Module({
   imports: [StoreModule],
   controllers: [ToolsController],
-  providers: [ToolsService, EventsService, AgentsService, InstancesService],
+  providers: [ToolsService, EventsService, AgentsService, InstancesService, GitService],
 })
 class ToolsHttpApp {}
 
@@ -105,6 +111,10 @@ describe('tools MCP bridge (AC-1)', () => {
       instances,
       stubViewsService(),
       new PassContextStore(),
+      new GitService(store),
+      createBrowserServiceStub(),
+      createMailServiceStub(),
+      createApprovalsServiceStub(),
     );
     tools.onModuleInit();
 

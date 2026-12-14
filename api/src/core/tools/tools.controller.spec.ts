@@ -9,7 +9,13 @@ import { ToolsController } from './tools.controller';
 import { PassContextStore } from './pass-context.store';
 import { ToolsService } from './tools.service';
 import { createConnectionsStub } from '../connections/test-connections-stub';
+import { GitService } from '../git/git.service';
 import { WorkspacesService } from '../workspaces/workspaces.service';
+import { createBrowserServiceStub } from '../../../test/fixtures/browser-service-stub';
+import {
+  createApprovalsServiceStub,
+  createMailServiceStub,
+} from '../../../test/fixtures/mail-services-stub';
 import { testPack } from '../../../test/packs/test-pack';
 import { stubViewsService } from '../../../test/stub-views-service';
 import { execFileSync } from 'node:child_process';
@@ -78,6 +84,10 @@ describe('ToolsController (AC-4)', () => {
       instances,
       stubViewsService(),
       new PassContextStore(),
+      new GitService(store),
+      createBrowserServiceStub(),
+      createMailServiceStub(),
+      createApprovalsServiceStub(),
     );
     tools.onModuleInit();
 

@@ -11,6 +11,8 @@ import {
   namespaceToolName,
 } from './namespacing';
 import { validateAgentPack } from './pack-validator';
+import { dataDefinedToRegisteredPack } from './data-defined.pack';
+import type { DataDefinedKindRecord } from './data-defined.types';
 import type {
   RegisteredAgentPack,
   RegisteredPackContributions,
@@ -25,6 +27,7 @@ function namespacePack(pack: AgentPack): RegisteredAgentPack {
   const tools = (pack.tools ?? []).map((tool) => ({
     ...tool,
     namespacedName: namespaceToolName(kindId, tool.name),
+    shareable: tool.shareable ?? false,
   }));
 
   const summaryProviders = (pack.summaryProviders ?? []).map((provider) => ({
@@ -120,6 +123,7 @@ function namespacePack(pack: AgentPack): RegisteredAgentPack {
 
   return {
     manifest: pack.manifest,
+    contactLedgerRule: pack.contactLedgerRule,
     state,
     contributions,
   };
@@ -175,8 +179,43 @@ export class PackRegistry {
     return states.sort((a, b) => a.kindId.localeCompare(b.kindId));
   }
 
-  listEnabled(): RegisteredAgentPack[] {
+  listRegistered(): RegisteredAgentPack[] {
     return [...this.byKind.values()];
+  }
+
+  listEnabled(): RegisteredAgentPack[] {
+    return this.listRegistered().filter((pack) => pack.state.enabled);
+  }
+
+  setEnabled(kindId: string, enabled: boolean): RegisteredPackState | null {
+    const pack = this.byKind.get(kindId);
+    if (pack) {
+      pack.state.enabled = enabled;
+      return pack.state;
+    }
+    const invalid = this.disabled.get(kindId);
+    if (invalid) {
+      invalid.enabled = enabled;
+      return invalid;
+    }
+    return null;
+  }
+
+  registerDataDefined(record: DataDefinedKindRecord): RegisteredPackState {
+    const registered = dataDefinedToRegisteredPack(record);
+    if (!registered.state.enabled) {
+      this.disabled.set(record.kindId, registered.state);
+      this.byKind.delete(record.kindId);
+      return registered.state;
+    }
+    this.disabled.delete(record.kindId);
+    this.byKind.set(record.kindId, registered);
+    return registered.state;
+  }
+
+  unregisterDataDefined(kindId: string): void {
+    this.byKind.delete(kindId);
+    this.disabled.delete(kindId);
   }
 
   getTools(kindId: string) {

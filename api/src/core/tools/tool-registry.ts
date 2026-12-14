@@ -61,6 +61,7 @@ export class ToolRegistry {
       readOnly: tool.readOnly ?? false,
       workspaceWide: tool.workspaceWide,
       kindId,
+      shareable: tool.shareable ?? false,
       handler: async (ctx, input) => tool.handler(ctx.packTool, input),
     });
   }
@@ -72,7 +73,7 @@ export class ToolRegistry {
   listMcpTools(access: ToolAccessContext): McpToolDescriptor[] {
     const out: McpToolDescriptor[] = [];
     for (const tool of this.tools.values()) {
-      if (tool.kindId && tool.kindId !== access.kindId) {
+      if (tool.kindId && tool.kindId !== access.kindId && !tool.shareable) {
         continue;
       }
       if (!this.isAllowed(tool, access)) {
@@ -93,7 +94,7 @@ export class ToolRegistry {
     if (!tool) {
       throw new ToolNotFoundError(name);
     }
-    if (tool.kindId && tool.kindId !== access.kindId) {
+    if (tool.kindId && tool.kindId !== access.kindId && !tool.shareable) {
       throw new ToolNotAllowedError(name);
     }
     if (!this.isAllowed(tool, access)) {

@@ -1,5 +1,6 @@
 import type {
   AgentPack,
+  PackContactLedgerRule,
   PackActionType,
   PackBudget,
   PackEligibilityRule,
@@ -15,7 +16,7 @@ import type {
 
 export interface RegisteredPackState {
   kindId: string;
-  source: 'code';
+  source: 'code' | 'data';
   enabled: boolean;
   version: string;
   problems: string[];
@@ -25,7 +26,7 @@ export interface RegisteredPackContributions {
   settingsSchema?: Record<string, unknown>;
   profileSchema?: Record<string, unknown>;
   seedTasks: PackSeedTask[];
-  tools: (PackToolDefinition & { namespacedName: string })[];
+  tools: (PackToolDefinition & { namespacedName: string; shareable?: boolean })[];
   summaryProviders: (PackSummaryProvider & { namespacedId: string })[];
   guardRules: (PackGuardRule & { namespacedId: string })[];
   actionTypes: (PackActionType & { namespacedId: string; namespacedBudgetKey?: string })[];
@@ -40,6 +41,7 @@ export interface RegisteredPackContributions {
 
 export interface RegisteredAgentPack {
   manifest: AgentPack['manifest'];
+  contactLedgerRule?: PackContactLedgerRule;
   state: RegisteredPackState;
   contributions: RegisteredPackContributions;
 }

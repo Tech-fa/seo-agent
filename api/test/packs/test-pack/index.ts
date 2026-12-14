@@ -7,10 +7,11 @@ export const testPack = defineAgentPack({
     version: '1.0.0',
     description: 'Exercises every pack contribution type for contract tests.',
     rolePrompt: 'You are the test agent used only in automated tests.',
+    blockedUrlPatterns: ['https://blocked.example/*'],
     requires: {
       git: true,
       connections: [{ provider: 'google', scopes: ['openid'] }],
-      capabilities: ['store'],
+      capabilities: ['store', 'browser'],
     },
   },
   settingsSchema: {
