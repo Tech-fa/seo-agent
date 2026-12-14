@@ -39,6 +39,7 @@ export interface RegisteredTool {
   readOnly: boolean;
   workspaceWide?: boolean;
   kindId?: string;
+  shareable?: boolean;
   handler: (ctx: ToolContext, input: Record<string, unknown>) => Promise<unknown>;
 }
 

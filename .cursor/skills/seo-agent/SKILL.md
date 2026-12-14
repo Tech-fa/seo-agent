@@ -107,6 +107,36 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Spec:** `docs/tools-spec.md`.
 - **Tests:** `api/test/tools-bridge.spec.ts`, `tool-registry.spec.ts`, `tool-context.spec.ts`, `redactor.spec.ts`, `tools.controller.spec.ts`.
 
+## Mail (WI-3015)
+
+- **Send:** `MailService` builds RFC 5322 plain text and calls Gmail `users.messages.send` via `ConnectionsService` (`api/src/core/mail/mail.service.ts`, `rfc5322.ts`, `gmail-client.ts`).
+- **Settings:** `platform_config` fields `alertEmail`, `mailSenderName`, `mailOptOutLine` (default per D2); API `GET/PATCH /api/mail/settings`, `POST /api/mail/test-alert`.
+- **Human alerts:** one Gmail per wait episode (`waitEpisode` on instance); subject `[Agents] <instance> needs you: <reason>` (D1). `WaitAlertsService` hooks `InstancesService.transitionState`; `WaitMonitorService` checks every 5 minutes for cleared login walls.
+- **Resume:** `POST /api/instances/:id/resume`; console **Resume** on `InstanceView.vue` when waiting.
+- **Tool:** platform `mail.send` → action type `mail.send` (default approve) → `approvals` collection → ledger check → send.
+- **Ledger:** `contacts` collection; pack `contactLedgerRule` (default D3: one first contact per domain, one follow-up after 7 days). Refuses do-not-contact, missing opt-out line, and missing sender name.
+- **Specs:** `docs/mail-spec.md`; manual `docs/verification/WI-3015.md`.
+- **Tests:** `alerts.spec.ts` (AC-1, AC-2), `mail-tool.spec.ts` (AC-3), `contacts.spec.ts` (AC-4).
+
+## Mail (WI-3015)
+
+- **Send:** `MailService` builds RFC 5322 plain text and calls Gmail `users.messages.send` via `ConnectionsService` (`api/src/core/mail/`).
+- **Settings:** `platform_config` — `alertEmail`, `mailSenderName`, `mailOptOutLine` (D2 default); `GET/PATCH /api/mail/settings`, `POST /api/mail/test-alert`.
+- **Human alerts:** one Gmail per `waitEpisode` on the instance; subject `[Agents] <instance> needs you: <reason>` (D1). `WaitMonitorService` re-checks browser waits every 5 minutes.
+- **Resume:** `POST /api/instances/:id/resume`; **Resume** button on `InstanceView.vue`.
+- **Tool:** `mail.send` → `mail.send` action type (default approve) → `contacts` ledger → Gmail message id on approval.
+- **Specs:** `docs/mail-spec.md`; manual `docs/verification/WI-3015.md`.
+- **Tests:** `alerts.spec.ts`, `mail-tool.spec.ts`, `contacts.spec.ts`.
+
+## Browser (WI-3014)
+
+- **Chrome:** `puppeteer-real-browser` `connect`, visible (`headless: false`), profile `$APP_HOME/chrome/<workspaceId>`; lazy start; idle close after 10 minutes (`puppeteer-driver.ts`).
+- **Tools:** `browser.open`, `read`, `screenshot`, `click`, `type`, `waitFor`, `download` registered in `ToolsService` via `browser-tools.ts`. Screenshots/downloads under `$APP_HOME/runs/<runId>/`.
+- **Login walls:** `login-wall.ts` after navigation; returns `login_required` / `captcha` and sets instance `waiting` (`login` / `captcha`). Never types passwords or OTP fields (`sensitive-fields.ts`).
+- **Pack blocks:** `manifest.blockedUrlPatterns` (glob); enforced in `browser.open` per kind (`url-patterns.ts`). Test pack blocks `https://blocked.example/*`.
+- **Spec:** `docs/browser-spec.md`; manual `docs/verification/WI-3014.md`.
+- **Tests:** `login-wall.spec.ts` (AC-2), `browser.tools.spec.ts` (AC-3/4), `api/test/browser.int-spec.ts` (AC-1; skipped unless `RUN_BROWSER_INT_TESTS=1`; always skipped when `CI` is set).
+
 ## Connections (WI-3013)
 
 - **Google OAuth:** loopback redirect on `127.0.0.1` via `GoogleConnectionProvider`; tokens and client credentials in `$APP_HOME/secrets.json` (mode `600`; `main.ts` refuses looser permissions).
@@ -128,13 +158,36 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - Spec: `docs/tasks-spec.md`.
 - Tests: `tasks.seed.spec.ts`, `tasks.service.spec.ts`, `TasksView.spec.ts`.
 
+## Views (WI-3019)
+
+- Collection `views` (seeded by packs via `upsertSeedViews`); instance views set `instanceId` when agents call `views.write`.
+- **Schema and validation:** `api/src/core/views/view.schema.ts` (ajv; collection allowlist via platform collections + pack `viewableCollections`).
+- **Query executor:** `query-executor.ts` — declarative `filter`, `groupBy`, metrics (`sum`/`avg`/`weightedAvg`/`count`), `dateRange`, `sort`, `limit` (max 5,000 rows, D2); scoped per instance.
+- **API:** `GET /api/instances/:id/views`, `POST .../views/query`; builtin tool `views.write`.
+- **Live updates:** `InstanceStreamService.publishViewUpdated` → SSE `view.updated` on `/api/instances/:id/stream`.
+- **Console:** `ViewsPanel.vue` + `web/src/components/widgets/` (Chart.js line/bar, DOMPurify markdown with no remote images, D1).
+- Spec: `docs/views-spec.md`.
+- Tests: `views.schema.spec.ts`, `views.query.spec.ts`, `MarkdownWidget.spec.ts`, `ViewsPanel.spec.ts`.
+
 ## Agent packs and registry (WI-3004)
 
 - **SDK:** `api/src/core/sdk/` — `defineAgentPack`, `SDK_VERSION` (1), `AgentPack` types, re-exported platform service interfaces.
 - **Registry:** discovers `api/src/agents/*/index.js` at startup via `load-agent-packs.ts`, validates with ajv, namespaces tools (`kind.name`), collections (`kind_with_hyphens_as_underscores` + `_` + local name), records disabled packs without stopping others.
 - **State:** `agent_kinds` collection documents enabled flag, version, problems; seed tasks/views upserted into `tasks` / `views` by `seedVersion` (skips rows with `editedByYou`).
-- **API:** `GET /api/agents` → `{ kinds: [...] }`.
+- **API:** `GET /api/agents` → `{ kinds: [...] }`; `PATCH /api/agents/:kindId` with `{ enabled }` persists to `agent_kinds`.
+- **Console (WI-3009):** `web/src/views/agents/` agents screen; `SchemaForm.vue` for pack settings; workspace **Add agent** dialog (`AddAgentDialog.vue`). Spec: `docs/agents-console-spec.md`.
 - **Docs:** `docs/agents/README.md`; manual checklist `docs/verification/WI-3004.md`.
+
+## Data-defined agents (WI-3010)
+
+- **Kinds:** Documents in `agent_kinds` with `source: 'data'` (no `api/src/agents/<kind>` folder). Loaded at startup beside code packs; validated in `data-defined.validator.ts`; synthetic pack in `data-defined.pack.ts` (default evaluator: live on push, verdict keep; no custom guard weakeners).
+- **Tools:** Data-defined tasks may use platform builtins plus pack tools marked `shareable` (`api/src/core/sdk/pack-types.ts`). Catalog: `GET /api/agents/shareable-tools`.
+- **API:** `POST /api/agents` (create), `PATCH /api/agents/:kindId` (edit or enable/disable), `POST /api/agents/import`, `GET /api/agents/:kindId/export`. After writes, tool registry reloads via `ModuleRef` + lazy `require` in `agents.controller.ts` (avoids agents↔tools↔instances import cycle).
+- **Git:** Platform `git.propose` builtin (`GitService` + `git-guard.ts`) for data-defined and shared tooling.
+- **Console:** `web/src/views/agents/` — list, **New agent**, editor with shareable tool picker (`AgentEditor.vue`).
+- **Example:** `docs/agents/examples/docs-keeper.json`; spec `docs/agents/data-defined-spec.md`.
+- **Tests:** `data-defined.spec.ts`, `export-import.spec.ts`, `data-defined-agent.int-spec.ts`, `AgentEditor.spec.ts`.
+- **Manual:** `docs/verification/WI-3010.md`.
 
 ## Store (WI-3002)
 
@@ -161,6 +214,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Sleep:** loop tick gap &gt; 2 minutes fails active passes as `interrupted`, rechecks ACP sessions (`api/src/core/loop/sleep-wake.ts`).
 - **LaunchAgent label:** `platform_config.launchAgentLabel` (default `local.agent-platform`); install script `api/scripts/launchd.ts`.
 - **Backups:** scheduler copies store daily to `$APP_HOME/backups/`, keeps 14 (`api/src/core/store/store-backup.ts`).
+- `AddAgentDialog` uses `watch(..., { immediate: true })` on `open` so a dialog mounted already open still picks a kind and shows unavailable reasons (AC-3).
 
 ## Operations (WI-3021, NFR-REL-03)
 
@@ -171,6 +225,11 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 ## Changelog
 
 - WI-3021: macOS LaunchAgent install/uninstall scripts, sleep-gap interruption and session recheck, daily store backup scheduler (14 retained).
+- WI-3019: View JSON schema, query executor, `views.write` tool, instance views API, Chart.js widgets, sanitized markdown, and live `view.updated` SSE updates in the console.
+- WI-3014: Per-workspace visible Chrome (`puppeteer-real-browser`), `browser.*` tools, login-wall detection, and pack `blockedUrlPatterns`.
+- WI-3010: Data-defined agent kinds in `agent_kinds`, console create/edit/import/export, shareable-tool picker, `git.propose` platform tool, and docs-keeper example with integration pass test.
+- WI-3009: Agents console screen with enable/disable, SchemaForm for pack settings, workspace add-agent dialog, and `PATCH /api/agents/:kindId`.
+- WI-3015: Gmail send, wait alerts with episode dedupe, resume API and console button, `mail.send` through approvals, shared `contacts` ledger with pack rules, and `docs/mail-spec.md`.
 - WI-3013: Google OAuth connections with `$APP_HOME/secrets.json`, scope union and reconnect flow, backoff/quota request wrapper, connections API and Settings UI.
 - WI-3011: Task catalog API with version history, pack seed idempotency tests, and global tasks console with filters, tool picker, and enable/disable.
 - WI-3008: Per-instance SSE session stream with Last-Event-ID resume, queued chat with cancel-pass, transcript API, and ConversationPanel in the instance view.

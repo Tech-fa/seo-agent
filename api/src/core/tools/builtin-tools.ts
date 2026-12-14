@@ -3,6 +3,7 @@ import type { IAgentsService } from '../agents/agents.service.interface';
 import type { InstanceRecord } from '../instances/instance.types';
 import type { IInstancesService } from '../instances/instances.service.interface';
 import type { IStoreService } from '../store/store.service.interface';
+import type { IViewsService } from '../views/views.service.interface';
 import type { PassContextStore } from './pass-context.store';
 import type { RegisteredTool, RunRecord } from './tool.types';
 
@@ -14,6 +15,7 @@ export function createBuiltinTools(deps: {
   store: IStoreService;
   instances: IInstancesService;
   agents: IAgentsService;
+  views: IViewsService;
   passContext: PassContextStore;
 }): RegisteredTool[] {
   return [
@@ -102,6 +104,36 @@ export function createBuiltinTools(deps: {
       },
     },
     {
+      name: 'views.write',
+      description:
+        'Create or update an instance view (JSON widgets and declarative queries).',
+      readOnly: false,
+      inputSchema: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          title: { type: 'string' },
+          description: { type: 'string' },
+          widgets: { type: 'array' },
+        },
+        required: ['title', 'widgets'],
+      },
+      handler: async (ctx, input) => {
+        const validated = deps.views.validateWrite(
+          input,
+          ctx.instance.kindId,
+        );
+        if (!validated.ok) {
+          return { ok: false, errors: validated.errors };
+        }
+        const view = deps.views.writeForInstance(
+          ctx.instance,
+          validated.value,
+        );
+        return { ok: true, id: view.id, view };
+      },
+    },
+    {
       name: 'run.report',
       description: 'Report pass outcome and summary.',
       readOnly: false,
@@ -110,6 +142,9 @@ export function createBuiltinTools(deps: {
         properties: {
           outcome: { type: 'string' },
           summary: { type: 'string' },
+          needsYou: { type: 'boolean' },
+          waitingReason: { type: 'string' },
+          waitingDetail: { type: 'string' },
         },
         required: ['outcome'],
       },
@@ -125,6 +160,22 @@ export function createBuiltinTools(deps: {
           patch.summary = input.summary;
         }
         deps.store.patch(RUNS_COLLECTION, runId, patch);
+        const outcome = String(input.outcome);
+        const needsYou = Boolean(input.needsYou);
+        if (outcome === 'waiting' || needsYou) {
+          deps.instances.transitionState(ctx.instance.id, {
+            status: 'waiting',
+            reason: needsYou
+              ? 'needsYou'
+              : String(input.waitingReason ?? 'needsYou'),
+            detail:
+              typeof input.waitingDetail === 'string'
+                ? input.waitingDetail
+                : typeof input.summary === 'string'
+                  ? input.summary
+                  : undefined,
+          });
+        }
         return { ok: true, runId };
       },
     },

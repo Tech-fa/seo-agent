@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router';
-import AgentsView from '../views/AgentsView.vue';
+import AgentsView from '../views/agents/AgentsView.vue';
 import ApprovalsView from '../views/ApprovalsView.vue';
 import HomeView from '../views/HomeView.vue';
 import InstanceView from '../views/InstanceView.vue';

@@ -40,6 +40,15 @@ export class InstanceStreamService {
     return this.hub.publish(instanceId, 'user_message', { runId, text });
   }
 
+  publishViewUpdated(
+    instanceId: string,
+    view: unknown,
+  ): BufferedStreamEvent {
+    return this.hub.publish(instanceId, 'view.updated', {
+      view: view as Record<string, unknown>,
+    });
+  }
+
   subscribe(
     instanceId: string,
     afterEventId: string | undefined,

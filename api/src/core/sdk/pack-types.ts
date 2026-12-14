@@ -21,6 +21,8 @@ export interface PackManifest {
   version: string;
   description: string;
   rolePrompt: string;
+  /** Glob patterns (e.g. `https://blocked.example/*`) refused by browser.open for this kind. */
+  blockedUrlPatterns?: string[];
   requires: {
     git?: boolean;
     connections?: PackConnectionRequirement[];
@@ -59,6 +61,8 @@ export interface PackToolDefinition<TInput = Record<string, unknown>> {
   description: string;
   inputSchema: Record<string, unknown>;
   readOnly?: boolean;
+  /** When true, data-defined agents may reference this tool. */
+  shareable?: boolean;
   /** Read-only access across the workspace for pack collections. */
   workspaceWide?: boolean;
   handler: (ctx: PackToolContext, input: TInput) => Promise<unknown>;
@@ -99,6 +103,12 @@ export interface PackBudget {
   key: string;
   period: 'day' | 'week';
   default: number;
+}
+
+export interface PackContactLedgerRule {
+  firstContactPerDomain?: boolean;
+  followUps?: number;
+  followUpAfterDays?: number;
 }
 
 export interface PackChangeContext {
@@ -163,6 +173,8 @@ export interface PackEligibilityRule {
 export interface AgentPack {
   sdkVersion: number;
   manifest: PackManifest;
+  /** Outbound mail ledger limits for this kind (defaults in platform mail module). */
+  contactLedgerRule?: PackContactLedgerRule;
   settingsSchema?: Record<string, unknown>;
   profileSchema?: Record<string, unknown>;
   seedTasks?: PackSeedTask[];
