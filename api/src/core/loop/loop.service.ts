@@ -21,6 +21,7 @@ import { documentToTask } from '../tasks/task.mapper';
 import { EventsService } from '../store/events.service';
 import { StoreService } from '../store/store.service';
 import { PassContextStore } from '../tools/pass-context.store';
+import { ApprovalsService } from '../approvals/approvals.service';
 import { ToolsService } from '../tools/tools.service';
 import type { IToolsService } from '../tools/tools.service.interface';
 import { RUNS_COLLECTION } from '../tools/builtin-tools';
@@ -73,6 +74,8 @@ export class LoopService implements ILoopService, OnModuleInit, OnModuleDestroy 
     private readonly sessions: IAgentSessionService,
     @Inject(forwardRef(() => MessagesService))
     private readonly messages: MessagesService,
+    @Inject(forwardRef(() => ApprovalsService))
+    private readonly approvals: ApprovalsService,
   ) {
     this.writeLock = new WriteLock(store);
   }
@@ -204,8 +207,12 @@ export class LoopService implements ILoopService, OnModuleInit, OnModuleDestroy 
           agents: this.agents,
           changes: this.changes,
           peekQueuedMessages: (id) => this.messages.peekQueuedForPass(id),
-          listApprovedDrafts: async () => [],
+          summarizeApprovalFeedback: (id) =>
+            this.approvals.summarizeFeedbackForPrompt(id),
         }),
+      executeApprovedApprovals: async (instanceId) => {
+        await this.approvals.executeApprovedForInstance(instanceId);
+      },
       writeLock: {
         acquire: (workspaceId, runId) => {
           const result = this.writeLock.acquire(workspaceId, runId, this.nowMs());

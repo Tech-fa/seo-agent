@@ -60,6 +60,10 @@ export interface IAgentsService {
 
   getActionTypes(kindId: string): RegisteredAgentPack['contributions']['actionTypes'];
 
+  getActionExecutors(
+    kindId: string,
+  ): RegisteredAgentPack['contributions']['actionExecutors'];
+
   getBudgets(kindId: string): RegisteredAgentPack['contributions']['budgets'];
 
   getEvaluators(kindId: string): RegisteredAgentPack['contributions']['evaluators'];

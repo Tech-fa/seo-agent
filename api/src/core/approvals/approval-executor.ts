@@ -1,0 +1,165 @@
+import type { AgentsService } from '../agents/agents.service';
+import type { GitService } from '../git/git.service';
+import type { ApprovalRecord, RepoChangeDraft } from './approval.types';
+import {
+  BROWSER_SUBMIT_ACTION_TYPE,
+  MAIL_SEND_ACTION_TYPE,
+  REPO_CHANGE_ACTION_TYPE,
+} from './platform-action-types';
+import type { MailService } from '../mail/mail.service';
+import type { OutboundMailDraft } from '../mail/mail.service.interface';
+import { INSTANCES_COLLECTION } from '../instances/instance.types';
+import type { StoreService } from '../store/store.service';
+
+export interface ApprovalExecutorDeps {
+  agents: AgentsService;
+  git: GitService;
+  mail: MailService;
+  store: StoreService;
+}
+
+export type ApprovalExecutionResult =
+  | { ok: true; patch: Partial<ApprovalRecord> }
+  | { ok: false; patch: Partial<ApprovalRecord> };
+
+function resolveKindId(
+  approval: ApprovalRecord,
+  store: StoreService,
+): string {
+  if (approval.kindId) {
+    return approval.kindId;
+  }
+  const doc = store.get(INSTANCES_COLLECTION, approval.instanceId);
+  return doc ? String(doc.kindId) : '';
+}
+
+export async function executeApproval(
+  approval: ApprovalRecord,
+  deps: ApprovalExecutorDeps,
+): Promise<ApprovalExecutionResult> {
+  if (approval.actionType === REPO_CHANGE_ACTION_TYPE) {
+    return executeRepoChange(approval, deps);
+  }
+  if (approval.actionType === MAIL_SEND_ACTION_TYPE) {
+    return executeMailSend(approval, deps);
+  }
+  if (approval.actionType === BROWSER_SUBMIT_ACTION_TYPE) {
+    return {
+      ok: false,
+      patch: {
+        status: 'failed',
+        executionDetail: 'browser.submit executor not implemented',
+      },
+    };
+  }
+
+  const kindId = resolveKindId(approval, deps.store);
+  if (!kindId) {
+    return {
+      ok: false,
+      patch: {
+        status: 'failed',
+        executionDetail: 'Missing instance kind for pack action',
+      },
+    };
+  }
+
+  for (const executor of deps.agents.getActionExecutors(kindId)) {
+    if (executor.namespacedActionTypeId !== approval.actionType) {
+      continue;
+    }
+    const result = await executor.execute({
+      store: deps.store,
+      workspaceId: approval.workspaceId,
+      instanceId: approval.instanceId,
+      kindId,
+      draft: approval.draft as Record<string, unknown>,
+    });
+    if (!result.ok) {
+      return {
+        ok: false,
+        patch: {
+          status: 'failed',
+          executionDetail: result.detail ?? 'Pack executor refused',
+          failedGuardRuleId: result.guardRuleId,
+        },
+      };
+    }
+    return { ok: true, patch: { status: 'executed' } };
+  }
+
+  return {
+    ok: false,
+    patch: {
+      status: 'failed',
+      executionDetail: `No executor for ${approval.actionType}`,
+    },
+  };
+}
+
+async function executeRepoChange(
+  approval: ApprovalRecord,
+  deps: ApprovalExecutorDeps,
+): Promise<ApprovalExecutionResult> {
+  const draft = approval.draft as RepoChangeDraft;
+  if (!draft.draftBranch || !draft.workspacePath) {
+    return {
+      ok: false,
+      patch: {
+        status: 'failed',
+        executionDetail: 'Invalid repo.change draft',
+      },
+    };
+  }
+
+  const outcome = await deps.git.applyApprovedRepoDraft({
+    workspacePath: draft.workspacePath,
+    publishBranch: draft.publishBranch,
+    buildCommand: draft.buildCommand,
+    originUrl: draft.originUrl,
+    kindId: draft.kindId,
+    taskId: draft.taskId,
+    instanceId: approval.instanceId,
+    workspaceId: approval.workspaceId,
+    summary: draft.summary,
+    changeKind: draft.changeKind,
+    targets: draft.targets,
+    draftBranch: draft.draftBranch,
+  });
+
+  if (!outcome.ok) {
+    if (outcome.refusal) {
+      return {
+        ok: false,
+        patch: {
+          status: 'failed',
+          failedGuardRuleId: outcome.refusal.ruleId,
+          executionDetail: outcome.refusal.message,
+        },
+      };
+    }
+    return {
+      ok: false,
+      patch: {
+        status: 'failed',
+        executionDetail: outcome.detail ?? 'Repo draft execution failed',
+      },
+    };
+  }
+
+  return { ok: true, patch: { status: 'executed' } };
+}
+
+async function executeMailSend(
+  approval: ApprovalRecord,
+  deps: ApprovalExecutorDeps,
+): Promise<ApprovalExecutionResult> {
+  const kindId = resolveKindId(approval, deps.store);
+  const { messageId } = await deps.mail.sendOutboundDraft({
+    workspaceId: approval.workspaceId,
+    instanceId: approval.instanceId,
+    kindId,
+    draft: approval.draft as OutboundMailDraft,
+  });
+  return { ok: true, patch: { status: 'executed', messageId } };
+}

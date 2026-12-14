@@ -94,6 +94,14 @@ export interface PackGuardRule {
   check: (ctx: PackGuardContext) => boolean | Promise<boolean>;
 }
 
+import type { PackActionExecutor } from './action-executor';
+
+export type {
+  PackActionExecutor,
+  PackActionExecutorContext,
+  PackActionExecutorResult,
+} from './action-executor';
+
 export interface PackActionType {
   id: string;
   label: string;
@@ -186,6 +194,7 @@ export interface AgentPack {
   summaryProviders?: PackSummaryProvider[];
   guardRules?: PackGuardRule[];
   actionTypes?: PackActionType[];
+  actionExecutors?: PackActionExecutor[];
   budgets?: PackBudget[];
   evaluators?: PackEvaluator[];
   discoveryTask?: PackDiscoveryTaskRef;

@@ -9,6 +9,11 @@ export type {
   GuardRule,
 } from './guard-rule';
 export type {
+  PackActionExecutor,
+  PackActionExecutorContext,
+  PackActionExecutorResult,
+} from './action-executor';
+export type {
   AgentPack,
   AgentPackInput,
   ApprovalMode,

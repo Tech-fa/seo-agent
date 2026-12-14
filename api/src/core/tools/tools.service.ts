@@ -25,6 +25,7 @@ import { MailService } from '../mail/mail.service';
 import type { IMailService } from '../mail/mail.service.interface';
 import { createBrowserTools } from '../browser/browser-tools';
 import { GitService } from '../git/git.service';
+import { createApprovalsTools } from '../approvals/approvals-tools';
 import { createGitTools } from './git-tools';
 import {
   ToolNotAllowedError,
@@ -78,6 +79,13 @@ export class ToolsService implements IToolsService, OnModuleInit {
     for (const tool of createGitTools({
       git: this.git,
       passContext: this.passContext,
+      approvals: this.approvals,
+    })) {
+      this.registry.registerPlatform(tool);
+    }
+    for (const tool of createApprovalsTools({
+      approvals: this.approvals,
+      passContext: this.passContext,
     })) {
       this.registry.registerPlatform(tool);
     }
@@ -91,6 +99,7 @@ export class ToolsService implements IToolsService, OnModuleInit {
     for (const tool of createMailTools({
       mail: this.mail,
       approvals: this.approvals,
+      passContext: this.passContext,
     })) {
       this.registry.registerPlatform(tool);
     }

@@ -40,6 +40,28 @@ function schemaWithNoAdditional(
   return { ...schema, additionalProperties: false };
 }
 
+function withPlatformInstanceSettings(
+  schema: Record<string, unknown>,
+): Record<string, unknown> {
+  const packProps =
+    schema.properties && typeof schema.properties === 'object'
+      ? (schema.properties as Record<string, unknown>)
+      : {};
+  return {
+    ...schema,
+    properties: {
+      ...packProps,
+      approvalModes: {
+        type: 'object',
+        additionalProperties: {
+          type: 'string',
+          enum: ['auto', 'approve'],
+        },
+      },
+    },
+  };
+}
+
 export function validateInstanceSettings(
   schema: Record<string, unknown> | undefined,
   settings: Record<string, unknown>,
@@ -48,7 +70,7 @@ export function validateInstanceSettings(
     schema && Object.keys(schema).length > 0
       ? schema
       : { type: 'object', properties: {}, additionalProperties: false };
-  const prepared = schemaWithNoAdditional(base);
+  const prepared = schemaWithNoAdditional(withPlatformInstanceSettings(base));
   const validate = ajv.compile(prepared);
   const data = structuredClone(settings);
   const ok = validate(data);

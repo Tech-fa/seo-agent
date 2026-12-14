@@ -58,6 +58,7 @@ export function dataDefinedToRegisteredPack(
     summaryProviders: [],
     guardRules: [],
     actionTypes,
+    actionExecutors: [],
     budgets,
     evaluators: [defaultEvaluator(kindId)],
     seedViews: [],

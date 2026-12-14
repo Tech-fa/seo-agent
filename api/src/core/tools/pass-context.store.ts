@@ -27,6 +27,7 @@ export interface ActivePassContext {
   buildCommand?: string;
   originUrl?: string | null;
   taskId?: string;
+  needsApproval?: boolean;
 }
 
 export class PassContextStore {
@@ -66,6 +67,22 @@ export class PassContextStore {
 
   clear(instanceId: string): void {
     this.byInstance.delete(instanceId);
+  }
+
+  markNeedsApproval(instanceId: string): void {
+    const ctx = this.byInstance.get(instanceId);
+    if (ctx) {
+      ctx.needsApproval = true;
+    }
+  }
+
+  consumeNeedsApproval(instanceId: string): boolean {
+    const ctx = this.byInstance.get(instanceId);
+    if (!ctx?.needsApproval) {
+      return false;
+    }
+    ctx.needsApproval = false;
+    return true;
   }
 
   handleChoose(

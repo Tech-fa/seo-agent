@@ -1,6 +1,7 @@
 import type {
   AgentPack,
   PackContactLedgerRule,
+  PackActionExecutor,
   PackActionType,
   PackBudget,
   PackEligibilityRule,
@@ -30,6 +31,7 @@ export interface RegisteredPackContributions {
   summaryProviders: (PackSummaryProvider & { namespacedId: string })[];
   guardRules: (PackGuardRule & { namespacedId: string })[];
   actionTypes: (PackActionType & { namespacedId: string; namespacedBudgetKey?: string })[];
+  actionExecutors: (PackActionExecutor & { namespacedActionTypeId: string })[];
   budgets: (PackBudget & { namespacedKey: string })[];
   evaluators: (PackEvaluator & { namespacedChangeKind: string })[];
   discoveryTaskSlug?: string;

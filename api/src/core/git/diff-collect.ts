@@ -113,3 +113,19 @@ export async function collectWorkingTreeDiff(
 
   return { entries, unifiedDiff };
 }
+
+export async function collectLatestCommitDiff(
+  git: GitExecFn,
+  cwd: string,
+): Promise<{ entries: DiffEntry[]; unifiedDiff: string }> {
+  const parent = await git(cwd, ['rev-parse', 'HEAD^']);
+  const base = parent.stdout.trim();
+  const nameStatus = await git(cwd, ['diff', '--name-status', base, 'HEAD']);
+  const entries: DiffEntry[] = [];
+  for (const line of nameStatus.stdout.split('\n')) {
+    const entry = parseNameStatusLine(line);
+    if (entry) entries.push(entry);
+  }
+  const unified = await git(cwd, ['diff', base, 'HEAD']);
+  return { entries, unifiedDiff: unified.stdout };
+}

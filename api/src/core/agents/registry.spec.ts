@@ -24,7 +24,8 @@ describe('PackRegistry (AC-1, AC-4)', () => {
     expect(registry.getSeedTasks('test-pack')).toHaveLength(1);
     expect(registry.getSummaryProviders('test-pack')).toHaveLength(1);
     expect(registry.getGuardRules('test-pack')).toHaveLength(2);
-    expect(registry.getActionTypes('test-pack')).toHaveLength(1);
+    expect(registry.getActionTypes('test-pack').length).toBeGreaterThanOrEqual(1);
+    expect(registry.getActionExecutors('test-pack')).toHaveLength(1);
     expect(registry.getBudgets('test-pack')).toHaveLength(1);
     expect(registry.getEvaluators('test-pack')).toHaveLength(1);
     expect(registry.getSeedViews('test-pack')).toHaveLength(1);

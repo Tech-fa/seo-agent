@@ -1,20 +1,29 @@
 import { forwardRef, Inject, Injectable } from '@nestjs/common';
+import { ulid } from 'ulid';
 import { AgentsService } from '../agents/agents.service';
+import { GitService } from '../git/git.service';
 import { toInstanceRecord } from '../instances/instance.mapper';
 import { INSTANCES_COLLECTION } from '../instances/instance.types';
 import { MailService } from '../mail/mail.service';
-import { MAIL_SEND_ACTION_TYPE, PLATFORM_ACTION_TYPES } from '../mail/platform-action-types';
 import type { OutboundMailDraft } from '../mail/mail.service.interface';
 import { EventsService } from '../store/events.service';
 import { StoreService } from '../store/store.service';
+import { summarizeApprovalFeedback } from './approval-summary';
+import { executeApproval } from './approval-executor';
 import {
   APPROVALS_COLLECTION,
+  APPROVAL_TTL_DAYS,
   type ApprovalRecord,
+  type RepoChangeDraft,
 } from './approval.types';
 import type {
   IApprovalsService,
   RequestApprovalInput,
 } from './approvals.service.interface';
+import {
+  PLATFORM_ACTION_TYPES,
+  REPO_CHANGE_ACTION_TYPE,
+} from './platform-action-types';
 
 @Injectable()
 export class ApprovalsService implements IApprovalsService {
@@ -26,6 +35,8 @@ export class ApprovalsService implements IApprovalsService {
     private readonly agents: AgentsService,
     @Inject(forwardRef(() => MailService))
     private readonly mail: MailService,
+    @Inject(forwardRef(() => GitService))
+    private readonly git: GitService,
   ) {}
 
   resolveApprovalMode(instanceId: string, actionType: string): 'auto' | 'approve' {
@@ -54,13 +65,20 @@ export class ApprovalsService implements IApprovalsService {
   }
 
   request(input: RequestApprovalInput): ApprovalRecord {
+    this.expireStale();
+    const expiresAt = new Date(
+      Date.now() + APPROVAL_TTL_DAYS * 24 * 60 * 60 * 1000,
+    ).toISOString();
     const doc = this.store.put(APPROVALS_COLLECTION, {
+      id: input.id ?? ulid(),
       workspaceId: input.workspaceId,
       instanceId: input.instanceId,
+      kindId: input.kindId,
       actionType: input.actionType,
       summary: input.summary,
       draft: input.draft,
       status: 'pending',
+      expiresAt,
     });
     this.events.record(
       {
@@ -79,12 +97,32 @@ export class ApprovalsService implements IApprovalsService {
   }
 
   listPending(): ApprovalRecord[] {
+    this.expireStale();
     return this.store
       .find(APPROVALS_COLLECTION, {
         filters: [{ path: 'status', op: 'eq', value: 'pending' }],
         sort: [{ path: 'createdAt', direction: 'asc' }],
       })
       .map((row) => row as unknown as ApprovalRecord);
+  }
+
+  listRecentFeedback(instanceId: string): ApprovalRecord[] {
+    const cutoff = new Date(
+      Date.now() - APPROVAL_TTL_DAYS * 24 * 60 * 60 * 1000,
+    ).toISOString();
+    return this.store
+      .find(APPROVALS_COLLECTION, {
+        instanceId,
+        filters: [
+          { path: 'updatedAt', op: 'gte', value: cutoff },
+        ],
+      })
+      .map((row) => row as unknown as ApprovalRecord)
+      .filter((row) => row.status === 'rejected' || row.status === 'failed');
+  }
+
+  summarizeFeedbackForPrompt(instanceId: string): string {
+    return summarizeApprovalFeedback(this.listRecentFeedback(instanceId));
   }
 
   async approve(
@@ -95,24 +133,43 @@ export class ApprovalsService implements IApprovalsService {
     if (!current || current.status !== 'pending') {
       throw new Error('Approval is not pending');
     }
-    const draft = { ...current.draft, ...draftPatch } as OutboundMailDraft;
-    this.store.patch(APPROVALS_COLLECTION, id, {
+    const draft =
+      draftPatch != null
+        ? ({ ...current.draft, ...draftPatch } as ApprovalRecord['draft'])
+        : current.draft;
+    const doc = this.store.patch(APPROVALS_COLLECTION, id, {
       draft,
       status: 'approved',
     });
-    const approved = this.get(id)!;
-    return this.executeMailIfNeeded(approved);
+    this.events.record(
+      {
+        workspaceId: current.workspaceId,
+        instanceId: current.instanceId,
+      },
+      'approval.approved',
+      { approvalId: id },
+    );
+    return doc as unknown as ApprovalRecord;
   }
 
-  reject(id: string, note: string): ApprovalRecord {
+  async reject(id: string, note: string): Promise<ApprovalRecord> {
     const current = this.get(id);
     if (!current || current.status !== 'pending') {
       throw new Error('Approval is not pending');
     }
+    await this.cleanupRepoDraft(current);
     const doc = this.store.patch(APPROVALS_COLLECTION, id, {
       status: 'rejected',
       rejectionNote: note,
     });
+    this.events.record(
+      {
+        workspaceId: current.workspaceId,
+        instanceId: current.instanceId,
+      },
+      'approval.rejected',
+      { approvalId: id },
+    );
     return doc as unknown as ApprovalRecord;
   }
 
@@ -122,40 +179,81 @@ export class ApprovalsService implements IApprovalsService {
     const rows = this.store.find(APPROVALS_COLLECTION, {
       instanceId,
       filters: [{ path: 'status', op: 'eq', value: 'approved' }],
+      sort: [{ path: 'createdAt', direction: 'asc' }],
     });
     const executed: ApprovalRecord[] = [];
     for (const row of rows) {
-      executed.push(
-        await this.executeMailIfNeeded(row as unknown as ApprovalRecord),
-      );
+      const approval = row as unknown as ApprovalRecord;
+      const result = await executeApproval(approval, {
+        agents: this.agents,
+        git: this.git,
+        mail: this.mail,
+        store: this.store,
+      });
+      const doc = this.store.patch(APPROVALS_COLLECTION, approval.id, {
+        ...result.patch,
+      });
+      const updated = doc as unknown as ApprovalRecord;
+      executed.push(updated);
+      if (result.ok) {
+        this.events.record(
+          {
+            workspaceId: approval.workspaceId,
+            instanceId: approval.instanceId,
+          },
+          'approval.executed',
+          { approvalId: approval.id, actionType: approval.actionType },
+        );
+      } else {
+        this.events.record(
+          {
+            workspaceId: approval.workspaceId,
+            instanceId: approval.instanceId,
+          },
+          'approval.failed',
+          {
+            approvalId: approval.id,
+            actionType: approval.actionType,
+            ruleId: updated.failedGuardRuleId,
+          },
+        );
+        if (approval.actionType === REPO_CHANGE_ACTION_TYPE) {
+          await this.cleanupRepoDraft(updated);
+        }
+      }
     }
     return executed;
   }
 
-  private async executeMailIfNeeded(
-    approval: ApprovalRecord,
-  ): Promise<ApprovalRecord> {
-    if (approval.status !== 'approved') {
-      return approval;
-    }
-    if (approval.actionType !== MAIL_SEND_ACTION_TYPE) {
-      this.store.patch(APPROVALS_COLLECTION, approval.id, {
-        status: 'executed',
-      });
-      return this.get(approval.id)!;
-    }
-    const instance = this.store.get(INSTANCES_COLLECTION, approval.instanceId);
-    const kindId = instance ? String(instance.kindId) : '';
-    const { messageId } = await this.mail.sendOutboundDraft({
-      workspaceId: approval.workspaceId,
-      instanceId: approval.instanceId,
-      kindId,
-      draft: approval.draft as OutboundMailDraft,
+  expireStale(): number {
+    const now = new Date().toISOString();
+    const pending = this.store.find(APPROVALS_COLLECTION, {
+      filters: [{ path: 'status', op: 'eq', value: 'pending' }],
     });
-    const doc = this.store.patch(APPROVALS_COLLECTION, approval.id, {
-      status: 'executed',
-      messageId,
-    });
-    return doc as unknown as ApprovalRecord;
+    let expired = 0;
+    for (const row of pending) {
+      const expiresAt = String(row.expiresAt ?? '');
+      if (expiresAt && expiresAt <= now) {
+        void this.cleanupRepoDraft(row as unknown as ApprovalRecord);
+        this.store.patch(APPROVALS_COLLECTION, row.id, { status: 'expired' });
+        expired += 1;
+      }
+    }
+    return expired;
+  }
+
+  private async cleanupRepoDraft(approval: ApprovalRecord): Promise<void> {
+    if (approval.actionType !== REPO_CHANGE_ACTION_TYPE) {
+      return;
+    }
+    const draft = approval.draft as RepoChangeDraft;
+    if (!draft.draftBranch || !draft.workspacePath || !draft.publishBranch) {
+      return;
+    }
+    await this.git.deleteDraftBranch(
+      draft.workspacePath,
+      draft.publishBranch,
+      draft.draftBranch,
+    );
   }
 }

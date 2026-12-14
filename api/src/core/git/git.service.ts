@@ -4,7 +4,11 @@ import { AgentsService } from '../agents/agents.service';
 import { ChangesService } from '../changes/changes.service';
 import { EventsService } from '../store/events.service';
 import { runWorkspaceBuild } from './build';
-import { collectWorkingTreeDiff, mergeProposeTargets } from './diff-collect';
+import {
+  collectLatestCommitDiff,
+  collectWorkingTreeDiff,
+  mergeProposeTargets,
+} from './diff-collect';
 import { defaultGitExec, type GitExecFn } from './git-exec';
 import type {
   IGitService,
@@ -211,6 +215,126 @@ export class GitService implements IGitService {
       'git.committed',
       { changeId, commitSha, files: paths },
     );
+
+    return { ok: true, changeId, commitSha, pushed: true };
+  }
+
+  async diffBetweenRefs(
+    workspacePath: string,
+    baseRef: string,
+    headRef: string,
+  ): Promise<string> {
+    const diff = await this.git(workspacePath, [
+      'diff',
+      `${baseRef}...${headRef}`,
+    ]);
+    return diff.stdout;
+  }
+
+  async deleteDraftBranch(
+    workspacePath: string,
+    publishBranch: string,
+    draftBranch: string,
+  ): Promise<void> {
+    await this.git(workspacePath, ['checkout', publishBranch]);
+    try {
+      await this.git(workspacePath, ['branch', '-D', draftBranch]);
+    } catch {
+      // branch may already be gone
+    }
+  }
+
+  async applyApprovedRepoDraft(
+    input: ProposeInput & { draftBranch: string },
+  ): Promise<ProposeOutcome> {
+    const { workspacePath, publishBranch, draftBranch } = input;
+    await this.git(workspacePath, ['checkout', publishBranch]);
+    try {
+      await this.git(workspacePath, ['cherry-pick', draftBranch]);
+    } catch {
+      try {
+        await this.git(workspacePath, ['cherry-pick', '--abort']);
+      } catch {
+        // ignore
+      }
+      return { ok: false, detail: 'cherry-pick failed' };
+    }
+
+    const picked = await collectLatestCommitDiff(this.git, workspacePath);
+    const packRules = this.agents.getGuardRules(input.kindId);
+    const guardSettings = this.changes.getWorkspaceGuardSettings(
+      input.workspaceId,
+    );
+    const refusal = await this.guard.runGuard({
+      workspacePath,
+      changeKind: input.changeKind,
+      entries: picked.entries,
+      unifiedDiff: picked.unifiedDiff,
+      isRevert: false,
+      deletionAllowance: this.deletionAllowance(input.kindId, input.changeKind),
+      packRules,
+      guardSettings,
+    });
+    if (refusal) {
+      try {
+        await this.git(workspacePath, ['reset', '--hard', 'HEAD~1']);
+      } catch {
+        // ignore
+      }
+      await this.deleteDraftBranch(workspacePath, publishBranch, draftBranch);
+      await restoreRefusedDiff(this.git, workspacePath, picked.entries);
+      this.events.record(
+        { workspaceId: input.workspaceId, instanceId: input.instanceId },
+        'guard.refused',
+        {
+          ruleId: refusal.ruleId,
+          message: refusal.message,
+          changeKind: input.changeKind,
+        },
+      );
+      return { ok: false, refusal };
+    }
+
+    try {
+      await runWorkspaceBuild(workspacePath, input.buildCommand);
+    } catch (error: unknown) {
+      try {
+        await this.git(workspacePath, ['reset', '--hard', 'HEAD~1']);
+      } catch {
+        // ignore
+      }
+      return {
+        ok: false,
+        detail: error instanceof Error ? error.message : 'build failed',
+      };
+    }
+
+    const changeId = ulid();
+    const sha = await this.git(workspacePath, ['rev-parse', 'HEAD']);
+    const commitSha = sha.stdout.trim();
+
+    const pushResult = await this.pushWithRetry(
+      workspacePath,
+      publishBranch,
+      input.originUrl,
+    );
+    if (!pushResult.ok) {
+      return { ok: false, waiting: 'push_rejected', detail: pushResult.detail };
+    }
+
+    await this.git(workspacePath, ['branch', '-D', draftBranch]);
+
+    await this.changes.onCommittedChange({
+      changeId,
+      instanceId: input.instanceId,
+      workspaceId: input.workspaceId,
+      kindId: input.kindId,
+      changeKind: input.changeKind,
+      files: [],
+      targets: input.targets,
+      commitSha,
+      message: input.summary,
+    });
 
     return { ok: true, changeId, commitSha, pushed: true };
   }
