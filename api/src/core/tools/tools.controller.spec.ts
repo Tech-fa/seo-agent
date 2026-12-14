@@ -9,7 +9,7 @@ import { ToolsController } from './tools.controller';
 import { PassContextStore } from './pass-context.store';
 import { ToolsService } from './tools.service';
 import { createConnectionsStub } from '../connections/test-connections-stub';
-import { GitService } from '../git/git.service';
+import { createGitServiceForTests } from '../../../test/git-service-factory';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import { createBrowserServiceStub } from '../../../test/fixtures/browser-service-stub';
 import {
@@ -84,7 +84,7 @@ describe('ToolsController (AC-4)', () => {
       instances,
       stubViewsService(),
       new PassContextStore(),
-      new GitService(store),
+      createGitServiceForTests(agents, events),
       createBrowserServiceStub(),
       createMailServiceStub(),
       createApprovalsServiceStub(),

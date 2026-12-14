@@ -1,5 +1,26 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { GitExecFn } from './git-exec';
 import type { DiffEntry } from './git.types';
+
+/** Include propose targets that exist on disk but git will not index (e.g. `.git/` segments). */
+export function mergeProposeTargets(
+  workspacePath: string,
+  entries: DiffEntry[],
+  targets: string[],
+): void {
+  const root = resolve(workspacePath);
+  for (const raw of targets) {
+    const path = raw.replace(/^\.\//, '').replace(/\\/g, '/');
+    if (!path || entries.some((e) => e.path === path)) {
+      continue;
+    }
+    const full = resolve(root, path);
+    if (full.startsWith(`${root}/`) && existsSync(full)) {
+      entries.push({ path, change: 'added' });
+    }
+  }
+}
 
 function parseNameStatusLine(line: string): DiffEntry | null {
   const trimmed = line.trim();

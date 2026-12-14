@@ -4,7 +4,7 @@ import { AgentsService } from '../agents/agents.service';
 import { ChangesService } from '../changes/changes.service';
 import { EventsService } from '../store/events.service';
 import { runWorkspaceBuild } from './build';
-import { collectWorkingTreeDiff } from './diff-collect';
+import { collectWorkingTreeDiff, mergeProposeTargets } from './diff-collect';
 import { defaultGitExec, type GitExecFn } from './git-exec';
 import type {
   IGitService,
@@ -80,6 +80,7 @@ export class GitService implements IGitService {
       this.git,
       workspacePath,
     );
+    mergeProposeTargets(workspacePath, entries, input.targets);
 
     if (entries.length === 0) {
       return { ok: false, detail: 'no changes' };

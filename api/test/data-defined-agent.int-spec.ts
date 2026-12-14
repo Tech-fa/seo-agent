@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { AgentsService } from '../src/core/agents/agents.service';
 import type { IAgentSessionService } from '../src/core/agent-session/agent-session.service.interface';
 import { ChangesService } from '../src/core/changes/changes.service';
-import { GitService } from '../src/core/git/git.service';
+import { createGitServiceForTests } from './git-service-factory';
 import { InstancesService } from '../src/core/instances/instances.service';
 import type { InstanceRecord } from '../src/core/instances/instance.types';
 import { documentToTask } from '../src/core/tasks/task.mapper';
@@ -108,7 +108,7 @@ describe('data-defined agent integration (AC-2)', () => {
     );
 
     const passContext = new PassContextStore();
-    const git = new GitService(store);
+    const git = createGitServiceForTests(agents, events);
     const tools = new ToolsService(
       store,
       events,
@@ -129,6 +129,7 @@ describe('data-defined agent integration (AC-2)', () => {
     const workspace = workspaces.create({ path: repo });
     store.patch('workspaces', workspace.id, {
       publishBranch: 'main',
+      buildCommand: 'npm test',
     });
 
     const instance = instances.create({
@@ -226,7 +227,7 @@ describe('data-defined agent integration (AC-2)', () => {
             name: 'git.propose',
             arguments: {
               summary: 'sync readme',
-              changeKind: 'change',
+              kind: 'change',
               targets: ['README.md'],
             },
           });

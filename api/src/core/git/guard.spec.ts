@@ -91,11 +91,11 @@ describe('guard (AC-2)', () => {
       const hookDir = join(fx.cloneDir, 'w', '.git', 'hooks');
       mkdirSync(hookDir, { recursive: true });
       writeFileSync(join(hookDir, 'pre-push'), '#!/bin/sh\nexit 0\n');
-      git(fx.cloneDir, ['add', '-f', 'w/.git/hooks/pre-push']);
       const result = await h.gitService.propose({
         ...basePropose,
         workspacePath: fx.cloneDir,
         originUrl: fx.originUrl,
+        targets: ['w/.git/hooks/pre-push'],
       });
       expect(result.ok).toBe(false);
       if (!result.ok) {

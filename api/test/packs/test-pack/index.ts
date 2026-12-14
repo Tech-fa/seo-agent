@@ -13,7 +13,6 @@ export const testPack = defineAgentPack({
       connections: [{ provider: 'google', scopes: ['openid'] }],
       capabilities: ['store', 'browser'],
     },
-    blockedUrlPatterns: ['https://blocked.example/*'],
   },
   settingsSchema: {
     type: 'object',

@@ -26,7 +26,7 @@ import { AgentSessionService } from './agent-session.service';
 import { InstanceStreamService } from './instance-stream.service';
 import { TranscriptService } from './transcript.service';
 import { createConnectionsStub } from '../connections/test-connections-stub';
-import { GitService } from '../git/git.service';
+import { createGitServiceForTests } from '../../../test/git-service-factory';
 
 const fakeAgentPath = join(__dirname, '../../../test/fake-acp-agent.js');
 
@@ -99,7 +99,7 @@ function createHarness(scriptPrompts: unknown[]) {
     instancesWithoutSessions,
     stubViewsService(),
     new PassContextStore(),
-    new GitService(store),
+    createGitServiceForTests(agents, events),
     createBrowserServiceStub(),
     createMailServiceStub(),
     createApprovalsServiceStub(),

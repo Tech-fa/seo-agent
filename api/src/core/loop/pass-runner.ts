@@ -8,6 +8,7 @@ import type { IStoreService } from '../store/store.service.interface';
 import { PassContextStore } from '../tools/pass-context.store';
 import type { IToolsService } from '../tools/tools.service.interface';
 import { RUNS_COLLECTION } from '../tools/builtin-tools';
+import { WORKSPACES_COLLECTION } from '../workspaces/workspace.types';
 import { evaluateEligibility, type EligibilityDeps } from './eligibility';
 import { buildPassPrompt } from './prompt-builder';
 import type { InstanceLoopMeta, PlatformLoopConfig, SummaryProviderEntry } from './loop.types';
@@ -189,6 +190,16 @@ export class PassRunner {
   ): Promise<PassResult> {
     this.deps.tools.beginPass(instance.id, runId, [...(task.allowedTools ?? [])]);
     this.deps.passContext.markTaskPhase(instance.id);
+    const passCtx = this.deps.passContext.get(instance.id);
+    const workspace = this.deps.store.get(WORKSPACES_COLLECTION, instance.workspaceId);
+    if (passCtx && workspace?.realPath) {
+      passCtx.workspacePath = String(workspace.realPath);
+      passCtx.publishBranch = String(workspace.publishBranch || 'main');
+      passCtx.buildCommand = String(workspace.buildCommand ?? '');
+      passCtx.originUrl =
+        workspace.gitOrigin != null ? String(workspace.gitOrigin) : null;
+      passCtx.taskId = task.id;
+    }
     const current = this.deps.instances.get(instance.id);
     if (current?.state.status === 'running') {
       this.deps.store.patch(INSTANCES_COLLECTION, instance.id, {

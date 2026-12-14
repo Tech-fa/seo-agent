@@ -68,6 +68,15 @@ Core modules (spec §7): `store`, `workspaces`, `agents`, `instances`, `tasks`, 
 - Spec: `docs/instances-spec.md`.
 - Tests: `instances.service.spec.ts` (AC-1, AC-2), `state.spec.ts` (AC-3), `profile.spec.ts` (AC-4).
 
+## Git and guard (WI-3016)
+
+- **GitService** (`api/src/core/git/`): preflight, propose, applyDraft, revert, `patchGuardSettings`. Git via `git-exec.ts` (child_process argument arrays only; no `--force`; `git-exec.spec.ts` asserts safety).
+- **Guard:** platform rules in `guard/platform-rules.ts` plus pack `guardRules` (fail-closed); optional workspace extras; refusals restore the tree and record via `ChangesService` / `guard.refused` events.
+- **Tool:** `git.propose` in `api/src/core/tools/git-tools.ts` (pass context supplies workspace path, publish branch, build command, origin).
+- **SDK:** `api/src/core/sdk/guard-rule.ts` (`GuardRule.inspect`).
+- **Tests:** `preflight.spec.ts`, `guard.spec.ts`, `guard-rules.spec.ts`, `api/test/git.int-spec.ts`, `api/test/fixtures/git/repo-harness.ts`.
+- Spec: `docs/git-spec.md`. Human review: `docs/verification/WI-3016.md`.
+
 ## Workspaces (WI-3003)
 
 - Collection `workspaces` in the store: path, `realPath`, git facts (origin without credentials), settings (`name`, `publishBranch`, `buildCommand`), `state`, and optional `writeLock` on the document (stale heartbeat > 2 minutes).
@@ -183,7 +192,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Kinds:** Documents in `agent_kinds` with `source: 'data'` (no `api/src/agents/<kind>` folder). Loaded at startup beside code packs; validated in `data-defined.validator.ts`; synthetic pack in `data-defined.pack.ts` (default evaluator: live on push, verdict keep; no custom guard weakeners).
 - **Tools:** Data-defined tasks may use platform builtins plus pack tools marked `shareable` (`api/src/core/sdk/pack-types.ts`). Catalog: `GET /api/agents/shareable-tools`.
 - **API:** `POST /api/agents` (create), `PATCH /api/agents/:kindId` (edit or enable/disable), `POST /api/agents/import`, `GET /api/agents/:kindId/export`. After writes, tool registry reloads via `ModuleRef` + lazy `require` in `agents.controller.ts` (avoids agents↔tools↔instances import cycle).
-- **Git:** Platform `git.propose` builtin (`GitService` + `git-guard.ts`) for data-defined and shared tooling.
+- **Git:** `git.propose` platform tool (`createGitTools` → full `GitService` guard/build/commit/push flow).
 - **Console:** `web/src/views/agents/` — list, **New agent**, editor with shareable tool picker (`AgentEditor.vue`).
 - **Example:** `docs/agents/examples/docs-keeper.json`; spec `docs/agents/data-defined-spec.md`.
 - **Tests:** `data-defined.spec.ts`, `export-import.spec.ts`, `data-defined-agent.int-spec.ts`, `AgentEditor.spec.ts`.
@@ -224,6 +233,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- WI-3016: Git guard module (preflight, propose, revert, draft), `GuardRule` SDK, `git.propose` tool, bare-origin integration tests, and `docs/git-spec.md`.
 - WI-3021: macOS LaunchAgent install/uninstall scripts, sleep-gap interruption and session recheck, daily store backup scheduler (14 retained).
 - WI-3019: View JSON schema, query executor, `views.write` tool, instance views API, Chart.js widgets, sanitized markdown, and live `view.updated` SSE updates in the console.
 - WI-3014: Per-workspace visible Chrome (`puppeteer-real-browser`), `browser.*` tools, login-wall detection, and pack `blockedUrlPatterns`.
