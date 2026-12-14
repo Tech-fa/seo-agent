@@ -132,7 +132,8 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **SDK:** `api/src/core/sdk/` — `defineAgentPack`, `SDK_VERSION` (1), `AgentPack` types, re-exported platform service interfaces.
 - **Registry:** discovers `api/src/agents/*/index.js` at startup via `load-agent-packs.ts`, validates with ajv, namespaces tools (`kind.name`), collections (`kind_with_hyphens_as_underscores` + `_` + local name), records disabled packs without stopping others.
 - **State:** `agent_kinds` collection documents enabled flag, version, problems; seed tasks/views upserted into `tasks` / `views` by `seedVersion` (skips rows with `editedByYou`).
-- **API:** `GET /api/agents` → `{ kinds: [...] }`.
+- **API:** `GET /api/agents` → `{ kinds: [...] }`; `PATCH /api/agents/:kindId` with `{ enabled }` persists to `agent_kinds`.
+- **Console (WI-3009):** `web/src/views/agents/` agents screen; `SchemaForm.vue` for pack settings; workspace **Add agent** dialog (`AddAgentDialog.vue`). Spec: `docs/agents-console-spec.md`.
 - **Docs:** `docs/agents/README.md`; manual checklist `docs/verification/WI-3004.md`.
 
 ## Store (WI-3002)
@@ -157,9 +158,11 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - Dev: Vite proxies `/api` to the API; production serves `web/dist` from Nest when built.
 - `LoggingService` writes daily rotating files under `$APP_HOME/logs` (14 days); console shows recent errors via `GET /api/logs/errors`.
 - `StoreService` and `EventsService` each open their own SQLite connection to `store.sqlite` (fine under WAL).
+- `AddAgentDialog` uses `watch(..., { immediate: true })` on `open` so a dialog mounted already open still picks a kind and shows unavailable reasons (AC-3).
 
 ## Changelog
 
+- WI-3009: Agents console screen with enable/disable, SchemaForm for pack settings, workspace add-agent dialog, and `PATCH /api/agents/:kindId`.
 - WI-3013: Google OAuth connections with `$APP_HOME/secrets.json`, scope union and reconnect flow, backoff/quota request wrapper, connections API and Settings UI.
 - WI-3011: Task catalog API with version history, pack seed idempotency tests, and global tasks console with filters, tool picker, and enable/disable.
 - WI-3008: Per-instance SSE session stream with Last-Event-ID resume, queued chat with cancel-pass, transcript API, and ConversationPanel in the instance view.
