@@ -17,7 +17,7 @@
   ],
   "tasks": [
     {
-      "slug": "sync-readme",
+      "slug": "sync_readme",
       "name": "Sync README with project layout",
       "instructions": "Compare README.md with package.json scripts and the top-level directories. Update README so scripts and folders are reflected accurately. When done, call git.propose with changeKind change and targets [\"README.md\"].",
       "allowedTools": ["git.propose"],

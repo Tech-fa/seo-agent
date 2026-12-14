@@ -13,6 +13,7 @@ import { SqliteStore } from '../store/sqlite-store';
 import { StoreService } from '../store/store.service';
 import { InstancesService } from '../instances/instances.service';
 import { WorkspacesService } from '../workspaces/workspaces.service';
+import { createBrowserServiceStub } from '../../../test/fixtures/browser-service-stub';
 import { testPack } from '../../../test/packs/test-pack';
 import { PassContextStore } from '../tools/pass-context.store';
 import { ToolsService } from '../tools/tools.service';
@@ -104,6 +105,7 @@ function createHarness(scriptPrompts: unknown[]) {
     instances,
     new PassContextStore(),
     new GitService(store),
+    createBrowserServiceStub(),
   );
   tools.onModuleInit();
 

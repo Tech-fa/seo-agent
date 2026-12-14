@@ -21,6 +21,8 @@ export interface PackManifest {
   version: string;
   description: string;
   rolePrompt: string;
+  /** Glob patterns (e.g. `https://blocked.example/*`) refused by browser.open for this kind. */
+  blockedUrlPatterns?: string[];
   requires: {
     git?: boolean;
     connections?: PackConnectionRequirement[];

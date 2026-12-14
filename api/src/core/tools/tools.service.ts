@@ -15,6 +15,8 @@ import { PassContextStore } from './pass-context.store';
 import { resolveMcpBridgeEntrypoint } from './mcp-bridge-path';
 import { redactValue, summarizeToolResult } from './redactor';
 import { buildToolContext } from './tool-context';
+import { BrowserService } from '../browser/browser.service';
+import { createBrowserTools } from '../browser/browser-tools';
 import { GitService } from '../git/git.service';
 import { WORKSPACES_COLLECTION } from '../workspaces/workspace.types';
 import {
@@ -47,6 +49,7 @@ export class ToolsService implements IToolsService, OnModuleInit {
     private readonly instances: InstancesService,
     private readonly passContext: PassContextStore,
     private readonly git: GitService,
+    private readonly browser: BrowserService,
   ) {}
 
   onModuleInit(): void {
@@ -94,6 +97,13 @@ export class ToolsService implements IToolsService, OnModuleInit {
         });
       },
     });
+    for (const tool of createBrowserTools({
+      browser: this.browser,
+      agents: this.agents,
+      instances: this.instances,
+    })) {
+      this.registry.registerPlatform(tool);
+    }
     this.reloadPackTools();
   }
 

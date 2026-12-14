@@ -18,8 +18,9 @@ import { RUNS_COLLECTION } from '../src/core/tools/builtin-tools';
 import { ToolsService } from '../src/core/tools/tools.service';
 import { WorkspacesService } from '../src/core/workspaces/workspaces.service';
 import { WriteLock } from '../src/core/workspaces/write-lock';
+import { createBrowserServiceStub } from './fixtures/browser-service-stub';
 import { testPack } from './packs/test-pack';
-import type { IConnectionsService } from '../src/core/connections/connections.service.interface';
+import { createConnectionsStub } from '../src/core/connections/test-connections-stub';
 import type { EligibilityDeps } from '../src/core/loop/eligibility';
 import { knownToolNamesForKind } from '../src/core/tasks/task.tools';
 import {
@@ -29,6 +30,7 @@ import {
 import { PassRunner } from '../src/core/loop/pass-runner';
 import type { InstanceLoopMeta } from '../src/core/loop/loop.types';
 import docsKeeperBundle from '../../docs/agents/examples/docs-keeper.json';
+import type { DataDefinedExportBundle } from '../src/core/agents/data-defined.types';
 
 function setupGitFixture(): { temp: string; repo: string; bare: string } {
   const temp = mkdtempSync(join(tmpdir(), 'docs-keeper-'));
@@ -74,10 +76,9 @@ describe('data-defined agent integration (AC-2)', () => {
     const agents = new AgentsService(store);
     agents.registerPackForTests(testPack);
 
-    const okConnections: IConnectionsService = {
-      moduleId: 'connections',
+    const okConnections = createConnectionsStub({
       missingConnections: () => [],
-    };
+    });
 
     const partialInstances = {
       moduleId: 'instances' as const,
@@ -110,10 +111,11 @@ describe('data-defined agent integration (AC-2)', () => {
       instances,
       passContext,
       git,
+      createBrowserServiceStub(),
     );
     tools.onModuleInit();
 
-    agents.importDataDefined(docsKeeperBundle);
+    agents.importDataDefined(docsKeeperBundle as DataDefinedExportBundle);
     tools.reloadPackTools();
 
     const workspace = workspaces.create({ path: repo });
@@ -202,7 +204,7 @@ describe('data-defined agent integration (AC-2)', () => {
           await tools.callToolForToken(token, {
             name: 'task.choose',
             arguments: {
-              taskId: 'docs-keeper.sync-readme',
+              taskId: 'docs-keeper.sync_readme',
               reason: 'readme drift',
             },
           });
@@ -233,7 +235,7 @@ describe('data-defined agent integration (AC-2)', () => {
     const run = store.get(RUNS_COLLECTION, result.runId);
 
     expect(result.outcome).toBe('done');
-    expect(run?.taskId).toBe('docs-keeper.sync-readme');
+    expect(run?.taskId).toBe('docs-keeper.sync_readme');
 
     const message = latestCommitMessage(bare);
     expect(message).toContain('Agent-Change:');

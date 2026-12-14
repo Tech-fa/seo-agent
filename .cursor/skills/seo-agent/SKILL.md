@@ -106,6 +106,15 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Spec:** `docs/tools-spec.md`.
 - **Tests:** `api/test/tools-bridge.spec.ts`, `tool-registry.spec.ts`, `tool-context.spec.ts`, `redactor.spec.ts`, `tools.controller.spec.ts`.
 
+## Browser (WI-3014)
+
+- **Chrome:** `puppeteer-real-browser` `connect`, visible (`headless: false`), profile `$APP_HOME/chrome/<workspaceId>`; lazy start; idle close after 10 minutes (`puppeteer-driver.ts`).
+- **Tools:** `browser.open`, `read`, `screenshot`, `click`, `type`, `waitFor`, `download` registered in `ToolsService` via `browser-tools.ts`. Screenshots/downloads under `$APP_HOME/runs/<runId>/`.
+- **Login walls:** `login-wall.ts` after navigation; returns `login_required` / `captcha` and sets instance `waiting` (`login` / `captcha`). Never types passwords or OTP fields (`sensitive-fields.ts`).
+- **Pack blocks:** `manifest.blockedUrlPatterns` (glob); enforced in `browser.open` per kind (`url-patterns.ts`). Test pack blocks `https://blocked.example/*`.
+- **Spec:** `docs/browser-spec.md`; manual `docs/verification/WI-3014.md`.
+- **Tests:** `login-wall.spec.ts` (AC-2), `browser.tools.spec.ts` (AC-3/4), `api/test/browser.int-spec.ts` (AC-1; skipped unless `RUN_BROWSER_INT_TESTS=1`; always skipped when `CI` is set).
+
 ## Connections (WI-3013)
 
 - **Google OAuth:** loopback redirect on `127.0.0.1` via `GoogleConnectionProvider`; tokens and client credentials in `$APP_HOME/secrets.json` (mode `600`; `main.ts` refuses looser permissions).
@@ -173,6 +182,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- WI-3014: Per-workspace visible Chrome (`puppeteer-real-browser`), `browser.*` tools, login-wall detection, and pack `blockedUrlPatterns`.
 - WI-3010: Data-defined agent kinds in `agent_kinds`, console create/edit/import/export, shareable-tool picker, `git.propose` platform tool, and docs-keeper example with integration pass test.
 - WI-3009: Agents console screen with enable/disable, SchemaForm for pack settings, workspace add-agent dialog, and `PATCH /api/agents/:kindId`.
 - WI-3013: Google OAuth connections with `$APP_HOME/secrets.json`, scope union and reconnect flow, backoff/quota request wrapper, connections API and Settings UI.

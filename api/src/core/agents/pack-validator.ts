@@ -101,6 +101,20 @@ export function validateAgentPack(raw: unknown): ValidatePackResult {
     }
   }
 
+  if (manifest.blockedUrlPatterns !== undefined) {
+    if (!Array.isArray(manifest.blockedUrlPatterns)) {
+      problems.push('manifest.blockedUrlPatterns must be an array when present');
+    } else {
+      for (const [index, pattern] of manifest.blockedUrlPatterns.entries()) {
+        if (typeof pattern !== 'string' || pattern.length === 0) {
+          problems.push(
+            `manifest.blockedUrlPatterns[${index}] must be a non-empty string`,
+          );
+        }
+      }
+    }
+  }
+
   const requires = manifest.requires;
   if (requires !== undefined && !isObject(requires)) {
     problems.push('manifest.requires must be an object when present');
