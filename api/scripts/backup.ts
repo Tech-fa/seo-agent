@@ -1,11 +1,9 @@
 #!/usr/bin/env node
-import Database from 'better-sqlite3';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import {
-  resolveAppHome,
-  storeDatabasePath,
-} from '../src/config/app.config';
+import { mkdirSync } from 'node:fs';
+import { resolveAppHome, storeDatabasePath } from '../src/config/app.config';
+import { backupStoreToPath } from '../src/core/store/store-backup';
 
 function main(): void {
   const appHome = resolveAppHome();
@@ -21,14 +19,8 @@ function main(): void {
     : resolve(appHome, `store-${new Date().toISOString().replace(/[:.]/g, '-')}.sqlite.bak`);
 
   mkdirSync(dirname(destPath), { recursive: true });
-
-  const source = new Database(sourcePath, { readonly: true });
-  try {
-    source.backup(destPath);
-    console.log(`Backed up store to ${destPath}`);
-  } finally {
-    source.close();
-  }
+  backupStoreToPath(appHome, destPath);
+  console.log(`Backed up store to ${destPath}`);
 }
 
 main();

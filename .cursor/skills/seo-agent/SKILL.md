@@ -86,6 +86,7 @@ Core modules (spec §7): `store`, `workspaces`, `agents`, `instances`, `tasks`, 
 | All tests | `npm test` |
 | Lint | `npm run lint` |
 | Store backup | `npm run backup-store -w api` (optional destination path) |
+| macOS LaunchAgent | `npm run install-agent` / `npm run uninstall-agent` (after `npm run build`) |
 
 Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
@@ -210,10 +211,20 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - Dev: Vite proxies `/api` to the API; production serves `web/dist` from Nest when built.
 - `LoggingService` writes daily rotating files under `$APP_HOME/logs` (14 days); console shows recent errors via `GET /api/logs/errors`.
 - `StoreService` and `EventsService` each open their own SQLite connection to `store.sqlite` (fine under WAL).
+- **Sleep:** loop tick gap &gt; 2 minutes fails active passes as `interrupted`, rechecks ACP sessions (`api/src/core/loop/sleep-wake.ts`).
+- **LaunchAgent label:** `platform_config.launchAgentLabel` (default `local.agent-platform`); install script `api/scripts/launchd.ts`.
+- **Backups:** scheduler copies store daily to `$APP_HOME/backups/`, keeps 14 (`api/src/core/store/store-backup.ts`).
 - `AddAgentDialog` uses `watch(..., { immediate: true })` on `open` so a dialog mounted already open still picks a kind and shows unavailable reasons (AC-3).
+
+## Operations (WI-3021, NFR-REL-03)
+
+- Spec: `docs/operations-spec.md`; manual reboot checklist `docs/verification/WI-3021.md`.
+- `LoopService` runs `maybeRunScheduledStoreBackup` each tick (`backup-scheduler.ts`); seeds ops fields via `writePlatformOperationsConfig` on start.
+- `AgentSessionService.recheckSessionsAfterWake()` closes and reschedules sessions after sleep.
 
 ## Changelog
 
+- WI-3021: macOS LaunchAgent install/uninstall scripts, sleep-gap interruption and session recheck, daily store backup scheduler (14 retained).
 - WI-3019: View JSON schema, query executor, `views.write` tool, instance views API, Chart.js widgets, sanitized markdown, and live `view.updated` SSE updates in the console.
 - WI-3014: Per-workspace visible Chrome (`puppeteer-real-browser`), `browser.*` tools, login-wall detection, and pack `blockedUrlPatterns`.
 - WI-3010: Data-defined agent kinds in `agent_kinds`, console create/edit/import/export, shareable-tool picker, `git.propose` platform tool, and docs-keeper example with integration pass test.

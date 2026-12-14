@@ -24,6 +24,13 @@ App data (store, logs, secrets, Chrome profiles) defaults to `~/.agent-platform`
 | `npm run start` | Run API in production (serves `web/dist` when present) |
 | `npm test` | Jest (api) + Vitest (web) |
 | `npm run lint` | ESLint for api and web |
+| `npm run backup-store -w api` | One-off SQLite store backup |
+| `npm run install-agent` | macOS: install LaunchAgent (login + KeepAlive); run after `npm run build` |
+| `npm run uninstall-agent` | macOS: remove LaunchAgent |
+
+## macOS operations
+
+The API can run under a user LaunchAgent so agents resume after reboot or sleep without manual `npm run start`. See `docs/operations-spec.md` for install/uninstall, sleep detection, and daily store backups (14 retained).
 
 ## Layout
 

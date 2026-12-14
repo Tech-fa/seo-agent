@@ -224,6 +224,7 @@ describe('pass (AC-4, AC-5, AC-6)', () => {
       isPromptInProgress: jest.fn(),
       getActiveRunId: jest.fn(),
       registerPromptSettledListener: jest.fn(),
+      recheckSessionsAfterWake: jest.fn(),
       prompt: jest.fn(async (_id, runId, text) => {
         const token = h.tools.getSessionToken(h.instance.id);
         if (text.includes('Choose exactly one')) {
@@ -307,6 +308,7 @@ describe('pass (AC-4, AC-5, AC-6)', () => {
       isPromptInProgress: jest.fn(),
       getActiveRunId: jest.fn(),
       registerPromptSettledListener: jest.fn(),
+      recheckSessionsAfterWake: jest.fn(),
       prompt: jest.fn(
         () =>
           new Promise((resolve) => {
@@ -366,6 +368,7 @@ describe('pass (AC-4, AC-5, AC-6)', () => {
       isPromptInProgress: jest.fn(),
       getActiveRunId: jest.fn(),
       registerPromptSettledListener: jest.fn(),
+      recheckSessionsAfterWake: jest.fn(),
       prompt: jest.fn(async (_id, _runId, text) => {
         prompts += 1;
         expect(text).toContain(discoveryId);

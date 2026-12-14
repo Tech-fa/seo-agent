@@ -33,6 +33,8 @@ Summary sections from platform providers (messages, approvals, changes, neighbou
 
 On API start, instances stuck in `running` have their open run marked `failed` / `interrupted` and return to `idle` (`recoverInterruptedPasses`).
 
+While the API stays up, a scheduler tick gap over **two minutes** (sleep) runs the same interruption path, rechecks ACP sessions, and the loop continues on the next ticks (`sleep-wake.ts`).
+
 ## Code map
 
 | Path | Role |

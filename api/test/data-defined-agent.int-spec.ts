@@ -206,6 +206,7 @@ describe('data-defined agent integration (AC-2)', () => {
       isPromptInProgress: jest.fn(),
       getActiveRunId: jest.fn(),
       registerPromptSettledListener: jest.fn(),
+      recheckSessionsAfterWake: jest.fn(),
       prompt: jest.fn(async (_id, _runId, text) => {
         const token = tools.getSessionToken(instance.id);
         if (text.includes('Choose exactly one')) {
