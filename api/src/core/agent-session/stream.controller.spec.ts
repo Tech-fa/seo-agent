@@ -15,6 +15,7 @@ import { InstancesService } from '../instances/instances.service';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import { PassContextStore } from '../tools/pass-context.store';
 import { ToolsService } from '../tools/tools.service';
+import { stubViewsService } from '../../../test/stub-views-service';
 import { createBrowserServiceStub } from '../../../test/fixtures/browser-service-stub';
 import {
   createApprovalsServiceStub,
@@ -96,6 +97,7 @@ function createHarness(scriptPrompts: unknown[]) {
     events,
     agents,
     instancesWithoutSessions,
+    stubViewsService(),
     new PassContextStore(),
     new GitService(store),
     createBrowserServiceStub(),

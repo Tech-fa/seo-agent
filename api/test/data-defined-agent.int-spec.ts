@@ -19,6 +19,7 @@ import { ToolsService } from '../src/core/tools/tools.service';
 import { WorkspacesService } from '../src/core/workspaces/workspaces.service';
 import { WriteLock } from '../src/core/workspaces/write-lock';
 import { createBrowserServiceStub } from './fixtures/browser-service-stub';
+import { stubViewsService } from './stub-views-service';
 import {
   createApprovalsServiceStub,
   createMailServiceStub,
@@ -113,6 +114,7 @@ describe('data-defined agent integration (AC-2)', () => {
       events,
       agents,
       instances,
+      stubViewsService(),
       passContext,
       git,
       createBrowserServiceStub(),

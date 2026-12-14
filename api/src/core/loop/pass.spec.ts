@@ -12,6 +12,7 @@ import { SqliteStore } from '../store/sqlite-store';
 import { StoreService } from '../store/store.service';
 import { PassContextStore } from '../tools/pass-context.store';
 import { ToolsService } from '../tools/tools.service';
+import { stubViewsService } from '../../../test/stub-views-service';
 import { RUNS_COLLECTION } from '../tools/builtin-tools';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import { WriteLock } from '../workspaces/write-lock';
@@ -98,6 +99,7 @@ function createHarness() {
     events,
     agents,
     instances,
+    stubViewsService(),
     passContext,
     git,
     createBrowserServiceStub(),

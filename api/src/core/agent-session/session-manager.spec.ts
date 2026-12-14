@@ -21,6 +21,7 @@ import {
 import { testPack } from '../../../test/packs/test-pack';
 import { PassContextStore } from '../tools/pass-context.store';
 import { ToolsService } from '../tools/tools.service';
+import { stubViewsService } from '../../../test/stub-views-service';
 import { AgentSessionService } from './agent-session.service';
 import { InstanceStreamService } from './instance-stream.service';
 import { TranscriptService } from './transcript.service';
@@ -107,6 +108,7 @@ function createHarness(scriptPrompts: unknown[]) {
     events,
     agents,
     instances,
+    stubViewsService(),
     new PassContextStore(),
     new GitService(store),
     createBrowserServiceStub(),

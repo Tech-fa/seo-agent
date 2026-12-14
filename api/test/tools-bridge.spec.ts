@@ -18,6 +18,7 @@ import { StoreService } from '../src/core/store/store.service';
 import { ToolsController } from '../src/core/tools/tools.controller';
 import { GitService } from '../src/core/git/git.service';
 import { ToolsService } from '../src/core/tools/tools.service';
+import { stubViewsService } from './stub-views-service';
 import { WorkspacesService } from '../src/core/workspaces/workspaces.service';
 import { createBrowserServiceStub } from './fixtures/browser-service-stub';
 import {
@@ -108,6 +109,7 @@ describe('tools MCP bridge (AC-1)', () => {
       events,
       agents,
       instances,
+      stubViewsService(),
       new PassContextStore(),
       new GitService(store),
       createBrowserServiceStub(),

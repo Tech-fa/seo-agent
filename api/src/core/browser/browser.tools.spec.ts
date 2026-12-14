@@ -19,6 +19,7 @@ import {
   createApprovalsServiceStub,
   createMailServiceStub,
 } from '../../../test/fixtures/mail-services-stub';
+import { stubViewsService } from '../../../test/stub-views-service';
 
 function initGitRepo(dir: string): void {
   execFileSync('git', ['init'], { cwd: dir });
@@ -87,6 +88,7 @@ function buildToolsHarness(temp: string) {
     events,
     agents,
     instances,
+    stubViewsService(),
     new PassContextStore(),
     gitStub as never,
     browser,

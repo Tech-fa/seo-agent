@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import ConversationPanel from '../components/ConversationPanel.vue';
+import ViewsPanel from '../components/ViewsPanel.vue';
 import SchemaForm from '../components/SchemaForm.vue';
 import { useAgents } from './agents/useAgents';
 import { useInstances } from './workspaces/useInstances';
@@ -117,6 +118,7 @@ async function onSettingsSubmit(settings: Record<string, unknown>): Promise<void
         />
       </section>
       <ConversationPanel :instance-id="id" />
+      <ViewsPanel :instance-id="id" />
     </template>
     <p v-else-if="loadError" class="error">{{ loadError }}</p>
     <p v-else class="muted">Loading…</p>

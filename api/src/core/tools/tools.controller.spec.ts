@@ -17,6 +17,7 @@ import {
   createMailServiceStub,
 } from '../../../test/fixtures/mail-services-stub';
 import { testPack } from '../../../test/packs/test-pack';
+import { stubViewsService } from '../../../test/stub-views-service';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -81,6 +82,7 @@ describe('ToolsController (AC-4)', () => {
       events,
       agents,
       instances,
+      stubViewsService(),
       new PassContextStore(),
       new GitService(store),
       createBrowserServiceStub(),
