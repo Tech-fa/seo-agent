@@ -15,7 +15,12 @@ import { PassContextStore } from './pass-context.store';
 import { resolveMcpBridgeEntrypoint } from './mcp-bridge-path';
 import { redactValue, summarizeToolResult } from './redactor';
 import { buildToolContext } from './tool-context';
+import { ApprovalsService } from '../approvals/approvals.service';
+import type { IApprovalsService } from '../approvals/approvals.service.interface';
 import { BrowserService } from '../browser/browser.service';
+import { createMailTools } from '../mail/mail-tools';
+import { MailService } from '../mail/mail.service';
+import type { IMailService } from '../mail/mail.service.interface';
 import { createBrowserTools } from '../browser/browser-tools';
 import { GitService } from '../git/git.service';
 import { WORKSPACES_COLLECTION } from '../workspaces/workspace.types';
@@ -50,6 +55,10 @@ export class ToolsService implements IToolsService, OnModuleInit {
     private readonly passContext: PassContextStore,
     private readonly git: GitService,
     private readonly browser: BrowserService,
+    @Inject(forwardRef(() => MailService))
+    private readonly mail: IMailService,
+    @Inject(forwardRef(() => ApprovalsService))
+    private readonly approvals: IApprovalsService,
   ) {}
 
   onModuleInit(): void {
@@ -101,6 +110,12 @@ export class ToolsService implements IToolsService, OnModuleInit {
       browser: this.browser,
       agents: this.agents,
       instances: this.instances,
+    })) {
+      this.registry.registerPlatform(tool);
+    }
+    for (const tool of createMailTools({
+      mail: this.mail,
+      approvals: this.approvals,
     })) {
       this.registry.registerPlatform(tool);
     }

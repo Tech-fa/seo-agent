@@ -1,4 +1,43 @@
+import type { ContactKind } from './contact.types';
+
+export interface MailSendInput {
+  to: string;
+  subject: string;
+  body: string;
+  fromEmail: string;
+  fromName: string;
+}
+
+export interface OutboundMailDraft {
+  to: string;
+  subject: string;
+  body: string;
+  contactKind: ContactKind;
+}
+
 /** Public contract for the `mail` core module. */
 export interface IMailService {
   readonly moduleId: 'mail';
+
+  send(input: MailSendInput): Promise<{ messageId: string }>;
+
+  sendOutboundDraft(input: {
+    workspaceId: string;
+    instanceId: string;
+    kindId: string;
+    draft: OutboundMailDraft;
+  }): Promise<{ messageId: string }>;
+
+  sendHumanAlert(input: {
+    instanceId: string;
+    workspaceId: string;
+    instanceLabel: string;
+    workspaceName: string;
+    reason: string;
+    detail?: string;
+    consoleUrl: string;
+    whatToDo: string;
+  }): Promise<{ messageId: string } | null>;
+
+  sendTestAlert(): Promise<{ messageId: string }>;
 }

@@ -8,7 +8,9 @@ import { useInstances } from './workspaces/useInstances';
 
 const props = defineProps<{ id: string }>();
 
-const { fetchOne, patchSettings } = useInstances();
+const { fetchOne, patchSettings, resume } = useInstances();
+const resumeBusy = ref(false);
+const resumeError = ref<string | null>(null);
 const { kinds, refresh: refreshKinds } = useAgents();
 
 const instance = ref<Awaited<ReturnType<typeof fetchOne>> | null>(null);
@@ -46,6 +48,21 @@ watch(
   },
 );
 
+async function onResume(): Promise<void> {
+  if (!instance.value) {
+    return;
+  }
+  resumeBusy.value = true;
+  resumeError.value = null;
+  try {
+    instance.value = await resume(instance.value.id);
+  } catch (e) {
+    resumeError.value = e instanceof Error ? e.message : 'Resume failed';
+  } finally {
+    resumeBusy.value = false;
+  }
+}
+
 async function onSettingsSubmit(settings: Record<string, unknown>): Promise<void> {
   if (!instance.value) {
     return;
@@ -75,6 +92,19 @@ async function onSettingsSubmit(settings: Record<string, unknown>): Promise<void
     <template v-if="instance">
       <h1>{{ instance.kindId }}</h1>
       <p class="meta">Status: {{ instance.state.status }}</p>
+      <div
+        v-if="instance.state.status === 'waiting'"
+        class="wait-banner"
+      >
+        <p>
+          Waiting: {{ instance.state.reason }}
+          <span v-if="instance.state.detail"> — {{ instance.state.detail }}</span>
+        </p>
+        <p v-if="resumeError" class="error">{{ resumeError }}</p>
+        <button type="button" :disabled="resumeBusy" @click="onResume">
+          Resume
+        </button>
+      </div>
       <section class="settings">
         <h2>Settings</h2>
         <p v-if="settingsError" class="error">{{ settingsError }}</p>
@@ -106,6 +136,13 @@ async function onSettingsSubmit(settings: Record<string, unknown>): Promise<void
 }
 .muted {
   color: #64748b;
+}
+.wait-banner {
+  margin: 0.75rem 0 1rem;
+  padding: 0.75rem 1rem;
+  background: #fff7ed;
+  border: 1px solid #fdba74;
+  border-radius: 6px;
 }
 .settings {
   margin: 1rem 0 1.5rem;

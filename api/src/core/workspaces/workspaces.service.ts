@@ -1,7 +1,7 @@
 import { realpathSync } from 'node:fs';
 import { basename, isAbsolute } from 'node:path';
 import { existsSync } from 'node:fs';
-import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
+import { forwardRef, Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import { InstancesService } from '../instances/instances.service';
 import type { IInstancesService } from '../instances/instances.service.interface';
 import { EventsService } from '../store/events.service';
@@ -31,7 +31,8 @@ export class WorkspacesService implements IWorkspacesService, OnModuleInit {
   constructor(
     private readonly store: StoreService,
     private readonly events: EventsService,
-    @Inject(InstancesService) private readonly instances: IInstancesService,
+    @Inject(forwardRef(() => InstancesService))
+    private readonly instances: IInstancesService,
   ) {
     this.writeLock = new WriteLock(this.store);
   }

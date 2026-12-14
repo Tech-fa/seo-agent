@@ -84,7 +84,11 @@ describe('connection scopes (AC-1)', () => {
     );
     workspaces.onModuleInit();
 
-    const connections = new ConnectionsService(store, agents);
+    const connections = new ConnectionsService(
+      store,
+      agents,
+      instancesPartial as IInstancesService,
+    );
     connections.configureForTests({ appHome });
 
     const instances = new InstancesService(
@@ -95,6 +99,8 @@ describe('connection scopes (AC-1)', () => {
       connections,
     );
     Object.assign(instancesPartial, {
+      transitionState: (id: string, state: import('../instances/instance.types').InstanceState) =>
+        instances.transitionState(id, state),
       pauseInstancesForWorkspace: (id: string) =>
         instances.pauseInstancesForWorkspace(id),
       resumeInstancesForWorkspace: (id: string) =>

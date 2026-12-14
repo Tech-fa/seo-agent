@@ -105,6 +105,12 @@ export interface PackBudget {
   default: number;
 }
 
+export interface PackContactLedgerRule {
+  firstContactPerDomain?: boolean;
+  followUps?: number;
+  followUpAfterDays?: number;
+}
+
 export interface PackChangeContext {
   store: IStoreService;
   workspaceId: string;
@@ -167,6 +173,8 @@ export interface PackEligibilityRule {
 export interface AgentPack {
   sdkVersion: number;
   manifest: PackManifest;
+  /** Outbound mail ledger limits for this kind (defaults in platform mail module). */
+  contactLedgerRule?: PackContactLedgerRule;
   settingsSchema?: Record<string, unknown>;
   profileSchema?: Record<string, unknown>;
   seedTasks?: PackSeedTask[];

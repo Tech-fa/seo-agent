@@ -1,5 +1,6 @@
 import type {
   AgentPack,
+  PackContactLedgerRule,
   PackActionType,
   PackBudget,
   PackEligibilityRule,
@@ -40,6 +41,7 @@ export interface RegisteredPackContributions {
 
 export interface RegisteredAgentPack {
   manifest: AgentPack['manifest'];
+  contactLedgerRule?: PackContactLedgerRule;
   state: RegisteredPackState;
   contributions: RegisteredPackContributions;
 }

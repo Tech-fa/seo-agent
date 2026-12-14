@@ -69,6 +69,17 @@ export function useInstances() {
     return (await res.json()) as InstanceSummary;
   }
 
+  async function resume(instanceId: string): Promise<InstanceSummary> {
+    const res = await fetch(
+      `/api/instances/${encodeURIComponent(instanceId)}/resume`,
+      { method: 'POST' },
+    );
+    if (!res.ok) {
+      throw new Error(await parseError(res));
+    }
+    return (await res.json()) as InstanceSummary;
+  }
+
   async function fetchOne(instanceId: string): Promise<InstanceSummary> {
     const res = await fetch(`/api/instances/${encodeURIComponent(instanceId)}`);
     if (!res.ok) {
@@ -85,5 +96,6 @@ export function useInstances() {
     create,
     patchSettings,
     fetchOne,
+    resume,
   };
 }

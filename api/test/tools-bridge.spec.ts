@@ -20,6 +20,10 @@ import { GitService } from '../src/core/git/git.service';
 import { ToolsService } from '../src/core/tools/tools.service';
 import { WorkspacesService } from '../src/core/workspaces/workspaces.service';
 import { createBrowserServiceStub } from './fixtures/browser-service-stub';
+import {
+  createApprovalsServiceStub,
+  createMailServiceStub,
+} from './fixtures/mail-services-stub';
 import { testPack } from './packs/test-pack';
 
 const fakeAgentPath = join(__dirname, 'fake-acp-agent.js');
@@ -107,6 +111,8 @@ describe('tools MCP bridge (AC-1)', () => {
       new PassContextStore(),
       new GitService(store),
       createBrowserServiceStub(),
+      createMailServiceStub(),
+      createApprovalsServiceStub(),
     );
     tools.onModuleInit();
 

@@ -15,6 +15,10 @@ import { WorkspacesService } from '../workspaces/workspaces.service';
 import { testPack } from '../../../test/packs/test-pack';
 import { packA } from '../../../test/packs/namespacing-packs';
 import { FakeBrowserDriver } from '../../../test/fixtures/fake-browser-driver';
+import {
+  createApprovalsServiceStub,
+  createMailServiceStub,
+} from '../../../test/fixtures/mail-services-stub';
 
 function initGitRepo(dir: string): void {
   execFileSync('git', ['init'], { cwd: dir });
@@ -86,6 +90,8 @@ function buildToolsHarness(temp: string) {
     new PassContextStore(),
     gitStub as never,
     browser,
+    createMailServiceStub(),
+    createApprovalsServiceStub(),
   );
   tools.onModuleInit();
 
