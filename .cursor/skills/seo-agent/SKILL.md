@@ -127,6 +127,17 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - Spec: `docs/tasks-spec.md`.
 - Tests: `tasks.seed.spec.ts`, `tasks.service.spec.ts`, `TasksView.spec.ts`.
 
+## Views (WI-3019)
+
+- Collection `views` (seeded by packs via `upsertSeedViews`); instance views set `instanceId` when agents call `views.write`.
+- **Schema and validation:** `api/src/core/views/view.schema.ts` (ajv; collection allowlist via platform collections + pack `viewableCollections`).
+- **Query executor:** `query-executor.ts` — declarative `filter`, `groupBy`, metrics (`sum`/`avg`/`weightedAvg`/`count`), `dateRange`, `sort`, `limit` (max 5,000 rows, D2); scoped per instance.
+- **API:** `GET /api/instances/:id/views`, `POST .../views/query`; builtin tool `views.write`.
+- **Live updates:** `InstanceStreamService.publishViewUpdated` → SSE `view.updated` on `/api/instances/:id/stream`.
+- **Console:** `ViewsPanel.vue` + `web/src/components/widgets/` (Chart.js line/bar, DOMPurify markdown with no remote images, D1).
+- Spec: `docs/views-spec.md`.
+- Tests: `views.schema.spec.ts`, `views.query.spec.ts`, `MarkdownWidget.spec.ts`, `ViewsPanel.spec.ts`.
+
 ## Agent packs and registry (WI-3004)
 
 - **SDK:** `api/src/core/sdk/` — `defineAgentPack`, `SDK_VERSION` (1), `AgentPack` types, re-exported platform service interfaces.
@@ -160,6 +171,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- WI-3019: View JSON schema, query executor, `views.write` tool, instance views API, Chart.js widgets, sanitized markdown, and live `view.updated` SSE updates in the console.
 - WI-3013: Google OAuth connections with `$APP_HOME/secrets.json`, scope union and reconnect flow, backoff/quota request wrapper, connections API and Settings UI.
 - WI-3011: Task catalog API with version history, pack seed idempotency tests, and global tasks console with filters, tool picker, and enable/disable.
 - WI-3008: Per-instance SSE session stream with Last-Event-ID resume, queued chat with cancel-pass, transcript API, and ConversationPanel in the instance view.

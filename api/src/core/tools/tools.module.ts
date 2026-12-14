@@ -2,6 +2,7 @@ import { Module, forwardRef } from '@nestjs/common';
 import { AgentsModule } from '../agents/agents.module';
 import { InstancesModule } from '../instances/instances.module';
 import { StoreModule } from '../store/store.module';
+import { ViewsModule } from '../views/views.module';
 import { ToolsController } from './tools.controller';
 import { PassContextStore } from './pass-context.store';
 import { ToolsService } from './tools.service';
@@ -10,6 +11,7 @@ import { ToolsService } from './tools.service';
   imports: [
     StoreModule,
     AgentsModule,
+    forwardRef(() => ViewsModule),
     forwardRef(() => InstancesModule),
   ],
   controllers: [ToolsController],

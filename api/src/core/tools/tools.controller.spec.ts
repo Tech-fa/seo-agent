@@ -11,6 +11,7 @@ import { ToolsService } from './tools.service';
 import { createConnectionsStub } from '../connections/test-connections-stub';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import { testPack } from '../../../test/packs/test-pack';
+import { stubViewsService } from '../../../test/stub-views-service';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -75,6 +76,7 @@ describe('ToolsController (AC-4)', () => {
       events,
       agents,
       instances,
+      stubViewsService(),
       new PassContextStore(),
     );
     tools.onModuleInit();

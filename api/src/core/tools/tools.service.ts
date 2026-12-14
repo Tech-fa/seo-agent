@@ -5,6 +5,8 @@ import { AgentsService } from '../agents/agents.service';
 import { InstancesService } from '../instances/instances.service';
 import { EventsService } from '../store/events.service';
 import { StoreService } from '../store/store.service';
+import { ViewsService } from '../views/views.service';
+import type { IViewsService } from '../views/views.service.interface';
 import {
   appendToolCall,
   createBuiltinTools,
@@ -43,6 +45,8 @@ export class ToolsService implements IToolsService, OnModuleInit {
   private readonly agents: AgentsService,
     @Inject(forwardRef(() => InstancesService))
     private readonly instances: InstancesService,
+    @Inject(forwardRef(() => ViewsService))
+    private readonly views: IViewsService,
     private readonly passContext: PassContextStore,
   ) {}
 
@@ -51,6 +55,7 @@ export class ToolsService implements IToolsService, OnModuleInit {
       store: this.store,
       instances: this.instances,
       agents: this.agents,
+      views: this.views,
       passContext: this.passContext,
     })) {
       this.registry.registerPlatform(tool);

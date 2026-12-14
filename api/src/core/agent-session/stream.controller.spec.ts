@@ -15,6 +15,7 @@ import { InstancesService } from '../instances/instances.service';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import { PassContextStore } from '../tools/pass-context.store';
 import { ToolsService } from '../tools/tools.service';
+import { stubViewsService } from '../../../test/stub-views-service';
 import { testPack } from '../../../test/packs/test-pack';
 import { AgentSessionService } from './agent-session.service';
 import { InstanceStreamService } from './instance-stream.service';
@@ -90,6 +91,7 @@ function createHarness(scriptPrompts: unknown[]) {
     events,
     agents,
     instancesWithoutSessions,
+    stubViewsService(),
     new PassContextStore(),
   );
   tools.onModuleInit();

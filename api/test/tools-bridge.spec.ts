@@ -17,6 +17,7 @@ import { PassContextStore } from '../src/core/tools/pass-context.store';
 import { StoreService } from '../src/core/store/store.service';
 import { ToolsController } from '../src/core/tools/tools.controller';
 import { ToolsService } from '../src/core/tools/tools.service';
+import { stubViewsService } from './stub-views-service';
 import { WorkspacesService } from '../src/core/workspaces/workspaces.service';
 import { testPack } from './packs/test-pack';
 
@@ -102,6 +103,7 @@ describe('tools MCP bridge (AC-1)', () => {
       events,
       agents,
       instances,
+      stubViewsService(),
       new PassContextStore(),
     );
     tools.onModuleInit();
