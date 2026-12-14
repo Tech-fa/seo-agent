@@ -175,8 +175,26 @@ export class PackRegistry {
     return states.sort((a, b) => a.kindId.localeCompare(b.kindId));
   }
 
-  listEnabled(): RegisteredAgentPack[] {
+  listRegistered(): RegisteredAgentPack[] {
     return [...this.byKind.values()];
+  }
+
+  listEnabled(): RegisteredAgentPack[] {
+    return this.listRegistered().filter((pack) => pack.state.enabled);
+  }
+
+  setEnabled(kindId: string, enabled: boolean): RegisteredPackState | null {
+    const pack = this.byKind.get(kindId);
+    if (pack) {
+      pack.state.enabled = enabled;
+      return pack.state;
+    }
+    const invalid = this.disabled.get(kindId);
+    if (invalid) {
+      invalid.enabled = false;
+      return invalid;
+    }
+    return null;
   }
 
   getTools(kindId: string) {

@@ -2,9 +2,15 @@ import { Injectable, OnModuleInit } from '@nestjs/common';
 import { loadAgentPacksFromDisk } from '../../load-agent-packs';
 import { StoreService } from '../store/store.service';
 import type { AgentKindListItem, IAgentsService } from './agents.service.interface';
+import { AgentDomainError, AgentErrorCode } from './agent.errors';
 import { PackRegistry } from './pack-registry';
 import type { RegisteredAgentPack, RegisteredPackState } from './registered-pack';
-import { persistPackState, upsertSeedTasks, upsertSeedViews } from './seed-sync';
+import {
+  AGENT_KINDS_COLLECTION,
+  persistPackState,
+  upsertSeedTasks,
+  upsertSeedViews,
+} from './seed-sync';
 
 @Injectable()
 export class AgentsService implements IAgentsService, OnModuleInit {
@@ -21,11 +27,12 @@ export class AgentsService implements IAgentsService, OnModuleInit {
   }
 
   private syncAll(): void {
-    for (const pack of this.registry.listEnabled()) {
+    this.applyStoredEnabled();
+    for (const pack of this.registry.listRegistered()) {
       this.syncPack(pack);
     }
     for (const state of this.registry.listStates()) {
-      if (!state.enabled) {
+      if (!this.registry.getRegistered(state.kindId)) {
         persistPackState(this.store, {
           kindId: state.kindId,
           enabled: false,
@@ -37,13 +44,27 @@ export class AgentsService implements IAgentsService, OnModuleInit {
     }
   }
 
+  private applyStoredEnabled(): void {
+    const stored = this.store.find(AGENT_KINDS_COLLECTION, {});
+    for (const doc of stored) {
+      const kindId = String(doc.kindId ?? '');
+      const enabled = Boolean(doc.enabled);
+      const registered = this.registry.getRegistered(kindId);
+      if (!registered) {
+        continue;
+      }
+      const canEnable = registered.state.problems.length === 0;
+      this.registry.setEnabled(kindId, enabled && canEnable);
+    }
+  }
+
   private syncPack(pack: RegisteredAgentPack): void {
-    const { kindId } = pack.state;
+    const { kindId, enabled } = pack.state;
     upsertSeedTasks(this.store, kindId, pack.contributions.seedTasks);
     upsertSeedViews(this.store, kindId, pack.contributions.seedViews);
     persistPackState(this.store, {
       kindId,
-      enabled: true,
+      enabled,
       version: pack.manifest.version,
       problems: [],
       manifest: pack.manifest as unknown as Record<string, unknown>,
@@ -72,20 +93,73 @@ export class AgentsService implements IAgentsService, OnModuleInit {
   }
 
   listKinds(): AgentKindListItem[] {
-    return this.registry.listStates().map((state) => {
-      const pack = this.registry.getRegistered(state.kindId);
-      const manifest = pack?.manifest;
-      return {
-        id: state.kindId,
-        name: manifest?.name ?? state.kindId,
-        description: manifest?.description ?? '',
+    return this.registry.listStates().map((state) => this.toListItem(state));
+  }
+
+  patchKindEnabled(kindId: string, enabled: boolean): AgentKindListItem {
+    const state = this.registry.getState(kindId);
+    if (!state) {
+      throw new AgentDomainError(
+        AgentErrorCode.KIND_NOT_FOUND,
+        `Agent kind not found: ${kindId}`,
+      );
+    }
+    if (enabled) {
+      const pack = this.registry.getRegistered(kindId);
+      if (!pack || state.problems.length > 0) {
+        throw new AgentDomainError(
+          AgentErrorCode.KIND_CANNOT_ENABLE,
+          'Cannot enable an agent kind that failed validation',
+        );
+      }
+    }
+
+    const next = this.registry.setEnabled(kindId, enabled);
+    if (!next) {
+      throw new AgentDomainError(
+        AgentErrorCode.KIND_NOT_FOUND,
+        `Agent kind not found: ${kindId}`,
+      );
+    }
+
+    const pack = this.registry.getRegistered(kindId);
+    if (pack) {
+      persistPackState(this.store, {
+        kindId,
+        enabled: next.enabled,
+        version: pack.manifest.version,
+        problems: [],
+        manifest: pack.manifest as unknown as Record<string, unknown>,
+      });
+    } else {
+      persistPackState(this.store, {
+        kindId,
+        enabled: false,
         version: state.version,
-        enabled: state.enabled,
         problems: state.problems,
-        requires: manifest?.requires ?? {},
-        source: 'code' as const,
-      };
-    });
+        manifest: { id: kindId },
+      });
+    }
+
+    return this.toListItem(next);
+  }
+
+  private toListItem(state: RegisteredPackState): AgentKindListItem {
+    const pack = this.registry.getRegistered(state.kindId);
+    const manifest = pack?.manifest;
+    return {
+      id: state.kindId,
+      name: manifest?.name ?? state.kindId,
+      description: manifest?.description ?? '',
+      version: state.version,
+      enabled: state.enabled,
+      problems: state.problems,
+      requires: manifest?.requires ?? {},
+      settingsSchema: pack
+        ? this.registry.getSettingsSchema(state.kindId)
+        : undefined,
+      source: 'code' as const,
+    };
   }
 
   getRegistered(kindId: string): RegisteredAgentPack | null {
