@@ -66,6 +66,15 @@ export class InstancesController {
     }
   }
 
+  @Post(':id/resume')
+  resume(@Param('id') id: string) {
+    try {
+      return instanceToResponse(this.instances.resumeFromWait(id));
+    } catch (error) {
+      throw toInstanceHttpException(error);
+    }
+  }
+
   @Patch(':id/profile')
   patchProfile(
     @Param('id') id: string,

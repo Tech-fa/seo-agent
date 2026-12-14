@@ -45,6 +45,7 @@ function createHarness(instances?: Partial<IInstancesService>) {
     patchSettings: jest.fn(),
     patchProfile: jest.fn(),
     transitionState: jest.fn(),
+    resumeFromWait: jest.fn(),
     writeDiscoveryProfile: jest.fn(),
     incrementBudget: jest.fn(),
     budgetLeft: jest.fn(() => 0),

@@ -19,6 +19,10 @@ import { ToolsService } from '../src/core/tools/tools.service';
 import { WorkspacesService } from '../src/core/workspaces/workspaces.service';
 import { WriteLock } from '../src/core/workspaces/write-lock';
 import { createBrowserServiceStub } from './fixtures/browser-service-stub';
+import {
+  createApprovalsServiceStub,
+  createMailServiceStub,
+} from './fixtures/mail-services-stub';
 import { testPack } from './packs/test-pack';
 import { createConnectionsStub } from '../src/core/connections/test-connections-stub';
 import type { EligibilityDeps } from '../src/core/loop/eligibility';
@@ -112,6 +116,8 @@ describe('data-defined agent integration (AC-2)', () => {
       passContext,
       git,
       createBrowserServiceStub(),
+      createMailServiceStub(),
+      createApprovalsServiceStub(),
     );
     tools.onModuleInit();
 

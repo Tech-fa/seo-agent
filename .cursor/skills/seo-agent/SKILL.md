@@ -106,6 +106,27 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Spec:** `docs/tools-spec.md`.
 - **Tests:** `api/test/tools-bridge.spec.ts`, `tool-registry.spec.ts`, `tool-context.spec.ts`, `redactor.spec.ts`, `tools.controller.spec.ts`.
 
+## Mail (WI-3015)
+
+- **Send:** `MailService` builds RFC 5322 plain text and calls Gmail `users.messages.send` via `ConnectionsService` (`api/src/core/mail/mail.service.ts`, `rfc5322.ts`, `gmail-client.ts`).
+- **Settings:** `platform_config` fields `alertEmail`, `mailSenderName`, `mailOptOutLine` (default per D2); API `GET/PATCH /api/mail/settings`, `POST /api/mail/test-alert`.
+- **Human alerts:** one Gmail per wait episode (`waitEpisode` on instance); subject `[Agents] <instance> needs you: <reason>` (D1). `WaitAlertsService` hooks `InstancesService.transitionState`; `WaitMonitorService` checks every 5 minutes for cleared login walls.
+- **Resume:** `POST /api/instances/:id/resume`; console **Resume** on `InstanceView.vue` when waiting.
+- **Tool:** platform `mail.send` → action type `mail.send` (default approve) → `approvals` collection → ledger check → send.
+- **Ledger:** `contacts` collection; pack `contactLedgerRule` (default D3: one first contact per domain, one follow-up after 7 days). Refuses do-not-contact, missing opt-out line, and missing sender name.
+- **Specs:** `docs/mail-spec.md`; manual `docs/verification/WI-3015.md`.
+- **Tests:** `alerts.spec.ts` (AC-1, AC-2), `mail-tool.spec.ts` (AC-3), `contacts.spec.ts` (AC-4).
+
+## Mail (WI-3015)
+
+- **Send:** `MailService` builds RFC 5322 plain text and calls Gmail `users.messages.send` via `ConnectionsService` (`api/src/core/mail/`).
+- **Settings:** `platform_config` — `alertEmail`, `mailSenderName`, `mailOptOutLine` (D2 default); `GET/PATCH /api/mail/settings`, `POST /api/mail/test-alert`.
+- **Human alerts:** one Gmail per `waitEpisode` on the instance; subject `[Agents] <instance> needs you: <reason>` (D1). `WaitMonitorService` re-checks browser waits every 5 minutes.
+- **Resume:** `POST /api/instances/:id/resume`; **Resume** button on `InstanceView.vue`.
+- **Tool:** `mail.send` → `mail.send` action type (default approve) → `contacts` ledger → Gmail message id on approval.
+- **Specs:** `docs/mail-spec.md`; manual `docs/verification/WI-3015.md`.
+- **Tests:** `alerts.spec.ts`, `mail-tool.spec.ts`, `contacts.spec.ts`.
+
 ## Browser (WI-3014)
 
 - **Chrome:** `puppeteer-real-browser` `connect`, visible (`headless: false`), profile `$APP_HOME/chrome/<workspaceId>`; lazy start; idle close after 10 minutes (`puppeteer-driver.ts`).
@@ -185,6 +206,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - WI-3014: Per-workspace visible Chrome (`puppeteer-real-browser`), `browser.*` tools, login-wall detection, and pack `blockedUrlPatterns`.
 - WI-3010: Data-defined agent kinds in `agent_kinds`, console create/edit/import/export, shareable-tool picker, `git.propose` platform tool, and docs-keeper example with integration pass test.
 - WI-3009: Agents console screen with enable/disable, SchemaForm for pack settings, workspace add-agent dialog, and `PATCH /api/agents/:kindId`.
+- WI-3015: Gmail send, wait alerts with episode dedupe, resume API and console button, `mail.send` through approvals, shared `contacts` ledger with pack rules, and `docs/mail-spec.md`.
 - WI-3013: Google OAuth connections with `$APP_HOME/secrets.json`, scope union and reconnect flow, backoff/quota request wrapper, connections API and Settings UI.
 - WI-3011: Task catalog API with version history, pack seed idempotency tests, and global tasks console with filters, tool picker, and enable/disable.
 - WI-3008: Per-instance SSE session stream with Last-Event-ID resume, queued chat with cancel-pass, transcript API, and ConversationPanel in the instance view.

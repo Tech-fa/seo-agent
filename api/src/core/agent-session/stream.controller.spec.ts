@@ -16,6 +16,10 @@ import { WorkspacesService } from '../workspaces/workspaces.service';
 import { PassContextStore } from '../tools/pass-context.store';
 import { ToolsService } from '../tools/tools.service';
 import { createBrowserServiceStub } from '../../../test/fixtures/browser-service-stub';
+import {
+  createApprovalsServiceStub,
+  createMailServiceStub,
+} from '../../../test/fixtures/mail-services-stub';
 import { testPack } from '../../../test/packs/test-pack';
 import { AgentSessionService } from './agent-session.service';
 import { InstanceStreamService } from './instance-stream.service';
@@ -95,6 +99,8 @@ function createHarness(scriptPrompts: unknown[]) {
     new PassContextStore(),
     new GitService(store),
     createBrowserServiceStub(),
+    createMailServiceStub(),
+    createApprovalsServiceStub(),
   );
   tools.onModuleInit();
 

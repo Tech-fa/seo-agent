@@ -110,6 +110,9 @@ export function createBuiltinTools(deps: {
         properties: {
           outcome: { type: 'string' },
           summary: { type: 'string' },
+          needsYou: { type: 'boolean' },
+          waitingReason: { type: 'string' },
+          waitingDetail: { type: 'string' },
         },
         required: ['outcome'],
       },
@@ -125,6 +128,22 @@ export function createBuiltinTools(deps: {
           patch.summary = input.summary;
         }
         deps.store.patch(RUNS_COLLECTION, runId, patch);
+        const outcome = String(input.outcome);
+        const needsYou = Boolean(input.needsYou);
+        if (outcome === 'waiting' || needsYou) {
+          deps.instances.transitionState(ctx.instance.id, {
+            status: 'waiting',
+            reason: needsYou
+              ? 'needsYou'
+              : String(input.waitingReason ?? 'needsYou'),
+            detail:
+              typeof input.waitingDetail === 'string'
+                ? input.waitingDetail
+                : typeof input.summary === 'string'
+                  ? input.summary
+                  : undefined,
+          });
+        }
         return { ok: true, runId };
       },
     },

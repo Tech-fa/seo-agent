@@ -123,6 +123,7 @@ function namespacePack(pack: AgentPack): RegisteredAgentPack {
 
   return {
     manifest: pack.manifest,
+    contactLedgerRule: pack.contactLedgerRule,
     state,
     contributions,
   };

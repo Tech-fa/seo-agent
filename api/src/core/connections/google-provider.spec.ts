@@ -13,6 +13,9 @@ import { AgentsService } from '../agents/agents.service';
 import { EventsService } from '../store/events.service';
 import { SqliteStore } from '../store/sqlite-store';
 import { StoreService } from '../store/store.service';
+import { toInstanceRecord } from '../instances/instance.mapper';
+import { INSTANCES_COLLECTION, type InstanceState } from '../instances/instance.types';
+import type { IInstancesService } from '../instances/instances.service.interface';
 import { ConnectionsService } from './connections.service';
 import {
   GoogleConnectionProvider,
@@ -65,7 +68,17 @@ describe('Google provider (AC-2)', () => {
       },
     });
 
-    const connections = new ConnectionsService(store, agents);
+    const instancesStub: Pick<IInstancesService, 'transitionState'> = {
+      transitionState: (id, state: InstanceState) => {
+        const doc = store.patch(INSTANCES_COLLECTION, id, { state });
+        return toInstanceRecord(doc);
+      },
+    };
+    const connections = new ConnectionsService(
+      store,
+      agents,
+      instancesStub as IInstancesService,
+    );
     connections.configureForTests({ appHome, google });
 
     store.put('connections', {

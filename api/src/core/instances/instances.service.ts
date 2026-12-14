@@ -1,4 +1,5 @@
 import { forwardRef, Inject, Injectable, Optional } from '@nestjs/common';
+import { WaitAlertsService } from '../mail/wait-alerts.service';
 import type { IAgentSessionService } from '../agent-session/agent-session.service.interface';
 import { AgentSessionService } from '../agent-session/agent-session.service';
 import { AgentsService } from '../agents/agents.service';
@@ -44,11 +45,14 @@ export class InstancesService implements IInstancesService {
     @Inject(forwardRef(() => WorkspacesService))
     private readonly workspaces: IWorkspacesService,
     @Inject(AgentsService) private readonly agents: IAgentsService,
-    @Inject(ConnectionsService)
+    @Inject(forwardRef(() => ConnectionsService))
     private readonly connections: IConnectionsService,
     @Optional()
     @Inject(forwardRef(() => AgentSessionService))
     private readonly agentSessions?: IAgentSessionService,
+    @Optional()
+    @Inject(forwardRef(() => WaitAlertsService))
+    private readonly waitAlerts?: WaitAlertsService,
   ) {}
 
   list(workspaceId?: string): InstanceRecord[] {
@@ -190,7 +194,29 @@ export class InstancesService implements IInstancesService {
     const current = this.requireInstance(id);
     const next = transitionInstanceState(current.state, state);
     const doc = this.store.patch(INSTANCES_COLLECTION, id, { state: next });
-    return toInstanceRecord(doc);
+    const record = toInstanceRecord(doc);
+    if (next.status === 'waiting') {
+      void this.waitAlerts?.onEnterWaiting(current.state, next, record);
+    } else if (current.state.status === 'waiting') {
+      this.waitAlerts?.clearWaitEpisode(id);
+    }
+    return record;
+  }
+
+  resumeFromWait(id: string, via = 'manual'): InstanceRecord {
+    const current = this.requireInstance(id);
+    if (current.state.status !== 'waiting') {
+      throw new InstanceDomainError(
+        InstanceErrorCode.INVALID_STATE,
+        'Instance is not waiting',
+      );
+    }
+    this.events.record(
+      { workspaceId: current.workspaceId, instanceId: id },
+      'instance.resumed',
+      { via },
+    );
+    return this.transitionState(id, { status: 'idle' });
   }
 
   writeDiscoveryProfile(
