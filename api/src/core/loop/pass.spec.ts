@@ -15,6 +15,7 @@ import { ToolsService } from '../tools/tools.service';
 import { RUNS_COLLECTION } from '../tools/builtin-tools';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import { WriteLock } from '../workspaces/write-lock';
+import { createBrowserServiceStub } from '../../../test/fixtures/browser-service-stub';
 import { testPack } from '../../../test/packs/test-pack';
 import { createConnectionsStub } from '../connections/test-connections-stub';
 import { namespaceTaskId } from '../agents/namespacing';
@@ -95,6 +96,7 @@ function createHarness() {
     instances,
     passContext,
     git,
+    createBrowserServiceStub(),
   );
   tools.onModuleInit();
 
