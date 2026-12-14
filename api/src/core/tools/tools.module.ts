@@ -1,5 +1,6 @@
 import { Module, forwardRef } from '@nestjs/common';
 import { AgentsModule } from '../agents/agents.module';
+import { ChangesModule } from '../changes/changes.module';
 import { BrowserModule } from '../browser/browser.module';
 import { ApprovalsModule } from '../approvals/approvals.module';
 import { GitModule } from '../git/git.module';
@@ -14,6 +15,7 @@ import { ToolsService } from './tools.service';
 @Module({
   imports: [
     StoreModule,
+    ChangesModule,
     GitModule,
     BrowserModule,
     AgentsModule,

@@ -13,6 +13,7 @@ import { InstancesService } from '../src/core/instances/instances.service';
 import { EventsService } from '../src/core/store/events.service';
 import { SqliteStore } from '../src/core/store/sqlite-store';
 import { StoreModule } from '../src/core/store/store.module';
+import { ChangesService } from '../src/core/changes/changes.service';
 import { PassContextStore } from '../src/core/tools/pass-context.store';
 import { StoreService } from '../src/core/store/store.service';
 import { ToolsController } from '../src/core/tools/tools.controller';
@@ -111,6 +112,7 @@ describe('tools MCP bridge (AC-1)', () => {
       instances,
       stubViewsService(),
       new PassContextStore(),
+      new ChangesService(),
       createGitServiceForTests(agents, events),
       createBrowserServiceStub(),
       createMailServiceStub(),

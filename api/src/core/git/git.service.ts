@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { forwardRef, Inject, Injectable } from '@nestjs/common';
 import { ulid } from 'ulid';
 import { AgentsService } from '../agents/agents.service';
 import { ChangesService } from '../changes/changes.service';
@@ -40,6 +40,7 @@ export class GitService implements IGitService {
 
   constructor(
     private readonly agents: AgentsService,
+    @Inject(forwardRef(() => ChangesService))
     private readonly changes: ChangesService,
     private readonly events: EventsService,
   ) {}
@@ -168,6 +169,7 @@ export class GitService implements IGitService {
           commitSha,
           message: subject,
           draftBranch,
+          pushed: false,
         });
         return {
           ok: true,

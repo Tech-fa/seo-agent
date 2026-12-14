@@ -13,6 +13,8 @@ export interface CommittedChangeInput {
   commitSha: string;
   message: string;
   draftBranch?: string;
+  /** False for draft-branch commits; default true when draftBranch unset. */
+  pushed?: boolean;
 }
 
 export interface GuardRefusalRecord {
@@ -25,6 +27,11 @@ export interface GuardRefusalRecord {
 
 export interface StoredChangeRecord extends CommittedChangeInput {
   recordedAt: string;
+  state?: string;
+  verdict?: string;
+  baseline?: Record<string, unknown>;
+  evidence?: Record<string, unknown>;
+  evidenceViewId?: string;
 }
 
 /** Public contract for the `changes` core module. */

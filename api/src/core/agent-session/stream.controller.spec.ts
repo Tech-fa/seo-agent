@@ -13,6 +13,7 @@ import { SqliteStore } from '../store/sqlite-store';
 import { StoreService } from '../store/store.service';
 import { InstancesService } from '../instances/instances.service';
 import { WorkspacesService } from '../workspaces/workspaces.service';
+import { ChangesService } from '../changes/changes.service';
 import { PassContextStore } from '../tools/pass-context.store';
 import { ToolsService } from '../tools/tools.service';
 import { stubViewsService } from '../../../test/stub-views-service';
@@ -99,6 +100,7 @@ function createHarness(scriptPrompts: unknown[]) {
     instancesWithoutSessions,
     stubViewsService(),
     new PassContextStore(),
+    new ChangesService(),
     createGitServiceForTests(agents, events),
     createBrowserServiceStub(),
     createMailServiceStub(),

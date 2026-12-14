@@ -24,6 +24,7 @@ import { createMailTools } from '../mail/mail-tools';
 import { MailService } from '../mail/mail.service';
 import type { IMailService } from '../mail/mail.service.interface';
 import { createBrowserTools } from '../browser/browser-tools';
+import { ChangesService } from '../changes/changes.service';
 import { GitService } from '../git/git.service';
 import { createApprovalsTools } from '../approvals/approvals-tools';
 import { createGitTools } from './git-tools';
@@ -58,6 +59,7 @@ export class ToolsService implements IToolsService, OnModuleInit {
     @Inject(forwardRef(() => ViewsService))
     private readonly views: IViewsService,
     private readonly passContext: PassContextStore,
+    private readonly changes: ChangesService,
     private readonly git: GitService,
     private readonly browser: BrowserService,
     @Inject(forwardRef(() => MailService))
@@ -72,6 +74,7 @@ export class ToolsService implements IToolsService, OnModuleInit {
       instances: this.instances,
       agents: this.agents,
       views: this.views,
+      changes: this.changes,
       passContext: this.passContext,
     })) {
       this.registry.registerPlatform(tool);

@@ -37,6 +37,8 @@ export interface PackSeedTaskLimits {
   budgetKey?: string;
   actionType?: string;
   requiresData?: string[];
+  /** URLs or paths this task may touch; used for change target locks. */
+  targets?: string[];
 }
 
 export interface PackSeedTask {
@@ -121,26 +123,14 @@ export interface PackContactLedgerRule {
   followUpAfterDays?: number;
 }
 
-export interface PackChangeContext {
-  store: IStoreService;
-  workspaceId: string;
-  instanceId: string;
-  changeId: string;
-}
-
-export type PackChangeVerdict = 'keep' | 'revert' | 'inconclusive';
-
-export interface PackEvaluator {
-  changeKind: string;
-  /** Max deleted files allowed for this change kind (default 0, D3). */
-  maxDeletions?: number;
-  baseline: (ctx: PackChangeContext) => Promise<Record<string, unknown>>;
-  isLive: (ctx: PackChangeContext) => Promise<boolean>;
-  window: (
-    ctx: PackChangeContext,
-  ) => Promise<{ startAt: string; endAt: string }>;
-  verdict: (ctx: PackChangeContext) => Promise<PackChangeVerdict>;
-}
+export type {
+  PackChangeContext,
+  PackChangeEvidence,
+  PackChangeSnapshot,
+  PackChangeVerdict,
+  PackChangeVerdictOutcome,
+  PackEvaluator,
+} from './evaluator';
 
 export interface PackDiscoveryTaskRef {
   taskSlug: string;

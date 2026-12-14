@@ -9,6 +9,7 @@ import { InstancesService } from '../instances/instances.service';
 import { EventsService } from '../store/events.service';
 import { SqliteStore } from '../store/sqlite-store';
 import { StoreService } from '../store/store.service';
+import { ChangesService } from '../changes/changes.service';
 import { PassContextStore } from '../tools/pass-context.store';
 import { ToolsService } from '../tools/tools.service';
 import { WorkspacesService } from '../workspaces/workspaces.service';
@@ -90,6 +91,7 @@ function buildToolsHarness(temp: string) {
     instances,
     stubViewsService(),
     new PassContextStore(),
+    new ChangesService(),
     gitStub as never,
     browser,
     createMailServiceStub(),
