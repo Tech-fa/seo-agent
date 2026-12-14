@@ -136,6 +136,17 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Console (WI-3009):** `web/src/views/agents/` agents screen; `SchemaForm.vue` for pack settings; workspace **Add agent** dialog (`AddAgentDialog.vue`). Spec: `docs/agents-console-spec.md`.
 - **Docs:** `docs/agents/README.md`; manual checklist `docs/verification/WI-3004.md`.
 
+## Data-defined agents (WI-3010)
+
+- **Kinds:** Documents in `agent_kinds` with `source: 'data'` (no `api/src/agents/<kind>` folder). Loaded at startup beside code packs; validated in `data-defined.validator.ts`; synthetic pack in `data-defined.pack.ts` (default evaluator: live on push, verdict keep; no custom guard weakeners).
+- **Tools:** Data-defined tasks may use platform builtins plus pack tools marked `shareable` (`api/src/core/sdk/pack-types.ts`). Catalog: `GET /api/agents/shareable-tools`.
+- **API:** `POST /api/agents` (create), `PATCH /api/agents/:kindId` (edit or enable/disable), `POST /api/agents/import`, `GET /api/agents/:kindId/export`. After writes, tool registry reloads via `ModuleRef` + lazy `require` in `agents.controller.ts` (avoids agents↔tools↔instances import cycle).
+- **Git:** Platform `git.propose` builtin (`GitService` + `git-guard.ts`) for data-defined and shared tooling.
+- **Console:** `web/src/views/agents/` — list, **New agent**, editor with shareable tool picker (`AgentEditor.vue`).
+- **Example:** `docs/agents/examples/docs-keeper.json`; spec `docs/agents/data-defined-spec.md`.
+- **Tests:** `data-defined.spec.ts`, `export-import.spec.ts`, `data-defined-agent.int-spec.ts`, `AgentEditor.spec.ts`.
+- **Manual:** `docs/verification/WI-3010.md`.
+
 ## Store (WI-3002)
 
 - Database: `$APP_HOME/store.sqlite`, WAL + `synchronous NORMAL`.
@@ -162,6 +173,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- WI-3010: Data-defined agent kinds in `agent_kinds`, console create/edit/import/export, shareable-tool picker, `git.propose` platform tool, and docs-keeper example with integration pass test.
 - WI-3009: Agents console screen with enable/disable, SchemaForm for pack settings, workspace add-agent dialog, and `PATCH /api/agents/:kindId`.
 - WI-3013: Google OAuth connections with `$APP_HOME/secrets.json`, scope union and reconnect flow, backoff/quota request wrapper, connections API and Settings UI.
 - WI-3011: Task catalog API with version history, pack seed idempotency tests, and global tasks console with filters, tool picker, and enable/disable.

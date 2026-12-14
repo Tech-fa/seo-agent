@@ -10,7 +10,7 @@ export interface AgentKindListItem {
   problems: string[];
   requires: PackManifest['requires'];
   settingsSchema?: Record<string, unknown>;
-  source: 'code';
+  source: 'code' | 'data';
 }
 
 /** Public contract for the `agents` core module. */
@@ -18,6 +18,31 @@ export interface IAgentsService {
   readonly moduleId: 'agents';
 
   listKinds(): AgentKindListItem[];
+
+  listShareableTools(): {
+    name: string;
+    description: string;
+    readOnly: boolean;
+    ownerKindId?: string;
+  }[];
+
+  createDataDefined(
+    input: import('./data-defined.types').DataDefinedKindWriteInput,
+  ): AgentKindListItem;
+
+  updateDataDefined(
+    kindId: string,
+    input: import('./data-defined.types').DataDefinedKindWriteInput,
+  ): AgentKindListItem;
+
+  exportDataDefined(
+    kindId: string,
+  ): import('./data-defined.types').DataDefinedExportBundle;
+
+  importDataDefined(
+    bundle: import('./data-defined.types').DataDefinedExportBundle,
+    newId?: string,
+  ): AgentKindListItem;
 
   patchKindEnabled(kindId: string, enabled: boolean): AgentKindListItem;
 

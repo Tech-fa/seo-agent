@@ -9,7 +9,7 @@ export interface AgentKindSummary {
   problems: string[];
   requires: KindRequires;
   settingsSchema?: Record<string, unknown>;
-  source: 'code';
+  source: 'code' | 'data';
 }
 
 export interface ApiErrorBody {

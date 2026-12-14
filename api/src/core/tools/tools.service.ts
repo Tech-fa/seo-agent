@@ -15,6 +15,8 @@ import { PassContextStore } from './pass-context.store';
 import { resolveMcpBridgeEntrypoint } from './mcp-bridge-path';
 import { redactValue, summarizeToolResult } from './redactor';
 import { buildToolContext } from './tool-context';
+import { GitService } from '../git/git.service';
+import { WORKSPACES_COLLECTION } from '../workspaces/workspace.types';
 import {
   ToolNotAllowedError,
   ToolNotFoundError,
@@ -44,6 +46,7 @@ export class ToolsService implements IToolsService, OnModuleInit {
     @Inject(forwardRef(() => InstancesService))
     private readonly instances: InstancesService,
     private readonly passContext: PassContextStore,
+    private readonly git: GitService,
   ) {}
 
   onModuleInit(): void {
@@ -55,6 +58,42 @@ export class ToolsService implements IToolsService, OnModuleInit {
     })) {
       this.registry.registerPlatform(tool);
     }
+    this.registry.registerPlatform({
+      name: 'git.propose',
+      description:
+        'Propose a guarded commit and push for the given workspace file paths.',
+      readOnly: false,
+      inputSchema: {
+        type: 'object',
+        properties: {
+          summary: { type: 'string' },
+          changeKind: { type: 'string' },
+          targets: { type: 'array', items: { type: 'string' } },
+        },
+        required: ['summary', 'targets'],
+      },
+      handler: async (ctx, input) => {
+        const workspace = this.store.get(WORKSPACES_COLLECTION, ctx.workspaceId);
+        const taskId = ctx.run?.taskId ?? '';
+        const taskSlug = taskId.includes('.')
+          ? taskId.slice(taskId.indexOf('.') + 1)
+          : 'task';
+        const targets = Array.isArray(input.targets)
+          ? input.targets.map(String)
+          : [];
+        return this.git.propose({
+          workspaceId: ctx.workspaceId,
+          kindId: ctx.instance.kindId,
+          taskSlug,
+          summary: String(input.summary ?? ''),
+          changeKind: String(input.changeKind ?? 'change'),
+          targets,
+          buildCommand: workspace?.buildCommand
+            ? String(workspace.buildCommand)
+            : undefined,
+        });
+      },
+    });
     this.reloadPackTools();
   }
 
