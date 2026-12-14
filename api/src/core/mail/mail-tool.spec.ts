@@ -13,7 +13,9 @@ import { createMailTools } from './mail-tools';
 import { MailService } from './mail.service';
 import { DEFAULT_MAIL_OPT_OUT_LINE, patchPlatformMailSettings } from './platform-mail-settings';
 import { APPROVALS_COLLECTION } from '../approvals/approval.types';
+import { PassContextStore } from '../tools/pass-context.store';
 import { buildToolContext } from '../tools/tool-context';
+import { createGitServiceForTests } from '../../../test/git-service-factory';
 
 describe('mail.send tool (AC-3)', () => {
   it('creates a pending approval then sends and stores the message id when approved', async () => {
@@ -43,7 +45,9 @@ describe('mail.send tool (AC-3)', () => {
       getProfileEmail: async () => 'me@example.com',
     };
     mail.setGmailClientForTests(gmail);
-    const approvals = new ApprovalsService(store, events, agents, mail);
+    const git = createGitServiceForTests(agents, events);
+    const approvals = new ApprovalsService(store, events, agents, mail, git);
+    const passContext = new PassContextStore();
 
     patchPlatformMailSettings(store, {
       mailSenderName: 'Pat Example',
@@ -67,7 +71,7 @@ describe('mail.send tool (AC-3)', () => {
       budgetCounters: {},
     });
 
-    const tool = createMailTools({ mail, approvals }).find(
+    const tool = createMailTools({ mail, approvals, passContext }).find(
       (row) => row.name === 'mail.send',
     )!;
     const ctx = buildToolContext({
@@ -108,8 +112,10 @@ describe('mail.send tool (AC-3)', () => {
     expect(sent).toBe(0);
 
     const approvalId = String((pending as { approvalId: string }).approvalId);
-    const executed = await approvals.approve(approvalId);
-    expect(executed.status).toBe('executed');
+    const approved = await approvals.approve(approvalId);
+    expect(approved.status).toBe('approved');
+    const [executed] = await approvals.executeApprovedForInstance('inst-1');
+    expect(executed?.status).toBe('executed');
     expect(executed.messageId).toBe('gmail-msg-42');
     expect(sent).toBe(1);
 

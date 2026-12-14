@@ -33,6 +33,18 @@ export interface IGitService {
 
   applyDraft(input: ProposeInput & { draftBranch: string }): Promise<ProposeOutcome>;
 
+  applyApprovedRepoDraft(
+    input: ProposeInput & { draftBranch: string },
+  ): Promise<ProposeOutcome>;
+
+  diffBetweenRefs(
+    workspacePath: string,
+    baseRef: string,
+    headRef: string,
+  ): Promise<string>;
+
+  deleteDraftBranch(workspacePath: string, publishBranch: string, draftBranch: string): Promise<void>;
+
   revert(input: RevertInput): Promise<RevertOutcome>;
 
   patchGuardSettings(

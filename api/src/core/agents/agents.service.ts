@@ -1,4 +1,4 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnApplicationBootstrap, OnModuleInit } from '@nestjs/common';
 import { loadAgentPacksFromDisk } from '../../load-agent-packs';
 import { StoreService } from '../store/store.service';
 import type { StoreWriteInput } from '../store/store.types';
@@ -32,7 +32,9 @@ import {
 import { listAllShareableTools } from './shareable-tools';
 
 @Injectable()
-export class AgentsService implements IAgentsService, OnModuleInit {
+export class AgentsService
+  implements IAgentsService, OnModuleInit, OnApplicationBootstrap
+{
   readonly moduleId = 'agents' as const;
 
   private readonly registry = new PackRegistry();
@@ -42,6 +44,9 @@ export class AgentsService implements IAgentsService, OnModuleInit {
   async onModuleInit(): Promise<void> {
     const packs = await loadAgentPacksFromDisk();
     this.registry.registerAll(packs);
+  }
+
+  onApplicationBootstrap(): void {
     this.loadDataDefinedFromStore();
     this.syncAll();
   }
@@ -323,6 +328,10 @@ export class AgentsService implements IAgentsService, OnModuleInit {
 
   getActionTypes(kindId: string) {
     return this.registry.getActionTypes(kindId);
+  }
+
+  getActionExecutors(kindId: string) {
+    return this.registry.getActionExecutors(kindId);
   }
 
   getBudgets(kindId: string) {

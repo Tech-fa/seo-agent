@@ -12,7 +12,7 @@ export interface SummaryProviderDeps {
   agents: IAgentsService;
   changes: IChangesService;
   peekQueuedMessages: (instanceId: string) => { text: string }[];
-  listApprovedDrafts?: (instanceId: string) => Promise<{ summary: string }[]>;
+  summarizeApprovalFeedback?: (instanceId: string) => string;
 }
 
 export function buildSummaryProviders(
@@ -34,15 +34,10 @@ export function buildSummaryProviders(
     {
       id: 'platform.approvals',
       title: 'Approvals',
-      summarize: async () => {
-        const drafts = deps.listApprovedDrafts
-          ? await deps.listApprovedDrafts(instance.id)
-          : [];
-        if (drafts.length === 0) {
-          return 'No approved drafts ready.';
-        }
-        return drafts.map((d) => `- ${d.summary}`).join('\n');
-      },
+      summarize: async () =>
+        deps.summarizeApprovalFeedback
+          ? deps.summarizeApprovalFeedback(instance.id)
+          : 'No approval feedback.',
     },
     {
       id: 'platform.changes',

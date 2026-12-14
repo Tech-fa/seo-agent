@@ -19,6 +19,7 @@ export interface PassRunnerDeps {
   sessions: IAgentSessionService;
   tools: IToolsService;
   passContext: PassContextStore;
+  executeApprovedApprovals?: (instanceId: string) => Promise<void>;
   eligibilityDepsFor: (instance: InstanceRecord) => EligibilityDeps;
   summaryProvidersFor: (instance: InstanceRecord) => SummaryProviderEntry[];
   rolePromptFor: (kindId: string) => string;
@@ -64,6 +65,10 @@ export class PassRunner {
     }
 
     try {
+      if (this.deps.executeApprovedApprovals) {
+        await this.deps.executeApprovedApprovals(instance.id);
+      }
+
       const loopMeta = this.deps.getLoopMeta(instance.id);
       const discoverySlug = this.deps.discoveryTaskId(instance.kindId);
       const discoveryTaskId =
@@ -223,6 +228,13 @@ export class PassRunner {
 
     this.scheduleTimeout(instance.id, runId);
     await this.deps.sessions.prompt(instance.id, runId, instructionPrompt);
+
+    if (this.deps.passContext.consumeNeedsApproval(instance.id)) {
+      return this.finish(instance, runId, {
+        outcome: 'needs_approval',
+        summary: 'Waiting for approval',
+      });
+    }
 
     const run = this.deps.store.get(RUNS_COLLECTION, runId);
     return this.finish(instance, runId, {

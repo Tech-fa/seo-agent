@@ -1,4 +1,5 @@
 import { Module, forwardRef } from '@nestjs/common';
+import { ApprovalsModule } from '../approvals/approvals.module';
 import { AgentsModule } from '../agents/agents.module';
 import { ChangesModule } from '../changes/changes.module';
 import { AgentSessionModule } from '../agent-session/agent-session.module';
@@ -17,6 +18,7 @@ import { LoopService } from './loop.service';
     forwardRef(() => WorkspacesModule),
     forwardRef(() => ToolsModule),
     forwardRef(() => AgentSessionModule), // MessagesService for queued summary provider
+    forwardRef(() => ApprovalsModule),
   ],
   providers: [LoopService],
   exports: [LoopService],

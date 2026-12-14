@@ -1,3 +1,7 @@
+import { ulid } from 'ulid';
+import type { IApprovalsService } from '../approvals/approvals.service.interface';
+import { REPO_CHANGE_ACTION_TYPE } from '../approvals/platform-action-types';
+import type { RepoChangeDraft } from '../approvals/approval.types';
 import type { IGitService } from '../git/git.service.interface';
 import type { PassContextStore } from './pass-context.store';
 import type { RegisteredTool } from './tool.types';
@@ -5,6 +9,7 @@ import type { RegisteredTool } from './tool.types';
 export function createGitTools(deps: {
   git: IGitService;
   passContext: PassContextStore;
+  approvals: IApprovalsService;
 }): RegisteredTool[] {
   return [
     {
@@ -34,7 +39,12 @@ export function createGitTools(deps: {
         const targets = Array.isArray(input.targets)
           ? input.targets.map((t) => String(t))
           : [];
-        const result = await deps.git.propose({
+        const mode = deps.approvals.resolveApprovalMode(
+          ctx.instance.id,
+          REPO_CHANGE_ACTION_TYPE,
+        );
+
+        const proposeInput = {
           workspacePath: pass.workspacePath,
           publishBranch: pass.publishBranch,
           buildCommand: pass.buildCommand ?? '',
@@ -46,8 +56,50 @@ export function createGitTools(deps: {
           summary,
           changeKind,
           targets,
-        });
-        return result;
+        };
+
+        if (mode === 'approve') {
+          const approvalId = ulid();
+          const result = await deps.git.propose({
+            ...proposeInput,
+            draftApprovalId: approvalId,
+          });
+          if (!result.ok) {
+            return result;
+          }
+          if (!result.draftBranch) {
+            return result;
+          }
+          const unifiedDiff = await deps.git.diffBetweenRefs(
+            pass.workspacePath,
+            pass.publishBranch,
+            result.draftBranch,
+          );
+          const draft: RepoChangeDraft = {
+            ...proposeInput,
+            changeId: result.changeId,
+            commitSha: result.commitSha,
+            draftBranch: result.draftBranch,
+            unifiedDiff,
+          };
+          deps.approvals.request({
+            id: approvalId,
+            workspaceId: ctx.instance.workspaceId,
+            instanceId: ctx.instance.id,
+            kindId: ctx.instance.kindId,
+            actionType: REPO_CHANGE_ACTION_TYPE,
+            summary,
+            draft,
+          });
+          deps.passContext.markNeedsApproval(ctx.instance.id);
+          return {
+            status: 'pending_approval',
+            approvalId,
+            draftBranch: result.draftBranch,
+          };
+        }
+
+        return deps.git.propose(proposeInput);
       },
     },
   ];

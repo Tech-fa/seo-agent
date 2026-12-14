@@ -127,6 +127,17 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Specs:** `docs/mail-spec.md`; manual `docs/verification/WI-3015.md`.
 - **Tests:** `alerts.spec.ts` (AC-1, AC-2), `mail-tool.spec.ts` (AC-3), `contacts.spec.ts` (AC-4).
 
+## Approvals (WI-3017)
+
+- **Service:** `api/src/core/approvals/` — modes per action type (`settings.approvalModes`), `approvals.request`, approve/reject API, 14-day expiry, draft branch cleanup.
+- **Platform action types:** `repo.change`, `mail.send`, `browser.submit` in `platform-action-types.ts`; executors in `approval-executor.ts` (mail sends on pass execution, not on approve).
+- **Tools:** `git.propose` and `mail.send` queue when mode is `approve`; builtin `approvals.request` for pack drafts; pass ends `needs_approval` via `PassContextStore.markNeedsApproval`.
+- **Loop:** `executeApprovedForInstance` runs at pass start (`pass-runner.ts`); rejections in prompt via `platform.approvals` summary provider (`approval-summary.ts`).
+- **SDK:** `PackActionExecutor` + `actionExecutors` on `AgentPack`; test pack `approval_action`.
+- **Console:** `web/src/views/approvals/ApprovalsView.vue` — global queue (`GET/POST /api/approvals`).
+- **Spec:** `docs/approvals-spec.md`.
+- **Tests:** `api/test/approvals.int-spec.ts`, `executor.spec.ts`, `approvals.summary.spec.ts`, `ApprovalsView.spec.ts`.
+
 ## Mail (WI-3015)
 
 - **Send:** `MailService` builds RFC 5322 plain text and calls Gmail `users.messages.send` via `ConnectionsService` (`api/src/core/mail/`).
@@ -233,6 +244,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- WI-3017: Approvals queue with per-instance modes, pass-start executors, global console screen, `approvals.request` tool, and `docs/approvals-spec.md`.
 - WI-3016: Git guard module (preflight, propose, revert, draft), `GuardRule` SDK, `git.propose` tool, bare-origin integration tests, and `docs/git-spec.md`.
 - WI-3021: macOS LaunchAgent install/uninstall scripts, sleep-gap interruption and session recheck, daily store backup scheduler (14 retained).
 - WI-3019: View JSON schema, query executor, `views.write` tool, instance views API, Chart.js widgets, sanitized markdown, and live `view.updated` SSE updates in the console.

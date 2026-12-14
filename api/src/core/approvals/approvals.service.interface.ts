@@ -1,13 +1,14 @@
 import type { OutboundMailDraft } from '../mail/mail.service.interface';
-import type { ApprovalRecord } from './approval.types';
+import type { ApprovalDraft, ApprovalRecord } from './approval.types';
 
 export interface RequestApprovalInput {
+  id?: string;
   workspaceId: string;
   instanceId: string;
   kindId: string;
   actionType: string;
   summary: string;
-  draft: OutboundMailDraft | Record<string, unknown>;
+  draft: ApprovalDraft;
 }
 
 /** Public contract for the `approvals` core module. */
@@ -20,11 +21,17 @@ export interface IApprovalsService {
 
   approve(id: string, draftPatch?: Partial<OutboundMailDraft>): Promise<ApprovalRecord>;
 
-  reject(id: string, note: string): ApprovalRecord;
+  reject(id: string, note: string): Promise<ApprovalRecord>;
 
   listPending(): ApprovalRecord[];
+
+  listRecentFeedback(instanceId: string): ApprovalRecord[];
+
+  summarizeFeedbackForPrompt(instanceId: string): string;
 
   get(id: string): ApprovalRecord | null;
 
   executeApprovedForInstance(instanceId: string): Promise<ApprovalRecord[]>;
+
+  expireStale(): number;
 }

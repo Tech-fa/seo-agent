@@ -89,6 +89,25 @@ export const testPack = defineAgentPack({
       defaultApproval: 'auto',
       budgetKey: 'runs',
     },
+    {
+      id: 'approval_action',
+      label: 'Approval test action',
+      defaultApproval: 'approve',
+      budgetKey: 'runs',
+    },
+  ],
+  actionExecutors: [
+    {
+      actionTypeId: 'approval_action',
+      execute: async (ctx) => {
+        ctx.store.put('test_pack_items', {
+          id: `approval-${Date.now()}`,
+          executed: true,
+          ...(ctx.draft as Record<string, unknown>),
+        });
+        return { ok: true };
+      },
+    },
   ],
   budgets: [
     {

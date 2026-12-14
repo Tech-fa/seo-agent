@@ -1,12 +1,14 @@
 import type { IApprovalsService } from '../approvals/approvals.service.interface';
+import { MAIL_SEND_ACTION_TYPE } from '../approvals/platform-action-types';
+import type { PassContextStore } from '../tools/pass-context.store';
 import type { RegisteredTool } from '../tools/tool.types';
-import { MAIL_SEND_ACTION_TYPE } from './platform-action-types';
 import type { ContactKind } from './contact.types';
 import type { IMailService, OutboundMailDraft } from './mail.service.interface';
 
 export function createMailTools(deps: {
   mail: IMailService;
   approvals: IApprovalsService;
+  passContext: PassContextStore;
 }): RegisteredTool[] {
   return [
     {
@@ -49,6 +51,7 @@ export function createMailTools(deps: {
             summary,
             draft,
           });
+          deps.passContext.markNeedsApproval(ctx.instance.id);
           return {
             status: 'pending_approval',
             approvalId: approval.id,

@@ -48,6 +48,11 @@ function namespacePack(pack: AgentPack): RegisteredAgentPack {
       : undefined,
   }));
 
+  const actionExecutors = (pack.actionExecutors ?? []).map((executor) => ({
+    ...executor,
+    namespacedActionTypeId: namespaceActionTypeId(kindId, executor.actionTypeId),
+  }));
+
   const budgets = (pack.budgets ?? []).map((budget) => ({
     ...budget,
     namespacedKey: namespaceBudgetKey(kindId, budget.key),
@@ -104,6 +109,7 @@ function namespacePack(pack: AgentPack): RegisteredAgentPack {
     summaryProviders,
     guardRules,
     actionTypes,
+    actionExecutors,
     budgets,
     evaluators,
     discoveryTaskSlug: pack.discoveryTask?.taskSlug,
@@ -236,6 +242,10 @@ export class PackRegistry {
 
   getActionTypes(kindId: string) {
     return this.byKind.get(kindId)?.contributions.actionTypes ?? [];
+  }
+
+  getActionExecutors(kindId: string) {
+    return this.byKind.get(kindId)?.contributions.actionExecutors ?? [];
   }
 
   getBudgets(kindId: string) {

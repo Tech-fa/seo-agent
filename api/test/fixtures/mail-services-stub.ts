@@ -14,7 +14,7 @@ export function createMailServiceStub(): IMailService {
 export function createApprovalsServiceStub(): IApprovalsService {
   return {
     moduleId: 'approvals',
-    resolveApprovalMode: () => 'approve',
+    resolveApprovalMode: () => 'auto',
     request: () => {
       throw new Error('approvals stub');
     },
@@ -27,5 +27,8 @@ export function createApprovalsServiceStub(): IApprovalsService {
     listPending: () => [],
     get: () => null,
     executeApprovedForInstance: async () => [],
+    listRecentFeedback: () => [],
+    summarizeFeedbackForPrompt: () => 'No approval feedback.',
+    expireStale: () => 0,
   };
 }

@@ -136,7 +136,6 @@ describe('data-defined agent integration (AC-2)', () => {
       workspaceId: workspace.id,
       kindId: 'docs-keeper',
     });
-
     const loopMeta = new Map<string, InstanceLoopMeta>([
       [
         instance.id,
