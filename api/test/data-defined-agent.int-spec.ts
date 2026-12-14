@@ -116,6 +116,7 @@ describe('data-defined agent integration (AC-2)', () => {
       instances,
       stubViewsService(),
       passContext,
+      new ChangesService(),
       git,
       createBrowserServiceStub(),
       createMailServiceStub(),

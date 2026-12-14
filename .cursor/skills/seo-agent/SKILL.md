@@ -68,6 +68,15 @@ Core modules (spec §7): `store`, `workspaces`, `agents`, `instances`, `tasks`, 
 - Spec: `docs/instances-spec.md`.
 - Tests: `instances.service.spec.ts` (AC-1, AC-2), `state.spec.ts` (AC-3), `profile.spec.ts` (AC-4).
 
+## Change tracking (WI-3018)
+
+- **Service:** `api/src/core/changes/` — store collection `changes`, pack evaluators (`api/src/core/sdk/evaluator.ts`), lifecycle job every 15 minutes (`changes-lifecycle.service.ts`, D1), target locks via `limits.targets` on tasks (D2).
+- **Hook:** `ChangesService.onCommittedChange` from `GitService` after commit; default evaluator (unknown `changeKind`) is live at push and verdict `keep`.
+- **Revert:** platform action type `change.revert` (default `auto`) → `GitService.revert` or approval with `ChangeRevertDraft`.
+- **Tools:** read-only `changes.list`; prompt summary `platform.changes`.
+- **Spec:** `docs/changes-spec.md`.
+- **Tests:** `lifecycle.spec.ts` (AC-1, AC-3, AC-4), `locks.spec.ts` (AC-2).
+
 ## Git and guard (WI-3016)
 
 - **GitService** (`api/src/core/git/`): preflight, propose, applyDraft, revert, `patchGuardSettings`. Git via `git-exec.ts` (child_process argument arrays only; no `--force`; `git-exec.spec.ts` asserts safety).
@@ -244,6 +253,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- WI-3018: Change records with pack evaluators, 15-minute lifecycle job, workspace target locks, `change.revert` approvals, `changes.list` tool, evidence views, and `docs/changes-spec.md`.
 - WI-3017: Approvals queue with per-instance modes, pass-start executors, global console screen, `approvals.request` tool, and `docs/approvals-spec.md`.
 - WI-3016: Git guard module (preflight, propose, revert, draft), `GuardRule` SDK, `git.propose` tool, bare-origin integration tests, and `docs/git-spec.md`.
 - WI-3021: macOS LaunchAgent install/uninstall scripts, sleep-gap interruption and session recheck, daily store backup scheduler (14 retained).

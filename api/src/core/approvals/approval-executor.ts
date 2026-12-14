@@ -3,9 +3,11 @@ import type { GitService } from '../git/git.service';
 import type { ApprovalRecord, RepoChangeDraft } from './approval.types';
 import {
   BROWSER_SUBMIT_ACTION_TYPE,
+  CHANGE_REVERT_ACTION_TYPE,
   MAIL_SEND_ACTION_TYPE,
   REPO_CHANGE_ACTION_TYPE,
 } from './platform-action-types';
+import type { ChangeRevertDraft } from './approval.types';
 import type { MailService } from '../mail/mail.service';
 import type { OutboundMailDraft } from '../mail/mail.service.interface';
 import { INSTANCES_COLLECTION } from '../instances/instance.types';
@@ -42,6 +44,12 @@ export async function executeApproval(
   }
   if (approval.actionType === MAIL_SEND_ACTION_TYPE) {
     return executeMailSend(approval, deps);
+  }
+  if (
+    approval.actionType === CHANGE_REVERT_ACTION_TYPE ||
+    approval.actionType.endsWith('.change.revert')
+  ) {
+    return executeChangeRevert(approval, deps);
   }
   if (approval.actionType === BROWSER_SUBMIT_ACTION_TYPE) {
     return {
@@ -147,6 +155,43 @@ async function executeRepoChange(
     };
   }
 
+  return { ok: true, patch: { status: 'executed' } };
+}
+
+async function executeChangeRevert(
+  approval: ApprovalRecord,
+  deps: ApprovalExecutorDeps,
+): Promise<ApprovalExecutionResult> {
+  const draft = approval.draft as ChangeRevertDraft;
+  if (!draft.commitSha || !draft.workspacePath) {
+    return {
+      ok: false,
+      patch: {
+        status: 'failed',
+        executionDetail: 'Invalid change.revert draft',
+      },
+    };
+  }
+  const outcome = await deps.git.revert({
+    workspacePath: draft.workspacePath,
+    publishBranch: draft.publishBranch,
+    buildCommand: draft.buildCommand,
+    originUrl: draft.originUrl,
+    kindId: draft.kindId,
+    instanceId: approval.instanceId,
+    workspaceId: approval.workspaceId,
+    changeId: draft.changeId,
+    commitSha: draft.commitSha,
+  });
+  if (!outcome.ok) {
+    return {
+      ok: false,
+      patch: {
+        status: 'failed',
+        executionDetail: outcome.detail ?? 'Revert failed',
+      },
+    };
+  }
   return { ok: true, patch: { status: 'executed' } };
 }
 

@@ -12,6 +12,16 @@ export type ApprovalStatus =
   | 'failed'
   | 'expired';
 
+export interface ChangeRevertDraft {
+  changeId: string;
+  commitSha: string;
+  workspacePath: string;
+  publishBranch: string;
+  buildCommand: string;
+  originUrl?: string | null;
+  kindId: string;
+}
+
 export interface RepoChangeDraft {
   workspacePath: string;
   publishBranch: string;
@@ -31,6 +41,7 @@ export interface RepoChangeDraft {
 export type ApprovalDraft =
   | OutboundMailDraft
   | RepoChangeDraft
+  | ChangeRevertDraft
   | Record<string, unknown>;
 
 export interface ApprovalRecord {

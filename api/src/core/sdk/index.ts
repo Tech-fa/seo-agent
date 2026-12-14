@@ -21,7 +21,10 @@ export type {
   PackBudget,
   PackCapability,
   PackChangeContext,
+  PackChangeEvidence,
+  PackChangeSnapshot,
   PackChangeVerdict,
+  PackChangeVerdictOutcome,
   PackConnectionRequirement,
   PackDiscoveryTaskRef,
   PackEligibilityContext,
@@ -41,6 +44,7 @@ export type {
   PackToolDefinition,
   PackViewableCollection,
 } from './pack-types';
+export type { PackEvaluator as ChangeEvaluator } from './evaluator';
 export type { PackSummaryProvider as SummaryProvider } from './pack-types';
 
 export type {

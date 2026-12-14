@@ -6,6 +6,7 @@ import { SqliteStore } from '../store/sqlite-store';
 import { StoreService } from '../store/store.service';
 import { RUNS_COLLECTION } from './builtin-tools';
 import { ToolsController } from './tools.controller';
+import { ChangesService } from '../changes/changes.service';
 import { PassContextStore } from './pass-context.store';
 import { ToolsService } from './tools.service';
 import { createConnectionsStub } from '../connections/test-connections-stub';
@@ -84,6 +85,7 @@ describe('ToolsController (AC-4)', () => {
       instances,
       stubViewsService(),
       new PassContextStore(),
+      new ChangesService(),
       createGitServiceForTests(agents, events),
       createBrowserServiceStub(),
       createMailServiceStub(),

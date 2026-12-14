@@ -8,6 +8,7 @@ export interface TaskLimits {
   budgetKey?: string;
   actionType?: string;
   requiresData?: string[];
+  targets?: string[];
 }
 
 export interface TaskRecord {

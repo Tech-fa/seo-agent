@@ -19,6 +19,7 @@ import {
   createMailServiceStub,
 } from '../../../test/fixtures/mail-services-stub';
 import { testPack } from '../../../test/packs/test-pack';
+import { ChangesService } from '../changes/changes.service';
 import { PassContextStore } from '../tools/pass-context.store';
 import { ToolsService } from '../tools/tools.service';
 import { stubViewsService } from '../../../test/stub-views-service';
@@ -110,6 +111,7 @@ function createHarness(scriptPrompts: unknown[]) {
     instances,
     stubViewsService(),
     new PassContextStore(),
+    new ChangesService(),
     createGitServiceForTests(agents, events),
     createBrowserServiceStub(),
     createMailServiceStub(),

@@ -3,6 +3,7 @@ import type { IAgentsService } from '../agents/agents.service.interface';
 import type { InstanceRecord } from '../instances/instance.types';
 import type { IInstancesService } from '../instances/instances.service.interface';
 import type { IStoreService } from '../store/store.service.interface';
+import type { IChangesService } from '../changes/changes.service.interface';
 import type { IViewsService } from '../views/views.service.interface';
 import type { PassContextStore } from './pass-context.store';
 import type { RegisteredTool, RunRecord } from './tool.types';
@@ -16,6 +17,7 @@ export function createBuiltinTools(deps: {
   instances: IInstancesService;
   agents: IAgentsService;
   views: IViewsService;
+  changes: IChangesService;
   passContext: PassContextStore;
 }): RegisteredTool[] {
   return [
@@ -42,6 +44,26 @@ export function createBuiltinTools(deps: {
           typeof input.limit === 'number' ? input.limit : undefined;
         const documents = ctx.store.find(collection, { limit });
         return { documents };
+      },
+    },
+    {
+      name: 'changes.list',
+      description: 'List change records for this instance.',
+      readOnly: true,
+      inputSchema: {
+        type: 'object',
+        properties: {
+          limit: { type: 'number' },
+        },
+      },
+      handler: async (ctx, input) => {
+        const limit =
+          typeof input.limit === 'number' ? Math.min(input.limit, 100) : 50;
+        const all = deps.changes.listChanges(ctx.instance.workspaceId);
+        const mine = all
+          .filter((c) => c.instanceId === ctx.instance.id)
+          .slice(0, limit);
+        return { changes: mine };
       },
     },
     {
