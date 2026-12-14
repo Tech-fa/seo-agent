@@ -16,7 +16,7 @@ import { RUNS_COLLECTION } from '../tools/builtin-tools';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import { WriteLock } from '../workspaces/write-lock';
 import { testPack } from '../../../test/packs/test-pack';
-import type { IConnectionsService } from '../connections/connections.service.interface';
+import { createConnectionsStub } from '../connections/test-connections-stub';
 import { namespaceTaskId } from '../agents/namespacing';
 import { documentToTask } from '../tasks/task.mapper';
 import { TASKS_COLLECTION } from '../tasks/task.types';
@@ -59,10 +59,9 @@ function createHarness() {
   agents.registerPackForTests(testPack);
   upsertSeedTasks(store, 'test-pack', agents.getSeedTasks('test-pack'));
 
-  const okConnections: IConnectionsService = {
-    moduleId: 'connections',
+  const okConnections = createConnectionsStub({
     missingConnections: () => [],
-  };
+  });
 
   const partialInstances = {
     moduleId: 'instances' as const,

@@ -158,6 +158,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - Dev: Vite proxies `/api` to the API; production serves `web/dist` from Nest when built.
 - `LoggingService` writes daily rotating files under `$APP_HOME/logs` (14 days); console shows recent errors via `GET /api/logs/errors`.
 - `StoreService` and `EventsService` each open their own SQLite connection to `store.sqlite` (fine under WAL).
+- `AddAgentDialog` uses `watch(..., { immediate: true })` on `open` so a dialog mounted already open still picks a kind and shows unavailable reasons (AC-3).
 
 ## Changelog
 

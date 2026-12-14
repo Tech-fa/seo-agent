@@ -33,6 +33,7 @@ watch(
         '';
     }
   },
+  { immediate: true },
 );
 
 const selectedKind = computed(() =>
