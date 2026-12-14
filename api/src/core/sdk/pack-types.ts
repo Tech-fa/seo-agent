@@ -28,6 +28,8 @@ export interface PackManifest {
     connections?: PackConnectionRequirement[];
     capabilities?: PackCapability[];
   };
+  /** Glob URL patterns this kind refuses in browser.open (FR-BRW-04). */
+  blockedUrlPatterns?: string[];
 }
 
 export interface PackSeedTaskLimits {
@@ -122,6 +124,8 @@ export type PackChangeVerdict = 'keep' | 'revert' | 'inconclusive';
 
 export interface PackEvaluator {
   changeKind: string;
+  /** Max deleted files allowed for this change kind (default 0, D3). */
+  maxDeletions?: number;
   baseline: (ctx: PackChangeContext) => Promise<Record<string, unknown>>;
   isLive: (ctx: PackChangeContext) => Promise<boolean>;
   window: (

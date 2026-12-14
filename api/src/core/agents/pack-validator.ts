@@ -120,6 +120,20 @@ export function validateAgentPack(raw: unknown): ValidatePackResult {
     problems.push('manifest.requires must be an object when present');
   }
 
+  if (manifest.blockedUrlPatterns !== undefined) {
+    if (!Array.isArray(manifest.blockedUrlPatterns)) {
+      problems.push('manifest.blockedUrlPatterns must be an array');
+    } else {
+      for (const [index, pattern] of manifest.blockedUrlPatterns.entries()) {
+        if (typeof pattern !== 'string' || pattern.length === 0) {
+          problems.push(
+            `manifest.blockedUrlPatterns[${index}] must be a non-empty string`,
+          );
+        }
+      }
+    }
+  }
+
   if (isObject(requires) && requires.connections !== undefined) {
     if (!Array.isArray(requires.connections)) {
       problems.push('manifest.requires.connections must be an array');

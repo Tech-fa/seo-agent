@@ -13,6 +13,7 @@ export const testPack = defineAgentPack({
       connections: [{ provider: 'google', scopes: ['openid'] }],
       capabilities: ['store', 'browser'],
     },
+    blockedUrlPatterns: ['https://blocked.example/*'],
   },
   settingsSchema: {
     type: 'object',
@@ -74,6 +75,12 @@ export const testPack = defineAgentPack({
       id: 'no-tmp',
       description: 'Refuse changes under tmp/',
       check: ({ diff }) => !diff.includes('tmp/'),
+    },
+    {
+      id: 'no-forbidden-marker',
+      description: 'Refuse FORBIDDEN_MARKER in diff',
+      mandatory: true,
+      check: ({ diff }) => !diff.includes('FORBIDDEN_MARKER'),
     },
   ],
   actionTypes: [

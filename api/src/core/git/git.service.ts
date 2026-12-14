@@ -1,68 +1,391 @@
-import { execFileSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { StoreService } from '../store/store.service';
-import { WORKSPACES_COLLECTION } from '../workspaces/workspace.types';
-import { runPlatformGuard } from './git-guard';
-import type { IGitService, ProposeChangeInput, ProposeChangeResult } from './git.service.interface';
-
-function git(cwd: string, args: string[]): string {
-  return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
-}
+import { ulid } from 'ulid';
+import { AgentsService } from '../agents/agents.service';
+import { ChangesService } from '../changes/changes.service';
+import { EventsService } from '../store/events.service';
+import { runWorkspaceBuild } from './build';
+import { collectWorkingTreeDiff } from './diff-collect';
+import { defaultGitExec, type GitExecFn } from './git-exec';
+import type {
+  IGitService,
+  PatchGuardSettingsInput,
+} from './git.service.interface';
+import type {
+  PreflightInput,
+  PreflightOutcome,
+  ProposeInput,
+  ProposeOutcome,
+  RevertInput,
+  RevertOutcome,
+} from './git.types';
+import { GuardService } from './guard/guard.service';
+import {
+  applyGuardSettingsPatch,
+  assertCanDisablePackRule,
+} from './guard/guard-settings';
+import { runPreflight } from './preflight';
+import { restoreRefusedDiff } from './restore-diff';
 
 @Injectable()
 export class GitService implements IGitService {
   readonly moduleId = 'git' as const;
 
-  constructor(private readonly store: StoreService) {}
+  private git: GitExecFn = defaultGitExec;
+  private readonly guard = new GuardService();
+  private pushFailuresRemaining = 0;
 
-  propose(input: ProposeChangeInput): ProposeChangeResult {
-    const workspace = this.store.get(WORKSPACES_COLLECTION, input.workspaceId);
-    if (!workspace?.realPath) {
-      throw new Error('Workspace not found');
+  constructor(
+    private readonly agents: AgentsService,
+    private readonly changes: ChangesService,
+    private readonly events: EventsService,
+  ) {}
+
+  /** @internal tests */
+  attachGitForTests(git: GitExecFn): void {
+    this.git = git;
+  }
+
+  /** @internal integration tests: fail push N times then succeed */
+  setPushFailuresBeforeSuccess(count: number): void {
+    this.pushFailuresRemaining = count;
+  }
+
+  async preflight(input: PreflightInput): Promise<PreflightOutcome> {
+    return runPreflight(this.git, input);
+  }
+
+  patchGuardSettings(input: PatchGuardSettingsInput) {
+    if (input.patch.disabledRules) {
+      for (const ruleId of input.patch.disabledRules) {
+        if (input.mandatoryPackRuleIds?.includes(ruleId)) {
+          const block = assertCanDisablePackRule(ruleId, true);
+          if (block) return block;
+        }
+      }
     }
-    const cwd = String(workspace.realPath);
-    const publishBranch = String(workspace.publishBranch || 'main');
-    const targets = input.targets.map((t) => t.replace(/^\.\//, ''));
+    return applyGuardSettingsPatch(input.current, input.patch);
+  }
 
-    const guard = runPlatformGuard(cwd, targets);
-    if (!guard.ok) {
-      throw new Error(`guard_refused:${guard.rule}`);
+  private deletionAllowance(kindId: string, changeKind: string): number {
+    const evaluators = this.agents.getEvaluators(kindId);
+    const match = evaluators.find(
+      (e) => e.changeKind === changeKind || e.namespacedChangeKind === changeKind,
+    );
+    return match?.maxDeletions ?? 0;
+  }
+
+  async propose(input: ProposeInput): Promise<ProposeOutcome> {
+    const { workspacePath, publishBranch } = input;
+    const { entries, unifiedDiff } = await collectWorkingTreeDiff(
+      this.git,
+      workspacePath,
+    );
+
+    if (entries.length === 0) {
+      return { ok: false, detail: 'no changes' };
     }
 
-    const branch = git(cwd, ['rev-parse', '--abbrev-ref', 'HEAD']);
-    if (branch !== publishBranch) {
-      throw new Error(`guard_refused:publish_branch (${branch} !== ${publishBranch})`);
-    }
+    const packRules = this.agents.getGuardRules(input.kindId);
+    const guardSettings = this.changes.getWorkspaceGuardSettings(
+      input.workspaceId,
+    );
 
-    const changeId = randomUUID();
-    const trailer = `Agent-Change: ${changeId}`;
-    const message = `${input.kindId}/${input.taskSlug}: ${input.summary}\n\n${trailer}`;
+    const refusal = await this.guard.runGuard({
+      workspacePath,
+      changeKind: input.changeKind,
+      entries,
+      unifiedDiff,
+      isRevert: input.isRevert ?? false,
+      deletionAllowance: this.deletionAllowance(input.kindId, input.changeKind),
+      packRules,
+      guardSettings,
+    });
 
-    for (const target of targets) {
-      git(cwd, ['add', '--', target]);
-    }
-
-    if (input.buildCommand?.trim()) {
-      execFileSync(input.buildCommand, {
-        cwd,
-        shell: true,
-        stdio: 'pipe',
-        timeout: 10 * 60 * 1000,
+    if (refusal) {
+      await restoreRefusedDiff(this.git, workspacePath, entries);
+      this.events.record(
+        { workspaceId: input.workspaceId, instanceId: input.instanceId },
+        'guard.refused',
+        {
+          ruleId: refusal.ruleId,
+          message: refusal.message,
+          changeKind: input.changeKind,
+        },
+      );
+      this.changes.recordGuardRefusal({
+        workspaceId: input.workspaceId,
+        instanceId: input.instanceId,
+        ruleId: refusal.ruleId,
+        message: refusal.message,
       });
+      return { ok: false, refusal };
     }
 
-    git(cwd, ['commit', '-m', message]);
-    const commitSha = git(cwd, ['rev-parse', 'HEAD']);
-
-    const origin = 'origin';
     try {
-      git(cwd, ['push', origin, 'HEAD']);
-    } catch {
-      git(cwd, ['pull', '--ff-only', origin, publishBranch]);
-      git(cwd, ['push', origin, 'HEAD']);
+      await runWorkspaceBuild(workspacePath, input.buildCommand);
+    } catch (error: unknown) {
+      await restoreRefusedDiff(this.git, workspacePath, entries);
+      return {
+        ok: false,
+        detail: error instanceof Error ? error.message : 'build failed',
+      };
     }
 
-    return { changeId, commitSha, trailer };
+    const changeId = ulid();
+    const paths = [...new Set(entries.map((e) => e.path))];
+    const subject = `${input.kindId}/${input.taskId}: ${input.summary}`;
+    const message = `${subject}\n\nAgent-Change: ${changeId}`;
+
+    let commitSha: string;
+    const draftBranch = input.draftApprovalId
+      ? `agent/draft-${input.draftApprovalId}`
+      : undefined;
+
+    try {
+      if (draftBranch) {
+        await this.git(workspacePath, ['checkout', '-B', draftBranch]);
+      }
+      await this.git(workspacePath, ['add', '--', ...paths]);
+      const commit = await this.git(workspacePath, ['commit', '-m', message]);
+      const sha = await this.git(workspacePath, ['rev-parse', 'HEAD']);
+      commitSha = sha.stdout.trim();
+      void commit;
+      if (draftBranch) {
+        await this.git(workspacePath, ['checkout', publishBranch]);
+        await this.changes.onCommittedChange({
+          changeId,
+          instanceId: input.instanceId,
+          workspaceId: input.workspaceId,
+          kindId: input.kindId,
+          changeKind: input.changeKind,
+          files: paths,
+          targets: input.targets,
+          commitSha,
+          message: subject,
+          draftBranch,
+        });
+        return {
+          ok: true,
+          changeId,
+          commitSha,
+          pushed: false,
+          draftBranch,
+        };
+      }
+    } catch (error: unknown) {
+      await restoreRefusedDiff(this.git, workspacePath, entries);
+      return {
+        ok: false,
+        detail: error instanceof Error ? error.message : 'commit failed',
+      };
+    }
+
+    const pushResult = await this.pushWithRetry(
+      workspacePath,
+      publishBranch,
+      input.originUrl,
+    );
+    if (!pushResult.ok) {
+      return {
+        ok: false,
+        waiting: 'push_rejected',
+        detail: pushResult.detail,
+      };
+    }
+
+    await this.changes.onCommittedChange({
+      changeId,
+      instanceId: input.instanceId,
+      workspaceId: input.workspaceId,
+      kindId: input.kindId,
+      changeKind: input.changeKind,
+      files: paths,
+      targets: input.targets,
+      commitSha,
+      message: subject,
+    });
+
+    this.events.record(
+      { workspaceId: input.workspaceId, instanceId: input.instanceId },
+      'git.committed',
+      { changeId, commitSha, files: paths },
+    );
+
+    return { ok: true, changeId, commitSha, pushed: true };
+  }
+
+  async applyDraft(
+    input: ProposeInput & { draftBranch: string },
+  ): Promise<ProposeOutcome> {
+    const { workspacePath, publishBranch, draftBranch } = input;
+    await this.git(workspacePath, ['checkout', publishBranch]);
+    try {
+      await this.git(workspacePath, ['cherry-pick', draftBranch]);
+    } catch {
+      try {
+        await this.git(workspacePath, ['cherry-pick', '--abort']);
+      } catch {
+        // ignore
+      }
+      return { ok: false, detail: 'cherry-pick failed' };
+    }
+
+    const changeId = ulid();
+    const sha = await this.git(workspacePath, ['rev-parse', 'HEAD']);
+    const commitSha = sha.stdout.trim();
+
+    const pushResult = await this.pushWithRetry(
+      workspacePath,
+      publishBranch,
+      input.originUrl,
+    );
+    if (!pushResult.ok) {
+      return { ok: false, waiting: 'push_rejected', detail: pushResult.detail };
+    }
+
+    await this.git(workspacePath, ['branch', '-D', draftBranch]);
+
+    await this.changes.onCommittedChange({
+      changeId,
+      instanceId: input.instanceId,
+      workspaceId: input.workspaceId,
+      kindId: input.kindId,
+      changeKind: input.changeKind,
+      files: [],
+      targets: input.targets,
+      commitSha,
+      message: input.summary,
+    });
+
+    return { ok: true, changeId, commitSha, pushed: true };
+  }
+
+  async revert(input: RevertInput): Promise<RevertOutcome> {
+    const { workspacePath, publishBranch, commitSha } = input;
+
+    try {
+      await this.git(workspacePath, ['revert', '--no-edit', commitSha]);
+    } catch {
+      try {
+        await this.git(workspacePath, ['revert', '--abort']);
+      } catch {
+        // ignore
+      }
+      try {
+        const status = await this.git(workspacePath, ['status', '--porcelain']);
+        if (status.stdout.trim()) {
+          await restoreRefusedDiff(
+            this.git,
+            workspacePath,
+            await collectWorkingTreeDiff(this.git, workspacePath).then(
+              (d) => d.entries,
+            ),
+          );
+        }
+      } catch {
+        // ignore
+      }
+      return { ok: false, waiting: 'revert_conflict' };
+    }
+
+    const reverted = await collectWorkingTreeDiff(this.git, workspacePath);
+    const refusal = await this.guard.runGuard({
+      workspacePath,
+      changeKind: 'revert',
+      entries: reverted.entries,
+      unifiedDiff: reverted.unifiedDiff,
+      isRevert: true,
+      deletionAllowance: Number.MAX_SAFE_INTEGER,
+      packRules: this.agents.getGuardRules(input.kindId),
+      guardSettings: this.changes.getWorkspaceGuardSettings(input.workspaceId),
+    });
+    if (refusal) {
+      try {
+        await this.git(workspacePath, ['reset', '--hard', 'HEAD~1']);
+      } catch {
+        // ignore
+      }
+      return { ok: false, waiting: 'revert_conflict', detail: refusal.message };
+    }
+
+    try {
+      await runWorkspaceBuild(workspacePath, input.buildCommand);
+    } catch (error: unknown) {
+      try {
+        await this.git(workspacePath, ['reset', '--hard', 'HEAD~1']);
+      } catch {
+        // ignore
+      }
+      return {
+        ok: false,
+        waiting: 'revert_conflict',
+        detail: error instanceof Error ? error.message : 'build failed',
+      };
+    }
+
+    const pushResult = await this.pushWithRetry(
+      workspacePath,
+      publishBranch,
+      input.originUrl,
+    );
+    if (!pushResult.ok) {
+      return { ok: false, waiting: 'push_rejected', detail: pushResult.detail };
+    }
+
+    const sha = await this.git(workspacePath, ['rev-parse', 'HEAD']);
+    this.events.record(
+      { workspaceId: input.workspaceId, instanceId: input.instanceId },
+      'git.reverted',
+      { changeId: input.changeId, revertedSha: commitSha, revertCommitSha: sha.stdout.trim() },
+    );
+
+    return { ok: true, revertCommitSha: sha.stdout.trim(), pushed: true };
+  }
+
+  private async pushWithRetry(
+    workspacePath: string,
+    publishBranch: string,
+    _originUrl?: string | null,
+  ): Promise<{ ok: true } | { ok: false; detail?: string }> {
+    const attemptPush = async (): Promise<{ ok: boolean; detail?: string }> => {
+      if (this.pushFailuresRemaining > 0) {
+        this.pushFailuresRemaining -= 1;
+        return { ok: false, detail: 'simulated push rejection' };
+      }
+      try {
+        await this.git(workspacePath, [
+          'push',
+          'origin',
+          `HEAD:${publishBranch}`,
+        ]);
+        return { ok: true };
+      } catch (error: unknown) {
+        const detail =
+          error instanceof Error ? error.message : 'push failed';
+        return { ok: false, detail };
+      }
+    };
+
+    const first = await attemptPush();
+    if (first.ok) return { ok: true };
+
+    try {
+      await this.git(workspacePath, ['fetch', 'origin']);
+      await this.git(workspacePath, [
+        'merge',
+        '--ff-only',
+        `origin/${publishBranch}`,
+      ]);
+    } catch (error: unknown) {
+      return {
+        ok: false,
+        detail: error instanceof Error ? error.message : 'ff pull failed',
+      };
+    }
+
+    const second = await attemptPush();
+    if (second.ok) return { ok: true };
+
+    return { ok: false, detail: second.detail };
   }
 }

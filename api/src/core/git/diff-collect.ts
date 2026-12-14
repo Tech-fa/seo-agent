@@ -1,0 +1,94 @@
+import type { GitExecFn } from './git-exec';
+import type { DiffEntry } from './git.types';
+
+function parseNameStatusLine(line: string): DiffEntry | null {
+  const trimmed = line.trim();
+  if (!trimmed) return null;
+  const parts = trimmed.split('\t');
+  if (parts.length < 2) return null;
+  const status = parts[0] ?? '';
+  if (status.startsWith('R') || status.startsWith('C')) {
+    const oldPath = parts[1];
+    const newPath = parts[2];
+    if (!oldPath || !newPath) return null;
+    return { path: newPath, previousPath: oldPath, change: 'renamed' };
+  }
+  const path = parts[1];
+  if (!path) return null;
+  if (status === 'A' || status === '??') return { path, change: 'added' };
+  if (status === 'D') return { path, change: 'deleted' };
+  if (status === 'M' || status.includes('M')) return { path, change: 'modified' };
+  return { path, change: 'modified' };
+}
+
+export async function collectWorkingTreeDiff(
+  git: GitExecFn,
+  cwd: string,
+): Promise<{ entries: DiffEntry[]; unifiedDiff: string }> {
+  let statusOut = '';
+  try {
+    const r = await git(cwd, ['status', '--porcelain']);
+    statusOut = r.stdout;
+  } catch {
+    statusOut = '';
+  }
+
+  const entries: DiffEntry[] = [];
+  for (const line of statusOut.split('\n')) {
+    if (!line.trim()) continue;
+    const code = line.slice(0, 2);
+    const rest = line.slice(3).trim();
+    if (code.includes('R')) {
+      const [from, to] = rest.split(' -> ');
+      if (from && to) {
+        entries.push({ path: to, previousPath: from, change: 'renamed' });
+      }
+      continue;
+    }
+    const path = rest;
+    if (code.includes('D')) entries.push({ path, change: 'deleted' });
+    else if (code.includes('A') || code.includes('?')) {
+      entries.push({ path, change: 'added' });
+    } else {
+      entries.push({ path, change: 'modified' });
+    }
+  }
+
+  let unifiedDiff = '';
+  try {
+    const diff = await git(cwd, ['diff', 'HEAD']);
+    unifiedDiff = diff.stdout;
+  } catch {
+    unifiedDiff = '';
+  }
+  try {
+    const untracked = await git(cwd, [
+      'ls-files',
+      '--others',
+      '--exclude-standard',
+    ]);
+    for (const line of untracked.stdout.split('\n')) {
+      if (!line.trim()) continue;
+      if (!entries.some((e) => e.path === line)) {
+        entries.push({ path: line.trim(), change: 'added' });
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  const diffChunks: string[] = unifiedDiff ? [unifiedDiff] : [];
+  for (const entry of entries) {
+    if (entry.change !== 'added') continue;
+    try {
+      const part = await git(cwd, ['diff', '--no-index', '/dev/null', entry.path]);
+      diffChunks.push(part.stdout);
+    } catch (error: unknown) {
+      const err = error as { stdout?: string };
+      if (err.stdout) diffChunks.push(err.stdout);
+    }
+  }
+  unifiedDiff = diffChunks.filter(Boolean).join('\n') || entries.map((e) => `${e.change}\t${e.path}`).join('\n');
+
+  return { entries, unifiedDiff };
+}

@@ -1,0 +1,86 @@
+export type GitWaitingReason =
+  | 'wrong_branch'
+  | 'dirty_tree'
+  | 'not_fast_forward'
+  | 'push_rejected'
+  | 'revert_conflict';
+
+export interface PreflightInput {
+  workspacePath: string;
+  publishBranch: string;
+  originUrl?: string | null;
+}
+
+export interface PreflightResult {
+  ok: true;
+}
+
+export interface PreflightWaiting {
+  ok: false;
+  waiting: GitWaitingReason;
+  detail?: string;
+}
+
+export type PreflightOutcome = PreflightResult | PreflightWaiting;
+
+export type DiffChangeType = 'added' | 'modified' | 'deleted' | 'renamed';
+
+export interface DiffEntry {
+  path: string;
+  previousPath?: string;
+  change: DiffChangeType;
+}
+
+export interface GuardRefusal {
+  ruleId: string;
+  message: string;
+}
+
+export interface ProposeInput {
+  workspacePath: string;
+  publishBranch: string;
+  buildCommand: string;
+  originUrl?: string | null;
+  kindId: string;
+  taskId: string;
+  instanceId: string;
+  workspaceId: string;
+  summary: string;
+  changeKind: string;
+  targets: string[];
+  /** When set, commit on agent/draft-<id> and do not push. */
+  draftApprovalId?: string;
+  /** Revert flow: skip deletion limits and allow revert commits. */
+  isRevert?: boolean;
+}
+
+export type ProposeOutcome =
+  | {
+      ok: true;
+      changeId: string;
+      commitSha: string;
+      pushed: boolean;
+      draftBranch?: string;
+    }
+  | {
+      ok: false;
+      waiting?: GitWaitingReason;
+      refusal?: GuardRefusal;
+      detail?: string;
+    };
+
+export interface RevertInput {
+  workspacePath: string;
+  publishBranch: string;
+  buildCommand: string;
+  originUrl?: string | null;
+  kindId: string;
+  instanceId: string;
+  workspaceId: string;
+  changeId: string;
+  commitSha: string;
+}
+
+export type RevertOutcome =
+  | { ok: true; revertCommitSha: string; pushed: boolean }
+  | { ok: false; waiting: GitWaitingReason; detail?: string };
