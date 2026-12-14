@@ -3,6 +3,7 @@ import { loadAgentPacksFromDisk } from '../../load-agent-packs';
 import { StoreService } from '../store/store.service';
 import type { StoreWriteInput } from '../store/store.types';
 import type { AgentKindListItem, IAgentsService } from './agents.service.interface';
+import { AgentDomainError, AgentErrorCode } from './agent.errors';
 import {
   DataDefinedDomainError,
   DataDefinedErrorCode,
@@ -41,8 +42,8 @@ export class AgentsService implements IAgentsService, OnModuleInit {
   async onModuleInit(): Promise<void> {
     const packs = await loadAgentPacksFromDisk();
     this.registry.registerAll(packs);
-    this.syncAll();
     this.loadDataDefinedFromStore();
+    this.syncAll();
   }
 
   private loadDataDefinedFromStore(): void {
@@ -55,13 +56,14 @@ export class AgentsService implements IAgentsService, OnModuleInit {
   }
 
   private syncAll(): void {
-    for (const pack of this.registry.listEnabled()) {
+    this.applyStoredEnabled();
+    for (const pack of this.registry.listRegistered()) {
       if (pack.state.source === 'code') {
         this.syncPack(pack);
       }
     }
     for (const state of this.registry.listStates()) {
-      if (!state.enabled && state.source === 'code') {
+      if (!this.registry.getRegistered(state.kindId)) {
         persistPackState(this.store, {
           kindId: state.kindId,
           enabled: false,
@@ -73,13 +75,27 @@ export class AgentsService implements IAgentsService, OnModuleInit {
     }
   }
 
+  private applyStoredEnabled(): void {
+    const stored = this.store.find(AGENT_KINDS_COLLECTION, {});
+    for (const doc of stored) {
+      const kindId = String(doc.kindId ?? '');
+      const enabled = Boolean(doc.enabled);
+      const registered = this.registry.getRegistered(kindId);
+      if (!registered) {
+        continue;
+      }
+      const canEnable = registered.state.problems.length === 0;
+      this.registry.setEnabled(kindId, enabled && canEnable);
+    }
+  }
+
   private syncPack(pack: RegisteredAgentPack): void {
-    const { kindId } = pack.state;
+    const { kindId, enabled } = pack.state;
     upsertSeedTasks(this.store, kindId, pack.contributions.seedTasks);
     upsertSeedViews(this.store, kindId, pack.contributions.seedViews);
     persistPackState(this.store, {
       kindId,
-      enabled: true,
+      enabled,
       version: pack.manifest.version,
       problems: [],
       manifest: pack.manifest as unknown as Record<string, unknown>,
@@ -108,20 +124,86 @@ export class AgentsService implements IAgentsService, OnModuleInit {
   }
 
   listKinds(): AgentKindListItem[] {
-    return this.registry.listStates().map((state) => {
-      const pack = this.registry.getRegistered(state.kindId);
-      const manifest = pack?.manifest;
-      return {
-        id: state.kindId,
-        name: manifest?.name ?? state.kindId,
-        description: manifest?.description ?? '',
-        version: state.version,
-        enabled: state.enabled,
-        problems: state.problems,
-        requires: manifest?.requires ?? {},
-        source: state.source,
-      };
-    });
+    return this.registry.listStates().map((state) => this.toListItem(state));
+  }
+
+  patchKindEnabled(kindId: string, enabled: boolean): AgentKindListItem {
+    const state = this.registry.getState(kindId);
+    if (!state) {
+      throw new AgentDomainError(
+        AgentErrorCode.KIND_NOT_FOUND,
+        `Agent kind not found: ${kindId}`,
+      );
+    }
+    if (enabled) {
+      const pack = this.registry.getRegistered(kindId);
+      if (!pack || state.problems.length > 0) {
+        throw new AgentDomainError(
+          AgentErrorCode.KIND_CANNOT_ENABLE,
+          'Cannot enable an agent kind that failed validation',
+        );
+      }
+    }
+
+    const next = this.registry.setEnabled(kindId, enabled);
+    if (!next) {
+      throw new AgentDomainError(
+        AgentErrorCode.KIND_NOT_FOUND,
+        `Agent kind not found: ${kindId}`,
+      );
+    }
+
+    if (state.source === 'data') {
+      const record = readDataDefinedRecord(this.store, kindId);
+      if (record) {
+        const updated: DataDefinedKindRecord = { ...record, enabled: next.enabled };
+        this.store.patch(AGENT_KINDS_COLLECTION, kindId, { enabled: next.enabled });
+        this.registry.registerDataDefined(updated);
+      }
+    } else {
+      const pack = this.registry.getRegistered(kindId);
+      if (pack) {
+        persistPackState(this.store, {
+          kindId,
+          enabled: next.enabled,
+          version: pack.manifest.version,
+          problems: [],
+          manifest: pack.manifest as unknown as Record<string, unknown>,
+        });
+      } else {
+        persistPackState(this.store, {
+          kindId,
+          enabled: false,
+          version: state.version,
+          problems: state.problems,
+          manifest: { id: kindId },
+        });
+      }
+    }
+
+    return this.toListItem(this.registry.getState(kindId)!);
+  }
+
+  private toListItem(state: RegisteredPackState): AgentKindListItem {
+    const pack = this.registry.getRegistered(state.kindId);
+    const manifest = pack?.manifest;
+    const record =
+      state.source === 'data'
+        ? readDataDefinedRecord(this.store, state.kindId)
+        : null;
+    return {
+      id: state.kindId,
+      name: record?.name ?? manifest?.name ?? state.kindId,
+      description: record?.description ?? manifest?.description ?? '',
+      version: state.version,
+      enabled: state.enabled,
+      problems: state.problems,
+      requires: record?.requires ?? manifest?.requires ?? {},
+      settingsSchema: pack
+        ? this.registry.getSettingsSchema(state.kindId)
+        : record?.settingsSchema,
+      source: state.source,
+    };
   }
 
   listShareableTools() {
@@ -138,33 +220,6 @@ export class AgentsService implements IAgentsService, OnModuleInit {
 
   getPackState(kindId: string): RegisteredPackState | null {
     return this.registry.getState(kindId);
-  }
-
-  setKindEnabled(kindId: string, enabled: boolean): AgentKindListItem {
-    const state = this.registry.getState(kindId);
-    if (!state) {
-      throw new DataDefinedDomainError(
-        DataDefinedErrorCode.KIND_NOT_FOUND,
-        `Agent kind not found: ${kindId}`,
-      );
-    }
-    this.registry.setEnabled(kindId, enabled);
-    if (state.source === 'code') {
-      const pack = this.registry.getRegistered(kindId);
-      persistPackState(this.store, {
-        kindId,
-        enabled,
-        version: state.version,
-        problems: state.problems,
-        manifest:
-          (pack?.manifest as unknown as Record<string, unknown>) ?? {
-            id: kindId,
-          },
-      });
-    } else {
-      this.store.patch(AGENT_KINDS_COLLECTION, kindId, { enabled });
-    }
-    return this.listKinds().find((k) => k.id === kindId)!;
   }
 
   createDataDefined(input: DataDefinedKindWriteInput): AgentKindListItem {
@@ -187,7 +242,7 @@ export class AgentsService implements IAgentsService, OnModuleInit {
     this.store.put(AGENT_KINDS_COLLECTION, record as unknown as StoreWriteInput);
     upsertDataDefinedTasks(this.store, input.id, input.tasks);
     this.registry.registerDataDefined(record);
-    return this.listKinds().find((k) => k.id === input.id)!;
+    return this.toListItem(this.registry.getState(input.id)!);
   }
 
   updateDataDefined(
@@ -221,7 +276,7 @@ export class AgentsService implements IAgentsService, OnModuleInit {
     );
     upsertDataDefinedTasks(this.store, kindId, input.tasks);
     this.registry.registerDataDefined(record);
-    return this.listKinds().find((k) => k.id === kindId)!;
+    return this.toListItem(this.registry.getState(kindId)!);
   }
 
   exportDataDefined(kindId: string): DataDefinedExportBundle {

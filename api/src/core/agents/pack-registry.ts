@@ -178,20 +178,26 @@ export class PackRegistry {
     return states.sort((a, b) => a.kindId.localeCompare(b.kindId));
   }
 
-  listEnabled(): RegisteredAgentPack[] {
-    return [...this.byKind.values()].filter((p) => p.state.enabled);
+  listRegistered(): RegisteredAgentPack[] {
+    return [...this.byKind.values()];
   }
 
-  setEnabled(kindId: string, enabled: boolean): void {
+  listEnabled(): RegisteredAgentPack[] {
+    return this.listRegistered().filter((pack) => pack.state.enabled);
+  }
+
+  setEnabled(kindId: string, enabled: boolean): RegisteredPackState | null {
     const pack = this.byKind.get(kindId);
     if (pack) {
       pack.state.enabled = enabled;
-      return;
+      return pack.state;
     }
-    const disabled = this.disabled.get(kindId);
-    if (disabled) {
-      disabled.enabled = enabled;
+    const invalid = this.disabled.get(kindId);
+    if (invalid) {
+      invalid.enabled = enabled;
+      return invalid;
     }
+    return null;
   }
 
   registerDataDefined(record: DataDefinedKindRecord): RegisteredPackState {

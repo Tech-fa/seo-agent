@@ -9,6 +9,8 @@ import {
   Post,
 } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
+import { toAgentHttpException } from './agent.errors.mapper';
+import { PatchAgentKindDto } from './agents.dtos';
 import { AgentsService } from './agents.service';
 import {
   DataDefinedDomainError,
@@ -19,7 +21,7 @@ import type {
   DataDefinedKindWriteInput,
 } from './data-defined.types';
 
-function mapAgentError(error: unknown): never {
+function mapDataDefinedError(error: unknown): never {
   if (error instanceof DataDefinedDomainError) {
     const status =
       error.code === DataDefinedErrorCode.KIND_ID_EXISTS ||
@@ -48,7 +50,6 @@ export class AgentsController {
   ) {}
 
   private refreshTools(): void {
-    // Lazy require avoids a static import cycle (agents → tools → instances → workspaces).
     const { ToolsService: ToolsServiceClass } =
       require('../tools/tools.service') as typeof import('../tools/tools.service');
     this.moduleRef.get(ToolsServiceClass, { strict: false }).reloadPackTools();
@@ -73,7 +74,7 @@ export class AgentsController {
       this.refreshTools();
       return { kind };
     } catch (error) {
-      mapAgentError(error);
+      mapDataDefinedError(error);
     }
   }
 
@@ -84,29 +85,27 @@ export class AgentsController {
       this.refreshTools();
       return { kind };
     } catch (error) {
-      mapAgentError(error);
+      mapDataDefinedError(error);
     }
   }
 
   @Patch(':kindId')
   patchKind(
     @Param('kindId') kindId: string,
-    @Body() body: { enabled?: boolean } & Partial<DataDefinedKindWriteInput>,
+    @Body() body: PatchAgentKindDto & Partial<DataDefinedKindWriteInput>,
   ) {
     try {
-      if (body.enabled !== undefined && Object.keys(body).length === 1) {
-        const kind = this.agents.setKindEnabled(kindId, body.enabled);
+      const keys = Object.keys(body);
+      if (body.enabled !== undefined && keys.length === 1) {
+        const kind = this.agents.patchKindEnabled(kindId, body.enabled);
         this.refreshTools();
-        return { kind };
+        return kind;
       }
       if (body.enabled !== undefined) {
-        this.agents.setKindEnabled(kindId, body.enabled);
+        this.agents.patchKindEnabled(kindId, body.enabled);
         this.refreshTools();
       }
-      const {
-        enabled: _enabled,
-        ...rest
-      } = body;
+      const { enabled: _enabled, ...rest } = body;
       const kind = this.agents.updateDataDefined(kindId, {
         id: kindId,
         name: rest.name ?? '',
@@ -121,7 +120,10 @@ export class AgentsController {
       this.refreshTools();
       return { kind };
     } catch (error) {
-      mapAgentError(error);
+      if (error instanceof DataDefinedDomainError) {
+        mapDataDefinedError(error);
+      }
+      toAgentHttpException(error);
     }
   }
 
@@ -130,8 +132,7 @@ export class AgentsController {
     try {
       return this.agents.exportDataDefined(kindId);
     } catch (error) {
-      mapAgentError(error);
+      mapDataDefinedError(error);
     }
   }
-
 }

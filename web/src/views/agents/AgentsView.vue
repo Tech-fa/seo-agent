@@ -1,69 +1,63 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
-import AgentEditor, {
-  type AgentEditorPayload,
-} from './AgentEditor.vue';
+import { onMounted, ref } from 'vue';
+import AgentEditor, { type AgentEditorPayload } from './AgentEditor.vue';
+import { useAgents } from './useAgents';
 
-interface AgentKindRow {
-  id: string;
-  name: string;
-  description: string;
-  version: string;
-  enabled: boolean;
-  problems: string[];
-  source: 'code' | 'data';
-}
+const { kinds, loading, error, refresh, setEnabled } = useAgents();
+const actionError = ref<string | null>(null);
+const togglingId = ref<string | null>(null);
 
-const kinds = ref<AgentKindRow[]>([]);
 const shareableTools = ref<
   { name: string; description: string; readOnly: boolean }[]
 >([]);
 const editorOpen = ref(false);
 const editorMode = ref<'create' | 'edit'>('create');
-const loading = ref(true);
-const error = ref('');
 
-async function load(): Promise<void> {
-  loading.value = true;
-  error.value = '';
-  const [agentsRes, toolsRes] = await Promise.all([
-    fetch('/api/agents'),
-    fetch('/api/agents/shareable-tools'),
-  ]);
-  if (!agentsRes.ok) {
-    error.value = 'Failed to load agents';
-    loading.value = false;
-    return;
-  }
-  const agentsBody = (await agentsRes.json()) as { kinds: AgentKindRow[] };
-  kinds.value = agentsBody.kinds;
+onMounted(() => {
+  void loadPage();
+});
+
+async function loadPage(): Promise<void> {
+  await refresh();
+  const toolsRes = await fetch('/api/agents/shareable-tools');
   if (toolsRes.ok) {
     const toolsBody = (await toolsRes.json()) as {
       tools: { name: string; description: string; readOnly: boolean }[];
     };
     shareableTools.value = toolsBody.tools;
   }
-  loading.value = false;
 }
 
-onMounted(() => {
-  void load();
-});
+function requirementsLabel(requires: {
+  git?: boolean;
+  connections?: { provider: string; scopes: string[] }[];
+}): string {
+  const parts: string[] = [];
+  if (requires.git) {
+    parts.push('git + origin');
+  }
+  for (const conn of requires.connections ?? []) {
+    const scopes = conn.scopes.length ? conn.scopes.join(', ') : 'any scope';
+    parts.push(`${conn.provider} (${scopes})`);
+  }
+  return parts.length ? parts.join('; ') : 'none';
+}
 
-const dataKinds = computed(() => kinds.value);
+async function onToggle(kindId: string, enabled: boolean): Promise<void> {
+  actionError.value = null;
+  togglingId.value = kindId;
+  try {
+    await setEnabled(kindId, enabled);
+  } catch (e) {
+    actionError.value = e instanceof Error ? e.message : 'Update failed';
+  } finally {
+    togglingId.value = null;
+  }
+}
 
 function openCreate(): void {
   editorMode.value = 'create';
   editorOpen.value = true;
-}
-
-async function toggleEnabled(kind: AgentKindRow): Promise<void> {
-  await fetch(`/api/agents/${encodeURIComponent(kind.id)}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ enabled: !kind.enabled }),
-  });
-  await load();
 }
 
 function toApiBody(payload: AgentEditorPayload): Record<string, unknown> {
@@ -78,18 +72,18 @@ function toApiBody(payload: AgentEditorPayload): Record<string, unknown> {
 }
 
 async function saveAgent(payload: AgentEditorPayload): Promise<void> {
-  const body = toApiBody(payload);
+  actionError.value = null;
   const res = await fetch('/api/agents', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    body: JSON.stringify(toApiBody(payload)),
   });
   if (!res.ok) {
-    error.value = 'Failed to save agent';
+    actionError.value = 'Failed to save agent';
     return;
   }
   editorOpen.value = false;
-  await load();
+  await loadPage();
 }
 </script>
 
@@ -98,37 +92,58 @@ async function saveAgent(payload: AgentEditorPayload): Promise<void> {
     <header class="header">
       <div>
         <h1>Agent kinds</h1>
-        <p class="muted">Code packs and data-defined agents.</p>
+        <p class="muted">Code packs and data-defined agents registered on this platform.</p>
       </div>
       <button type="button" data-testid="new-agent" @click="openCreate">
         New agent
       </button>
     </header>
 
-    <p v-if="error" class="error">{{ error }}</p>
+    <p v-if="error || actionError" class="error">{{ error ?? actionError }}</p>
     <p v-if="loading" class="muted">Loading…</p>
-
-    <ul v-else class="list" data-testid="agent-list">
-      <li v-for="kind in dataKinds" :key="kind.id" class="row">
-        <div>
-          <strong>{{ kind.name }}</strong>
-          <span class="badge">{{ kind.source }}</span>
-          <p class="muted">{{ kind.description }}</p>
-          <ul v-if="kind.problems.length" class="problems">
-            <li v-for="(problem, idx) in kind.problems" :key="idx">
-              {{ problem }}
-            </li>
-          </ul>
-        </div>
-        <button
-          type="button"
-          :data-testid="`toggle-${kind.id}`"
-          @click="toggleEnabled(kind)"
-        >
-          {{ kind.enabled ? 'Disable' : 'Enable' }}
-        </button>
-      </li>
-    </ul>
+    <table v-else class="table" data-testid="agent-kinds-table">
+      <thead>
+        <tr>
+          <th>Kind</th>
+          <th>Version</th>
+          <th>Requirements</th>
+          <th>Enabled</th>
+          <th>Problems</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="kind in kinds" :key="kind.id" :data-testid="`kind-row-${kind.id}`">
+          <td>
+            <strong>{{ kind.name }}</strong>
+            <span class="kind-id">{{ kind.id }}</span>
+            <span v-if="kind.source === 'data'" class="badge">data</span>
+            <p class="desc">{{ kind.description }}</p>
+          </td>
+          <td>{{ kind.version }}</td>
+          <td>{{ requirementsLabel(kind.requires) }}</td>
+          <td>
+            <label class="toggle">
+              <input
+                type="checkbox"
+                :checked="kind.enabled"
+                :disabled="kind.problems.length > 0 || togglingId === kind.id"
+                :data-testid="`enabled-${kind.id}`"
+                @change="onToggle(kind.id, ($event.target as HTMLInputElement).checked)"
+              />
+              <span>{{ kind.enabled ? 'On' : 'Off' }}</span>
+            </label>
+          </td>
+          <td>
+            <ul v-if="kind.problems.length" class="problems" data-testid="kind-problems">
+              <li v-for="(problem, index) in kind.problems" :key="index">
+                {{ problem }}
+              </li>
+            </ul>
+            <span v-else class="muted">—</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
 
     <AgentEditor
       :open="editorOpen"
@@ -153,26 +168,42 @@ async function saveAgent(payload: AgentEditorPayload): Promise<void> {
 .error {
   color: #b91c1c;
 }
-.list {
-  list-style: none;
-  padding: 0;
-  margin: 1rem 0 0;
-}
-.row {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid #e2e8f0;
-}
 .badge {
   margin-left: 0.5rem;
   font-size: 0.75rem;
   color: #475569;
 }
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+}
+th,
+td {
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  padding: 0.75rem 0.5rem;
+  vertical-align: top;
+}
+.kind-id {
+  display: block;
+  color: #64748b;
+  font-size: 0.875rem;
+}
+.desc {
+  margin: 0.35rem 0 0;
+  color: #475569;
+  font-size: 0.875rem;
+}
 .problems {
+  margin: 0;
+  padding-left: 1.1rem;
   color: #b45309;
-  margin: 0.25rem 0 0;
-  padding-left: 1.25rem;
+  font-size: 0.875rem;
+}
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 </style>

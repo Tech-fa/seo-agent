@@ -9,6 +9,7 @@ export interface AgentKindListItem {
   enabled: boolean;
   problems: string[];
   requires: PackManifest['requires'];
+  settingsSchema?: Record<string, unknown>;
   source: 'code' | 'data';
 }
 
@@ -43,7 +44,7 @@ export interface IAgentsService {
     newId?: string,
   ): AgentKindListItem;
 
-  setKindEnabled(kindId: string, enabled: boolean): AgentKindListItem;
+  patchKindEnabled(kindId: string, enabled: boolean): AgentKindListItem;
 
   getRegistered(kindId: string): RegisteredAgentPack | null;
 
