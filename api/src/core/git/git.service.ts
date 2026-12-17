@@ -2,7 +2,9 @@ import { forwardRef, Inject, Injectable } from '@nestjs/common';
 import { ulid } from 'ulid';
 import { AgentsService } from '../agents/agents.service';
 import { ChangesService } from '../changes/changes.service';
+import { INSTANCES_COLLECTION } from '../instances/instance.types';
 import { EventsService } from '../store/events.service';
+import { StoreService } from '../store/store.service';
 import { runWorkspaceBuild } from './build';
 import {
   collectLatestCommitDiff,
@@ -17,6 +19,7 @@ import type {
 import type {
   PreflightInput,
   PreflightOutcome,
+  DiffEntry,
   ProposeInput,
   ProposeOutcome,
   RevertInput,
@@ -43,6 +46,7 @@ export class GitService implements IGitService {
     @Inject(forwardRef(() => ChangesService))
     private readonly changes: ChangesService,
     private readonly events: EventsService,
+    private readonly store: StoreService,
   ) {}
 
   /** @internal tests */
@@ -71,6 +75,27 @@ export class GitService implements IGitService {
     return applyGuardSettingsPatch(input.current, input.patch);
   }
 
+  private buildPackGuardContext(
+    input: Pick<ProposeInput, 'instanceId' | 'kindId'>,
+    entries: DiffEntry[],
+  ) {
+    const doc = this.store.get(INSTANCES_COLLECTION, input.instanceId);
+    const profile = doc?.profile as
+      | Record<string, { value?: unknown }>
+      | undefined;
+    let guardSupplement: Record<string, unknown> | undefined;
+    if (input.kindId === 'seo') {
+      const rows = this.store.find('seo_rankings', {
+        filters: [{ path: 'instanceId', op: 'eq', value: input.instanceId }],
+        limit: 50_000,
+      });
+      guardSupplement = {
+        rankings: rows.map((row) => row as Record<string, unknown>),
+      };
+    }
+    return { entries, instanceProfile: profile, guardSupplement };
+  }
+
   private deletionAllowance(kindId: string, changeKind: string): number {
     const evaluators = this.agents.getEvaluators(kindId);
     const match = evaluators.find(
@@ -96,6 +121,8 @@ export class GitService implements IGitService {
       input.workspaceId,
     );
 
+    const packGuard = this.buildPackGuardContext(input, entries);
+
     const refusal = await this.guard.runGuard({
       workspacePath,
       changeKind: input.changeKind,
@@ -105,6 +132,7 @@ export class GitService implements IGitService {
       deletionAllowance: this.deletionAllowance(input.kindId, input.changeKind),
       packRules,
       guardSettings,
+      packGuard,
     });
 
     if (refusal) {
@@ -267,6 +295,7 @@ export class GitService implements IGitService {
     const guardSettings = this.changes.getWorkspaceGuardSettings(
       input.workspaceId,
     );
+    const packGuard = this.buildPackGuardContext(input, picked.entries);
     const refusal = await this.guard.runGuard({
       workspacePath,
       changeKind: input.changeKind,
@@ -276,6 +305,7 @@ export class GitService implements IGitService {
       deletionAllowance: this.deletionAllowance(input.kindId, input.changeKind),
       packRules,
       guardSettings,
+      packGuard,
     });
     if (refusal) {
       try {
@@ -416,6 +446,7 @@ export class GitService implements IGitService {
     }
 
     const reverted = await collectWorkingTreeDiff(this.git, workspacePath);
+    const packGuard = this.buildPackGuardContext(input, reverted.entries);
     const refusal = await this.guard.runGuard({
       workspacePath,
       changeKind: 'revert',
@@ -425,6 +456,7 @@ export class GitService implements IGitService {
       deletionAllowance: Number.MAX_SAFE_INTEGER,
       packRules: this.agents.getGuardRules(input.kindId),
       guardSettings: this.changes.getWorkspaceGuardSettings(input.workspaceId),
+      packGuard,
     });
     if (refusal) {
       try {

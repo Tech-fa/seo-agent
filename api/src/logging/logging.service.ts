@@ -67,8 +67,11 @@ export class LoggingService implements OnModuleDestroy {
   }
 
   getLogFilePathForToday(): string {
-    const date = new Date().toISOString().slice(0, 10);
-    return join(this.getLogDirectory(), `app-${date}.log`);
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return join(this.getLogDirectory(), `app-${y}-${m}-${d}.log`);
   }
 
   onModuleDestroy(): void {

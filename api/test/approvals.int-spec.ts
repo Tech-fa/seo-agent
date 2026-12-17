@@ -31,7 +31,7 @@ describe('approvals integration (AC-1)', () => {
     events.attachForTests(sqlite);
     const agents = new AgentsService(store);
     agents.registerPackForTests(testPack);
-    const git = createGitServiceForTests(agents, events);
+    const git = createGitServiceForTests(agents, events, store);
     const mail = createMailServiceStub() as unknown as MailService;
     const approvals = new ApprovalsService(store, events, agents, mail, git);
     const passContext = new PassContextStore();

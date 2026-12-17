@@ -1,0 +1,166 @@
+import { defineAgentPack } from '../../core/sdk';
+import { rediscoveryEligibilityRule } from './discovery';
+import { seoGuardRules } from './guard';
+import { computeSeoHeadline } from './headline';
+import { seoProfileSchema } from './profile-schema';
+import { SEO_DISCOVERY_TASK_SLUG } from './seed-catalog';
+import { seoSeedTasks } from './seed-tasks';
+import { seoSettingsSchema } from './settings-schema';
+
+const seoPack = defineAgentPack({
+  manifest: {
+    id: 'seo',
+    name: 'SEO agent',
+    version: '0.1.0',
+    description:
+      'An SEO employee for a site repo: discovery, guarded on-page edits, index, outreach and measurement.',
+    rolePrompt:
+      'You are an SEO specialist for this site. Work from the instance profile, Search Console data and tasks in the catalog. Never use link-disavow tools, never use the Indexing API, and never scrape Google result pages.',
+    blockedUrlPatterns: [
+      'https://www.google.com/search*',
+      'https://google.com/search*',
+    ],
+    requires: {
+      git: true,
+      connections: [
+        {
+          provider: 'google',
+          scopes: [
+            'https://www.googleapis.com/auth/webmasters',
+            'https://www.googleapis.com/auth/analytics.readonly',
+          ],
+        },
+      ],
+      capabilities: ['browser', 'mail', 'git'],
+    },
+  },
+  contactLedgerRule: {
+    firstContactPerDomain: true,
+    followUps: 1,
+    followUpAfterDays: 7,
+  },
+  settingsSchema: seoSettingsSchema,
+  profileSchema: seoProfileSchema,
+  seedTasks: seoSeedTasks,
+  summaryProviders: [
+    {
+      id: 'rankings',
+      title: 'Rankings',
+      summarize: async (ctx) => {
+        const metric = computeSeoHeadline(ctx.store, ctx.instanceId);
+        return `Organic clicks (28d): ${metric.value} (${metric.trend >= 0 ? '+' : ''}${metric.trend}% vs prior 28d)`;
+      },
+    },
+    {
+      id: 'findings',
+      title: 'Findings',
+      summarize: async (ctx) => {
+        const count = ctx.store.count('seo_findings', {
+          instanceId: ctx.instanceId,
+        });
+        return `Open technical findings: ${count}`;
+      },
+    },
+    {
+      id: 'index_state',
+      title: 'Index state',
+      summarize: async (ctx) => {
+        const count = ctx.store.count('seo_index_state', {
+          instanceId: ctx.instanceId,
+        });
+        return `Index state rows: ${count}`;
+      },
+    },
+    {
+      id: 'changes_observation',
+      title: 'Changes under observation',
+      summarize: async (ctx) => {
+        const changes = ctx.store.find('changes', {
+          filters: [
+            { path: 'instanceId', op: 'eq', value: ctx.instanceId },
+            { path: 'state', op: 'eq', value: 'observing' },
+          ],
+          limit: 20,
+        });
+        return `Changes observing: ${changes.length}`;
+      },
+    },
+    {
+      id: 'contacts',
+      title: 'Contact ledger',
+      summarize: async (ctx) => {
+        const count = ctx.store.count('contacts', {
+          instanceId: ctx.instanceId,
+        });
+        return `Outreach contacts logged: ${count}`;
+      },
+    },
+  ],
+  guardRules: seoGuardRules,
+  actionTypes: [
+    {
+      id: 'pageChange',
+      label: 'On-page change',
+      defaultApproval: 'auto',
+      budgetKey: 'pageChange',
+    },
+    {
+      id: 'newPage',
+      label: 'New page',
+      defaultApproval: 'approve',
+      budgetKey: 'newPage',
+    },
+    {
+      id: 'directorySubmission',
+      label: 'Directory submission',
+      defaultApproval: 'approve',
+    },
+    {
+      id: 'outreach',
+      label: 'Outreach email',
+      defaultApproval: 'approve',
+      budgetKey: 'outreach',
+    },
+    {
+      id: 'requestIndexing',
+      label: 'Request indexing',
+      defaultApproval: 'auto',
+      budgetKey: 'indexRequest',
+    },
+  ],
+  budgets: [
+    { key: 'pageChange', period: 'day', default: 2 },
+    { key: 'newPage', period: 'week', default: 1 },
+    { key: 'outreach', period: 'day', default: 3 },
+    { key: 'indexRequest', period: 'day', default: 10 },
+  ],
+  discoveryTask: { taskSlug: SEO_DISCOVERY_TASK_SLUG },
+  viewableCollections: [
+    { name: 'seo_rankings', description: 'Search Console page × query × date' },
+    { name: 'seo_findings', description: 'Technical SEO findings' },
+    { name: 'seo_index_state', description: 'URL index inspection snapshots' },
+    { name: 'seo_pages', description: 'Crawl page facts' },
+  ],
+  eligibilityRules: [
+    {
+      id: 'rediscovery-file-threshold',
+      description:
+        'Rediscover only when more than 20 files changed since last discovery',
+      check: rediscoveryEligibilityRule,
+    },
+  ],
+});
+
+export default seoPack;
+export { computeSeoHeadline } from './headline';
+export {
+  inspectSeoGuard,
+  seoGuardAllowsChange,
+  SEO_GUARD_RULE_IDS,
+} from './guard';
+export {
+  isRediscoveryEligible,
+  profileValidationErrors,
+  validateSeoDiscoveryProfile,
+} from './discovery';
+export { SEO_SECTION_3_TASK_SLUGS } from './seed-catalog';

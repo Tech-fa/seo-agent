@@ -1,5 +1,6 @@
 import type { IEventsService } from '../store/events.service.interface';
 import type { IStoreService } from '../store/store.service.interface';
+import type { PackEvaluator } from './evaluator';
 
 export type ApprovalMode = 'auto' | 'approve';
 
@@ -28,8 +29,6 @@ export interface PackManifest {
     connections?: PackConnectionRequirement[];
     capabilities?: PackCapability[];
   };
-  /** Glob URL patterns this kind refuses in browser.open (FR-BRW-04). */
-  blockedUrlPatterns?: string[];
 }
 
 export interface PackSeedTaskLimits {
@@ -84,9 +83,20 @@ export interface PackSummaryProvider {
   summarize: (ctx: PackSummaryContext) => Promise<string>;
 }
 
+export interface PackGuardDiffEntry {
+  path: string;
+  previousPath?: string;
+  change: 'added' | 'modified' | 'deleted' | 'renamed';
+}
+
 export interface PackGuardContext {
   workspacePath: string;
   diff: string;
+  entries?: PackGuardDiffEntry[];
+  /** Instance profile document (platform field map); packs read their discovery shape from `.value`. */
+  instanceProfile?: Record<string, { value?: unknown }>;
+  /** Optional pack-specific guard inputs (e.g. SEO rankings rows for URL rules). */
+  guardSupplement?: Record<string, unknown>;
 }
 
 export interface PackGuardRule {

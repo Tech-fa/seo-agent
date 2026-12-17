@@ -93,7 +93,7 @@ function createHarness() {
   );
 
   const passContext = new PassContextStore();
-  const git = createGitServiceForTests(agents, events);
+  const git = createGitServiceForTests(agents, events, store);
   const tools = new ToolsService(
     store,
     events,

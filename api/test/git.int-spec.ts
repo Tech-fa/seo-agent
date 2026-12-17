@@ -28,7 +28,7 @@ function createHarness(gitFn?: GitExecFn) {
   const agents = new AgentsService(store);
   agents.registerPackForTests(testPack);
   const changes = new ChangesService();
-  const gitService = new GitService(agents, changes, events);
+  const gitService = new GitService(agents, changes, events, store);
   gitService.attachGitForTests(gitFn ?? defaultGitExec);
   return {
     gitService,
