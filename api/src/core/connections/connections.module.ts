@@ -6,7 +6,11 @@ import { ConnectionsController } from './connections.controller';
 import { ConnectionsService } from './connections.service';
 
 @Module({
-  imports: [StoreModule, AgentsModule, forwardRef(() => InstancesModule)],
+  imports: [
+    StoreModule,
+    forwardRef(() => AgentsModule),
+    forwardRef(() => InstancesModule),
+  ],
   controllers: [ConnectionsController],
   providers: [ConnectionsService],
   exports: [ConnectionsService],

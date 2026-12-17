@@ -1,0 +1,146 @@
+import type {
+  IConnectionsService,
+  IStoreService,
+} from '../../../core/sdk';
+import { computeDataThrough } from './dates';
+import { pullWindow, storeRankingRows } from './rankings-store';
+import type {
+  SearchAnalyticsRow,
+  SearchConsoleClient,
+  SeoRankingRow,
+} from './types';
+import {
+  DATA_LAG_DAYS,
+  FIRST_RUN_MONTHS,
+  SCROLL_ROW_LIMIT,
+} from './types';
+
+export function mapAnalyticsRows(rows: SearchAnalyticsRow[]): SeoRankingRow[] {
+  return rows.map((row) => {
+    const [page, query, date] = row.keys;
+    return {
+      page,
+      query,
+      date,
+      clicks: row.clicks,
+      impressions: row.impressions,
+      ctr: row.ctr,
+      position: row.position,
+    };
+  });
+}
+
+export async function pullSearchAnalytics(
+  client: SearchConsoleClient,
+  store: IStoreService,
+  input: {
+    instanceId: string;
+    workspaceId: string;
+    siteUrl: string;
+    now?: Date;
+  },
+): Promise<{ rowCount: number; dataThrough: string }> {
+  const now = input.now ?? new Date();
+  const dataThrough = computeDataThrough(now);
+  const { startDate } = pullWindow(
+    store,
+    input.instanceId,
+    now,
+    FIRST_RUN_MONTHS,
+  );
+  const endDate = dataThrough;
+
+  let startRow = 0;
+  const allRows: SeoRankingRow[] = [];
+  for (;;) {
+    const page = await client.querySearchAnalytics({
+      siteUrl: input.siteUrl,
+      startDate,
+      endDate,
+      startRow,
+      rowLimit: SCROLL_ROW_LIMIT,
+    });
+    if (page.length === 0) {
+      break;
+    }
+    allRows.push(...mapAnalyticsRows(page));
+    if (page.length < SCROLL_ROW_LIMIT) {
+      break;
+    }
+    startRow += page.length;
+  }
+
+  storeRankingRows(store, input.instanceId, input.workspaceId, allRows, dataThrough);
+  return { rowCount: allRows.length, dataThrough };
+}
+
+export function createGoogleSearchConsoleClient(
+  connections: IConnectionsService,
+): Promise<SearchConsoleClient> {
+  return createClientFromConnections(connections);
+}
+
+async function createClientFromConnections(
+  connections: IConnectionsService,
+): Promise<SearchConsoleClient> {
+  const { google } = await import('googleapis');
+  const auth = await connections.getClient('google', [
+    'https://www.googleapis.com/auth/webmasters',
+  ]);
+  const searchconsole = google.searchconsole({ version: 'v1', auth });
+
+  return {
+    async listSites() {
+      const res = await connections.request(() => searchconsole.sites.list());
+      const entries = res.data.siteEntry ?? [];
+      return entries
+        .map((e) => e.siteUrl)
+        .filter((u): u is string => typeof u === 'string');
+    },
+    async querySearchAnalytics(request) {
+      const res = await connections.request(() =>
+        searchconsole.searchanalytics.query({
+          siteUrl: request.siteUrl,
+          requestBody: {
+            startDate: request.startDate,
+            endDate: request.endDate,
+            dimensions: ['page', 'query', 'date'],
+            searchType: 'web',
+            rowLimit: request.rowLimit,
+            startRow: request.startRow,
+          },
+        }),
+      );
+      const rows = res.data.rows ?? [];
+      return rows.map((row) => ({
+        keys: (row.keys ?? []).map(String),
+        clicks: row.clicks ?? 0,
+        impressions: row.impressions ?? 0,
+        ctr: row.ctr ?? 0,
+        position: row.position ?? 0,
+      }));
+    },
+    async listSitemaps(siteUrl) {
+      return connections.request(() =>
+        searchconsole.sitemaps.list({ siteUrl }),
+      );
+    },
+    async submitSitemap(siteUrl, feedpath) {
+      return connections.request(() =>
+        searchconsole.sitemaps.submit({ siteUrl, feedpath }),
+      );
+    },
+    async inspectUrl(siteUrl, inspectionUrl) {
+      return connections.request(() =>
+        searchconsole.urlInspection.index.inspect({
+          requestBody: {
+            inspectionUrl,
+            siteUrl,
+          },
+        }),
+      );
+    },
+  };
+}
+
+export { DATA_LAG_DAYS };

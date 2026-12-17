@@ -1,4 +1,6 @@
+import type { IConnectionsService } from '../connections/connections.service.interface';
 import type { IEventsService } from '../store/events.service.interface';
+import type { IInstancesService } from '../instances/instances.service.interface';
 import type { IStoreService } from '../store/store.service.interface';
 import type { InstanceRecord } from '../instances/instance.types';
 import type { PackToolContext } from '../sdk/pack-types';
@@ -11,6 +13,8 @@ export function buildToolContext(params: {
   events: IEventsService;
   run: RunRecord | null;
   workspaceWideReadOnly?: boolean;
+  connections?: IConnectionsService;
+  instances?: IInstancesService;
 }): ToolContext {
   const scoped = createScopedStore(params.store, {
     workspaceId: params.instance.workspaceId,
@@ -24,6 +28,8 @@ export function buildToolContext(params: {
     events: params.events,
     workspaceId: params.instance.workspaceId,
     instanceId: params.instance.id,
+    connections: params.connections,
+    instances: params.instances,
   };
 
   return {

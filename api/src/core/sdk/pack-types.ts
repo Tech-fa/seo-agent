@@ -1,4 +1,6 @@
+import type { IConnectionsService } from '../connections/connections.service.interface';
 import type { IEventsService } from '../store/events.service.interface';
+import type { IInstancesService } from '../instances/instances.service.interface';
 import type { IStoreService } from '../store/store.service.interface';
 import type { PackEvaluator } from './evaluator';
 
@@ -57,6 +59,8 @@ export interface PackToolContext {
   events: IEventsService;
   workspaceId: string;
   instanceId: string;
+  connections?: IConnectionsService;
+  instances?: IInstancesService;
 }
 
 export interface PackToolDefinition<TInput = Record<string, unknown>> {
@@ -173,6 +177,10 @@ export interface PackViewableCollection {
 export interface PackJobContext {
   store: IStoreService;
   events: IEventsService;
+  connections?: IConnectionsService;
+  instances?: IInstancesService;
+  /** Set by the platform job runner for scheduled pack jobs. */
+  jobTrigger?: 'startup' | 'cron';
 }
 
 export interface PackJob {

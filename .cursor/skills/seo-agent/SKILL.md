@@ -263,6 +263,14 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 ## SEO pack (WI-3022)
 
 - **Path:** `api/src/agents/seo/` — kind id `seo`; manifest (git, Google webmasters + analytics.readonly, browser/mail/git), blocked Google SERP URLs, settings/profile JSON schemas, four budgets, five action types, mandatory guard rules, section 3 seed tasks + `discover-site`, rediscovery eligibility (>20 files), headline clicks metric, five summary providers.
+
+## Search Console (WI-3023)
+
+- **Path:** `api/src/agents/seo/search-console/` — property match (`property-match.ts`), daily pull job (`sync.ts` + pack job `search-console-pull` at `0 6 * * *` local), `seo_rankings` / `seo_pull_state` / `seo_index_state` collections, tools `rankings.query`, `sitemaps.list`, `sitemaps.submit`, `index.inspect` (1,800 inspections/day), rankings summary provider (top pages, movers, `dataThrough` freshness).
+- **Platform:** `PackJobsService` runs pack `jobs` on startup (stale pull) and cron (`api/src/core/agents/pack-jobs.service.ts`); `PackToolContext` / `PackJobContext` pass optional `connections` and `instances` from the tool runner.
+- **Settings:** `searchConsoleProperty`, `searchConsoleForceRefresh` (bypass once-per-day limit).
+- **Fixtures:** `api/src/agents/seo/search-console/fixtures/search-analytics.ts` for unit tests (no live Google).
+- **Tests:** `property-match.spec.ts`, `pull.spec.ts`, `tools.spec.ts`.
 - **Guard:** `api/src/agents/seo/guard/` — diff inspectors for robots, noindex, canonicals, redirects (HTML, Vite/Vue, Next/Nuxt/Astro, Netlify `_redirects`, `vercel.json`, nginx), sitemap removals, outside-source paths, and URL changes when `seo_rankings` shows 90-day impressions. Git passes `instanceProfile` and rankings snapshot via extended `PackGuardContext`.
 - **Fixtures:** `api/test/fixtures/sites/static` and `spa` (small git repos for manual discovery in `docs/verification/WI-3022.md`).
 - **Tests:** `api/src/agents/seo/*.spec.ts` (pack, guard, safety, discovery, headline).

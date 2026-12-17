@@ -1,4 +1,10 @@
-import { forwardRef, Inject, Injectable, OnModuleInit } from '@nestjs/common';
+import {
+  forwardRef,
+  Inject,
+  Injectable,
+  OnModuleInit,
+  Optional,
+} from '@nestjs/common';
 import { LISTEN_HOST, resolvePort } from '../../config/app.config';
 import type { AcpMcpServerConfig } from '../agent-session/acp.types';
 import { AgentsService } from '../agents/agents.service';
@@ -17,6 +23,8 @@ import { PassContextStore } from './pass-context.store';
 import { resolveMcpBridgeEntrypoint } from './mcp-bridge-path';
 import { redactValue, summarizeToolResult } from './redactor';
 import { buildToolContext } from './tool-context';
+import { ConnectionsService } from '../connections/connections.service';
+import type { IConnectionsService } from '../connections/connections.service.interface';
 import { ApprovalsService } from '../approvals/approvals.service';
 import type { IApprovalsService } from '../approvals/approvals.service.interface';
 import { BrowserService } from '../browser/browser.service';
@@ -66,6 +74,9 @@ export class ToolsService implements IToolsService, OnModuleInit {
     private readonly mail: IMailService,
     @Inject(forwardRef(() => ApprovalsService))
     private readonly approvals: IApprovalsService,
+    @Optional()
+    @Inject(forwardRef(() => ConnectionsService))
+    private readonly connections?: IConnectionsService,
   ) {}
 
   onModuleInit(): void {
@@ -204,6 +215,8 @@ export class ToolsService implements IToolsService, OnModuleInit {
       events: this.events,
       run,
       workspaceWideReadOnly: tool?.workspaceWide && tool.readOnly,
+      connections: this.connections,
+      instances: this.instances,
     });
 
     const kindAccess: ToolAccessContext = {
