@@ -1,6 +1,7 @@
 import { Module, forwardRef } from '@nestjs/common';
 import { AgentsModule } from '../agents/agents.module';
 import { GitModule } from '../git/git.module';
+import { InstancesModule } from '../instances/instances.module';
 import { MailModule } from '../mail/mail.module';
 import { StoreModule } from '../store/store.module';
 import { ApprovalsController } from './approvals.controller';
@@ -12,6 +13,7 @@ import { ApprovalsService } from './approvals.service';
     AgentsModule,
     forwardRef(() => MailModule),
     forwardRef(() => GitModule),
+    forwardRef(() => InstancesModule),
   ],
   controllers: [ApprovalsController],
   providers: [ApprovalsService],

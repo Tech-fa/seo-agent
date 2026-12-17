@@ -56,6 +56,10 @@ export interface IAgentsService {
     kindId: string,
   ): RegisteredAgentPack['contributions']['summaryProviders'];
 
+  getHeadlineProvider(
+    kindId: string,
+  ): RegisteredAgentPack['contributions']['headlineProvider'];
+
   getGuardRules(kindId: string): RegisteredAgentPack['contributions']['guardRules'];
 
   getActionTypes(kindId: string): RegisteredAgentPack['contributions']['actionTypes'];

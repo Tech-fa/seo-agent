@@ -89,6 +89,18 @@ export interface PackGuardDiffEntry {
   change: 'added' | 'modified' | 'deleted' | 'renamed';
 }
 
+export type PackHeadlineTrend = 'up' | 'down' | 'flat';
+
+export interface PackHeadlineMetric {
+  label: string;
+  value: string;
+  trend: PackHeadlineTrend;
+}
+
+export interface PackHeadlineProvider {
+  headline: (ctx: PackSummaryContext) => Promise<PackHeadlineMetric>;
+}
+
 export interface PackGuardContext {
   workspacePath: string;
   diff: string;
@@ -192,6 +204,7 @@ export interface AgentPack {
   seedTasks?: PackSeedTask[];
   tools?: PackToolDefinition[];
   summaryProviders?: PackSummaryProvider[];
+  headlineProvider?: PackHeadlineProvider;
   guardRules?: PackGuardRule[];
   actionTypes?: PackActionType[];
   actionExecutors?: PackActionExecutor[];

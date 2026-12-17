@@ -1,4 +1,4 @@
-import { forwardRef, Inject, Injectable } from '@nestjs/common';
+import { forwardRef, Inject, Injectable, Optional } from '@nestjs/common';
 import { ulid } from 'ulid';
 import { AgentsService } from '../agents/agents.service';
 import { GitService } from '../git/git.service';
@@ -8,6 +8,7 @@ import { MailService } from '../mail/mail.service';
 import type { OutboundMailDraft } from '../mail/mail.service.interface';
 import { EventsService } from '../store/events.service';
 import { StoreService } from '../store/store.service';
+import { OverviewService } from '../instances/overview.service';
 import { summarizeApprovalFeedback } from './approval-summary';
 import { executeApproval } from './approval-executor';
 import {
@@ -37,6 +38,9 @@ export class ApprovalsService implements IApprovalsService {
     private readonly mail: MailService,
     @Inject(forwardRef(() => GitService))
     private readonly git: GitService,
+    @Optional()
+    @Inject(forwardRef(() => OverviewService))
+    private readonly overview?: OverviewService,
   ) {}
 
   resolveApprovalMode(instanceId: string, actionType: string): 'auto' | 'approve' {
@@ -88,6 +92,7 @@ export class ApprovalsService implements IApprovalsService {
       'approval.requested',
       { approvalId: doc.id, actionType: input.actionType },
     );
+    void this.overview?.notifyInstanceChanged(input.instanceId);
     return doc as unknown as ApprovalRecord;
   }
 
@@ -149,6 +154,7 @@ export class ApprovalsService implements IApprovalsService {
       'approval.approved',
       { approvalId: id },
     );
+    void this.overview?.notifyInstanceChanged(current.instanceId);
     return doc as unknown as ApprovalRecord;
   }
 
@@ -170,6 +176,7 @@ export class ApprovalsService implements IApprovalsService {
       'approval.rejected',
       { approvalId: id },
     );
+    void this.overview?.notifyInstanceChanged(current.instanceId);
     return doc as unknown as ApprovalRecord;
   }
 

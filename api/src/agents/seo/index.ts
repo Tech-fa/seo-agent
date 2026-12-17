@@ -42,6 +42,17 @@ const seoPack = defineAgentPack({
   settingsSchema: seoSettingsSchema,
   profileSchema: seoProfileSchema,
   seedTasks: seoSeedTasks,
+  headlineProvider: {
+    headline: async (ctx) => {
+      const metric = computeSeoHeadline(ctx.store, ctx.instanceId);
+      return {
+        label: metric.label,
+        value: String(metric.value),
+        trend:
+          metric.trend > 0 ? 'up' : metric.trend < 0 ? 'down' : ('flat' as const),
+      };
+    },
+  },
   summaryProviders: [
     {
       id: 'rankings',
