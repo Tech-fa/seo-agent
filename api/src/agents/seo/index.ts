@@ -19,6 +19,7 @@ import {
   runSitemapStaleSubmitJob,
   summarizeIndexCoverage,
 } from './index-coverage';
+import { onpageTools } from './onpage';
 import { seoSettingsSchema } from './settings-schema';
 
 const seoPack = defineAgentPack({
@@ -206,6 +207,7 @@ const seoPack = defineAgentPack({
     ...experienceTools,
     ...analyticsTools,
     ...indexCoverageTools,
+    ...onpageTools,
   ],
   jobs: [
     {

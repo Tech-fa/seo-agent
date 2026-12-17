@@ -26,6 +26,26 @@ function task(
   };
 }
 
+function taskWithMeta(
+  slug: (typeof SEO_SECTION_3_TASK_SLUGS)[number],
+): PackSeedTask {
+  const meta = SECTION_3_META[slug];
+  return {
+    slug,
+    name: meta.name,
+    group: meta.group,
+    instructions: meta.instructions,
+    doneLooksLike: 'Task outcome recorded on the run.',
+    allowedTools: meta.tools ?? [...BASE_TOOLS],
+    limits: meta.limits,
+    seedVersion: taskSeedVersion(meta),
+  };
+}
+
+function taskSeedVersion(meta: { seedVersion?: number }): number {
+  return meta.seedVersion ?? 1;
+}
+
 const SECTION_3_META: Record<
   (typeof SEO_SECTION_3_TASK_SLUGS)[number],
   {
@@ -34,6 +54,7 @@ const SECTION_3_META: Record<
     instructions: string;
     tools?: string[];
     limits?: PackSeedTask['limits'];
+    seedVersion?: number;
   }
 > = {
   'crawl-site': {
@@ -104,38 +125,46 @@ const SECTION_3_META: Record<
   'review-important-url': {
     name: 'Review an important URL',
     group: 'on-page',
-    instructions: 'Review on-page elements for a high-traffic URL.',
-    tools: ['seo.onpage.review'],
+    instructions:
+      'Call seo.onpage.importantUrls, pick one URL, then seo.onpage.review(url). Record gaps but do not edit yet unless a later task applies.',
+    tools: ['seo.onpage.importantUrls', 'seo.onpage.review'],
+    seedVersion: 2,
   },
   'rewrite-title-meta': {
     name: 'Rewrite weak title or meta',
     group: 'on-page',
     instructions:
-      'Rewrite title or meta description when CTR evidence supports it, then propose the change.',
+      'Call seo.onpage.ctrGap for the URL. Rewrite title or meta only when weakTitleOrMeta is true; keep main query terms. Edit source files from the profile inventory, then git.propose with kind page, changeKind targets as the URL, and action pageChange.',
     tools: ['seo.onpage.ctrGap', 'git.propose'],
     limits: { budgetKey: 'pageChange', actionType: 'pageChange' },
+    seedVersion: 2,
   },
   'add-missing-schema': {
     name: 'Add missing schema',
     group: 'on-page',
-    instructions: 'Add valid JSON-LD that matches visible content.',
+    instructions:
+      'Review the URL with seo.onpage.review. Add JSON-LD that matches visible content and passes crawl validation. Edit profile source files, then git.propose kind page with the URL as target.',
     tools: ['seo.onpage.review', 'git.propose'],
     limits: { budgetKey: 'pageChange', actionType: 'pageChange' },
+    seedVersion: 2,
   },
   'add-internal-links': {
     name: 'Add internal links',
     group: 'on-page',
-    instructions: 'Add or fix internal links with descriptive anchors.',
+    instructions:
+      'Use seo.onpage.linkCandidates for the target URL. Add up to three internal links with descriptive, varied anchors from the returned sources, or fix a broken internal link to the correct live URL. git.propose kind page with targets listing each changed URL.',
     tools: ['seo.onpage.linkCandidates', 'git.propose'],
     limits: { budgetKey: 'pageChange', actionType: 'pageChange' },
+    seedVersion: 2,
   },
   'resolve-cannibalization': {
     name: 'Resolve cannibalization',
     group: 'on-page',
     instructions:
-      'Differentiate competing pages on the same queries without changing URLs.',
+      'Run seo.onpage.cannibalization, pick one pair, keep keepUrl and differentiate differentiateUrl using titles, headings and links only (never change URLs; redirect is a recommendation). git.propose kind page targeting both URLs.',
     tools: ['seo.onpage.cannibalization', 'git.propose'],
     limits: { budgetKey: 'pageChange', actionType: 'pageChange' },
+    seedVersion: 2,
   },
   'find-gap-cluster': {
     name: 'Find a gap cluster',
@@ -219,15 +248,5 @@ export const seoSeedTasks: PackSeedTask[] = [
     'Map the production domain, framework, rendering, sources, build command and page inventory. Write the profile with evidence.',
     ['profile.write', 'store.read', 'browser.open'],
   ),
-  ...SEO_SECTION_3_TASK_SLUGS.map((slug) => {
-    const meta = SECTION_3_META[slug];
-    return task(
-      slug,
-      meta.name,
-      meta.group,
-      meta.instructions,
-      meta.tools ?? [...BASE_TOOLS],
-      meta.limits,
-    );
-  }),
+  ...SEO_SECTION_3_TASK_SLUGS.map((slug) => taskWithMeta(slug)),
 ];

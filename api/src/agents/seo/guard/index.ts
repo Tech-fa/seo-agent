@@ -1,4 +1,8 @@
 import type { PackGuardRule } from '../../../core/sdk';
+import {
+  checkOnpageEvidenceGate,
+  SEO_ONPAGE_EVIDENCE_RULE_ID,
+} from '../onpage/evidence-gate';
 import { inspectSeoGuard, SEO_GUARD_RULE_IDS } from './inspect';
 
 function rule(id: string, description: string): PackGuardRule {
@@ -37,6 +41,12 @@ export const seoGuardRules: PackGuardRule[] = [
     SEO_GUARD_RULE_IDS.urlImpressions,
     'Refuse changing the URL of a page with impressions in the last 90 days',
   ),
+  {
+    id: SEO_ONPAGE_EVIDENCE_RULE_ID,
+    description: 'missing_evidence',
+    mandatory: true,
+    check: (ctx) => checkOnpageEvidenceGate(ctx),
+  },
 ];
 
 export {

@@ -52,6 +52,8 @@ export interface ProposeInput {
   draftApprovalId?: string;
   /** Revert flow: skip deletion limits and allow revert commits. */
   isRevert?: boolean;
+  /** Active pass run id — pack guard may read tool evidence from the run. */
+  runId?: string;
 }
 
 export type ProposeOutcome =
