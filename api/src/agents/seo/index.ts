@@ -11,6 +11,11 @@ import { seoProfileSchema } from './profile-schema';
 import { SEO_DISCOVERY_TASK_SLUG } from './seed-catalog';
 import { seoSeedTasks } from './seed-tasks';
 import { seoCrawlTools } from './crawl/tools';
+import {
+  seoNewPageRankEvaluator,
+  seoOverviewSeedView,
+  seoPageRankEvaluator,
+} from './evaluator';
 import { experienceTools } from './experience';
 import { analyticsTools, runGa4AnalyticsJob } from './analytics';
 import {
@@ -56,7 +61,9 @@ const seoPack = defineAgentPack({
   settingsSchema: seoSettingsSchema,
   profileSchema: seoProfileSchema,
   seedTasks: seoSeedTasks,
+  evaluators: [seoPageRankEvaluator, seoNewPageRankEvaluator],
   seedViews: [
+    seoOverviewSeedView,
     {
       slug: 'technical-findings',
       title: 'Technical findings',
@@ -230,17 +237,17 @@ const seoPack = defineAgentPack({
     },
   ],
   viewableCollections: [
-    { name: 'seo_rankings', description: 'Search Console page × query × date' },
-    { name: 'seo_findings', description: 'Technical SEO findings' },
-    { name: 'seo_index_state', description: 'URL index inspection snapshots' },
-    { name: 'seo_index_coverage', description: 'Index coverage reports' },
-    { name: 'seo_index_decisions', description: 'Per-URL index / exclude decisions' },
-    { name: 'seo_index_followups', description: 'Post-request indexing confirmations' },
-    { name: 'seo_sitemap_tracking', description: 'Sitemap hash and submission state' },
-    { name: 'seo_pages', description: 'Crawl page facts' },
-    { name: 'seo_crawls', description: 'Crawl run metadata' },
-    { name: 'seo_psi', description: 'PageSpeed Insights CrUX and lab snapshots' },
-    { name: 'seo_analytics', description: 'GA4 sessions and key events by landing page' },
+    { name: 'rankings', description: 'Search Console page × query × date' },
+    { name: 'findings', description: 'Technical SEO findings' },
+    { name: 'index_state', description: 'URL index inspection snapshots' },
+    { name: 'index_coverage', description: 'Index coverage reports' },
+    { name: 'index_decisions', description: 'Per-URL index / exclude decisions' },
+    { name: 'index_followups', description: 'Post-request indexing confirmations' },
+    { name: 'sitemap_tracking', description: 'Sitemap hash and submission state' },
+    { name: 'pages', description: 'Crawl page facts' },
+    { name: 'crawls', description: 'Crawl run metadata' },
+    { name: 'psi', description: 'PageSpeed Insights CrUX and lab snapshots' },
+    { name: 'analytics', description: 'GA4 sessions and key events by landing page' },
   ],
   eligibilityRules: [
     {

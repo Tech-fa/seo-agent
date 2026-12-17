@@ -272,6 +272,13 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Fixtures:** `api/src/agents/seo/search-console/fixtures/search-analytics.ts` for unit tests (no live Google).
 - **Tests:** `property-match.spec.ts`, `pull.spec.ts`, `tools.spec.ts`.
 
+## SEO ranking evaluator (WI-3027)
+
+- **Code:** `api/src/agents/seo/evaluator/` — `page` and `newPage` pack evaluators (`seoPageRankEvaluator`, `seoNewPageRankEvaluator`): 28-day baseline (queries with ≥10 impressions, weighted position), live check every 15 minutes for 48 hours (`seo_change_live` expectations + fetch / `seo_pages` Chrome render), observation window from first post-live URL Inspection crawl or +7 days for 21 days, verdict vs site control (excluding pages touched by any change in baseline or window), thresholds from `settings.measurementThresholds`.
+- **Evidence:** per-query before/after and `dailySeries` on the change; platform `beforeAfter` view when lifecycle completes.
+- **Views:** seed `overview` — four line widgets (clicks, impressions, weighted position, key events from `seo_analytics`) with change markers from `changes.recordedAt`; pack `viewableCollections` local names (`rankings`, `analytics`, …) map to store collections `seo_rankings`, `seo_analytics`, etc.
+- **Tests:** `baseline.spec.ts`, `window.spec.ts`, `verdict.spec.ts`, `evidence.spec.ts`.
+
 ## Page experience and GA4 (WI-3025)
 
 - **Experience:** `api/src/agents/seo/experience/` — PSI v5 mobile/desktop (`seo.psi.run`), CrUX + lab in `seo_psi`, CWV and mobile findings in `seo_findings`, PSI key via `IConnectionsService.getPageSpeedInsightsApiKey()` (`secrets.json` → `pageSpeedInsightsApiKey`). Mobile layout at 390×844 uses `browser.setViewport` + `browser.evaluatePage`.
@@ -302,6 +309,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- WI-3027: SEO ranking evaluators for `page` and `newPage`, measurement overview seed view, viewable-collection local names aligned to store tables, and baseline/window/verdict/evidence unit specs.
 - WI-3026: Index coverage report, index decisions, sitemap staleness submit job, Search Console request-indexing flow with 7-day follow-ups, and `seo.index.*` tools.
 - WI-3025: PSI/CrUX experience checks, GA4 daily pull, `seo.psi.run` / `seo.analytics.query`, and landing-conversions seed view.
 - WI-3024: Technical SEO crawler with findings, crawl diff, `seo.crawl.*` / `seo.findings.list` tools, seed findings view, and HTTP fixture integration tests.
