@@ -272,6 +272,13 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Fixtures:** `api/src/agents/seo/search-console/fixtures/search-analytics.ts` for unit tests (no live Google).
 - **Tests:** `property-match.spec.ts`, `pull.spec.ts`, `tools.spec.ts`.
 
+## Page experience and GA4 (WI-3025)
+
+- **Experience:** `api/src/agents/seo/experience/` — PSI v5 mobile/desktop (`seo.psi.run`), CrUX + lab in `seo_psi`, CWV and mobile findings in `seo_findings`, PSI key via `IConnectionsService.getPageSpeedInsightsApiKey()` (`secrets.json` → `pageSpeedInsightsApiKey`). Mobile layout at 390×844 uses `browser.setViewport` + `browser.evaluatePage`.
+- **Analytics:** `api/src/agents/seo/analytics/` — GA4 property match from Admin `accountSummaries`, daily `runReport` into `seo_analytics`, job `ga4-analytics-pull`, tool `seo.analytics.query`, seed view `landing-conversions`.
+- **Specs:** `docs/agents/seo/experience-spec.md`, `docs/agents/seo/analytics-spec.md`.
+- **Tests:** `experience/psi.spec.ts`, `analytics/ga4.spec.ts`, `api/test/mobile-check.int-spec.ts` (Chrome; `RUN_BROWSER_INT_TESTS=1` on laptop).
+
 ## SEO technical crawl (WI-3024)
 
 - **Code:** `api/src/agents/seo/crawl/` — cheerio HTML parse, `schema-rules.ts` (JSON-LD), robots + sitemap discovery, polite fetch (4 concurrent, 5 rps, `AgentPlatform-SEO-Crawler/1.0`), optional Chrome render when HTML has no title (`PackToolContext.services.browser`).

@@ -67,7 +67,7 @@ const SECTION_3_META: Record<
     group: 'technical',
     instructions:
       'Review mobile rendering and Core Web Vitals findings for important URLs.',
-    tools: ['seo.findings.list'],
+    tools: ['seo.psi.run', 'seo.findings.list', 'seo.analytics.query'],
   },
   'diff-last-crawl': {
     name: 'Diff against last crawl',

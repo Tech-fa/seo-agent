@@ -85,6 +85,7 @@ describe('search console tools (AC-3)', () => {
         getClient: async () => ({}) as never,
         request: async (fn) => fn(),
         refreshScopeState: () => undefined,
+        getPageSpeedInsightsApiKey: () => null,
       },
     };
   }

@@ -11,6 +11,8 @@ import { seoProfileSchema } from './profile-schema';
 import { SEO_DISCOVERY_TASK_SLUG } from './seed-catalog';
 import { seoSeedTasks } from './seed-tasks';
 import { seoCrawlTools } from './crawl/tools';
+import { experienceTools } from './experience';
+import { analyticsTools, runGa4AnalyticsJob } from './analytics';
 import { seoSettingsSchema } from './settings-schema';
 
 const seoPack = defineAgentPack({
@@ -65,6 +67,32 @@ const seoPack = defineAgentPack({
               limit: 100,
             },
             columns: ['category', 'severity', 'url', 'recommendation', 'evidence'],
+          },
+        ],
+      },
+    },
+    {
+      slug: 'landing-conversions',
+      title: 'Landing page conversions',
+      seedVersion: 1,
+      body: {
+        widgets: [
+          {
+            type: 'table',
+            title: 'Key events by landing page (28 days)',
+            query: {
+              collection: 'seo_analytics',
+              sort: [{ path: 'keyEventsOrganic', direction: 'desc' }],
+              limit: 50,
+            },
+            columns: [
+              'path',
+              'date',
+              'sessionsOrganic',
+              'keyEventsOrganic',
+              'sessionsTotal',
+              'keyEventsTotal',
+            ],
           },
         ],
       },
@@ -171,12 +199,17 @@ const seoPack = defineAgentPack({
     { key: 'indexRequest', period: 'day', default: 10 },
   ],
   discoveryTask: { taskSlug: SEO_DISCOVERY_TASK_SLUG },
-  tools: [...searchConsoleTools, ...seoCrawlTools],
+  tools: [...searchConsoleTools, ...seoCrawlTools, ...experienceTools, ...analyticsTools],
   jobs: [
     {
       id: 'search-console-pull',
       schedule: '0 6 * * *',
       run: runSearchConsoleJob,
+    },
+    {
+      id: 'ga4-analytics-pull',
+      schedule: '0 6 * * *',
+      run: runGa4AnalyticsJob,
     },
   ],
   viewableCollections: [
@@ -185,6 +218,8 @@ const seoPack = defineAgentPack({
     { name: 'seo_index_state', description: 'URL index inspection snapshots' },
     { name: 'seo_pages', description: 'Crawl page facts' },
     { name: 'seo_crawls', description: 'Crawl run metadata' },
+    { name: 'seo_psi', description: 'PageSpeed Insights CrUX and lab snapshots' },
+    { name: 'seo_analytics', description: 'GA4 sessions and key events by landing page' },
   ],
   eligibilityRules: [
     {
