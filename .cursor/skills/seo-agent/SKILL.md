@@ -272,6 +272,13 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Fixtures:** `api/src/agents/seo/search-console/fixtures/search-analytics.ts` for unit tests (no live Google).
 - **Tests:** `property-match.spec.ts`, `pull.spec.ts`, `tools.spec.ts`.
 
+## SEO ranking evaluator (WI-3027)
+
+- **Code:** `api/src/agents/seo/evaluator/` — `page` and `newPage` pack evaluators (`seoPageRankEvaluator`, `seoNewPageRankEvaluator`): 28-day baseline (queries with ≥10 impressions, weighted position), live check every 15 minutes for 48 hours (`seo_change_live` expectations + fetch / `seo_pages` Chrome render), observation window from first post-live URL Inspection crawl or +7 days for 21 days, verdict vs site control (excluding pages touched by any change in baseline or window), thresholds from `settings.measurementThresholds`.
+- **Evidence:** per-query before/after and `dailySeries` on the change; platform `beforeAfter` view when lifecycle completes.
+- **Views:** seed `overview` — four line widgets (clicks, impressions, weighted position, key events from `seo_landing_metrics`) with change markers from `changes.recordedAt`; `viewableCollections` local names `rankings`, `findings`, … map to store collections `seo_rankings`, etc.
+- **Tests:** `baseline.spec.ts`, `window.spec.ts`, `verdict.spec.ts`, `evidence.spec.ts`.
+
 ## SEO technical crawl (WI-3024)
 
 - **Code:** `api/src/agents/seo/crawl/` — cheerio HTML parse, `schema-rules.ts` (JSON-LD), robots + sitemap discovery, polite fetch (4 concurrent, 5 rps, `AgentPlatform-SEO-Crawler/1.0`), optional Chrome render when HTML has no title (`PackToolContext.services.browser`).

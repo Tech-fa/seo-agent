@@ -11,6 +11,11 @@ import { seoProfileSchema } from './profile-schema';
 import { SEO_DISCOVERY_TASK_SLUG } from './seed-catalog';
 import { seoSeedTasks } from './seed-tasks';
 import { seoCrawlTools } from './crawl/tools';
+import {
+  seoNewPageRankEvaluator,
+  seoOverviewSeedView,
+  seoPageRankEvaluator,
+} from './evaluator';
 import { seoSettingsSchema } from './settings-schema';
 
 const seoPack = defineAgentPack({
@@ -48,7 +53,9 @@ const seoPack = defineAgentPack({
   settingsSchema: seoSettingsSchema,
   profileSchema: seoProfileSchema,
   seedTasks: seoSeedTasks,
+  evaluators: [seoPageRankEvaluator, seoNewPageRankEvaluator],
   seedViews: [
+    seoOverviewSeedView,
     {
       slug: 'technical-findings',
       title: 'Technical findings',
@@ -180,11 +187,15 @@ const seoPack = defineAgentPack({
     },
   ],
   viewableCollections: [
-    { name: 'seo_rankings', description: 'Search Console page × query × date' },
-    { name: 'seo_findings', description: 'Technical SEO findings' },
-    { name: 'seo_index_state', description: 'URL index inspection snapshots' },
-    { name: 'seo_pages', description: 'Crawl page facts' },
-    { name: 'seo_crawls', description: 'Crawl run metadata' },
+    { name: 'rankings', description: 'Search Console page × query × date' },
+    { name: 'findings', description: 'Technical SEO findings' },
+    { name: 'index_state', description: 'URL index inspection snapshots' },
+    { name: 'pages', description: 'Crawl page facts' },
+    { name: 'crawls', description: 'Crawl run metadata' },
+    {
+      name: 'landing_metrics',
+      description: 'GA4 landing metrics per day (key events when synced)',
+    },
   ],
   eligibilityRules: [
     {
