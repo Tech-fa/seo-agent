@@ -48,6 +48,14 @@ export class BrowserService implements IBrowserService, OnModuleDestroy {
     return this.activeDriver().screenshot(workspaceId, filePath);
   }
 
+  setViewport(workspaceId: string, width: number, height: number) {
+    return this.activeDriver().setViewport(workspaceId, width, height);
+  }
+
+  evaluatePage<T>(workspaceId: string, pageFn: () => T) {
+    return this.activeDriver().evaluatePage(workspaceId, pageFn);
+  }
+
   click(workspaceId: string, selector: string) {
     return this.activeDriver().click(workspaceId, selector);
   }

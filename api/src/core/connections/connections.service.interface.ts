@@ -30,4 +30,10 @@ export interface IConnectionsService {
 
   /** Recompute scope union after enabled packs change (tests and registry hooks). */
   refreshScopeState(): void;
+
+  /**
+   * PageSpeed Insights API key from `$APP_HOME/secrets.json` (`pageSpeedInsightsApiKey`).
+   * Packs must not read the secrets file directly.
+   */
+  getPageSpeedInsightsApiKey(): string | null;
 }

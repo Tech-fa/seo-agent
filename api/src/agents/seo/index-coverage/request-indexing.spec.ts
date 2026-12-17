@@ -59,6 +59,8 @@ describe('request indexing (AC-4)', () => {
     waitFor: jest.fn(),
     download: jest.fn(),
     describeInput: jest.fn(),
+    setViewport: jest.fn(),
+    evaluatePage: jest.fn(),
     chromeProfileDir: () => '/tmp/chrome',
     setDriverForTests: jest.fn(),
   } satisfies IBrowserService;

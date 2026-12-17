@@ -272,6 +272,13 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Fixtures:** `api/src/agents/seo/search-console/fixtures/search-analytics.ts` for unit tests (no live Google).
 - **Tests:** `property-match.spec.ts`, `pull.spec.ts`, `tools.spec.ts`.
 
+## Page experience and GA4 (WI-3025)
+
+- **Experience:** `api/src/agents/seo/experience/` — PSI v5 mobile/desktop (`seo.psi.run`), CrUX + lab in `seo_psi`, CWV and mobile findings in `seo_findings`, PSI key via `IConnectionsService.getPageSpeedInsightsApiKey()` (`secrets.json` → `pageSpeedInsightsApiKey`). Mobile layout at 390×844 uses `browser.setViewport` + `browser.evaluatePage`.
+- **Analytics:** `api/src/agents/seo/analytics/` — GA4 property match from Admin `accountSummaries`, daily `runReport` into `seo_analytics`, job `ga4-analytics-pull`, tool `seo.analytics.query`, seed view `landing-conversions`.
+- **Specs:** `docs/agents/seo/experience-spec.md`, `docs/agents/seo/analytics-spec.md`.
+- **Tests:** `experience/psi.spec.ts`, `analytics/ga4.spec.ts`, `api/test/mobile-check.int-spec.ts` (Chrome; `RUN_BROWSER_INT_TESTS=1` on laptop).
+
 ## Index coverage (WI-3026)
 
 - **Code:** `api/src/agents/seo/index-coverage/` — coverage report (`buildCoverageReport`, categories per FR-SEO-IDX-01), inspection rotation (oldest sitemap URL first within 1,800/day), tools `seo.index.report`, `seo.index.decide`, `seo.index.request`, sitemap staleness + daily submit job, indexing follow-ups (7-day re-inspect job), Chrome Search Console request-indexing flow (`browser-flow.ts`).
@@ -296,6 +303,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 ## Changelog
 
 - WI-3026: Index coverage report, index decisions, sitemap staleness submit job, Search Console request-indexing flow with 7-day follow-ups, and `seo.index.*` tools.
+- WI-3025: PSI/CrUX experience checks, GA4 daily pull, `seo.psi.run` / `seo.analytics.query`, and landing-conversions seed view.
 - WI-3024: Technical SEO crawler with findings, crawl diff, `seo.crawl.*` / `seo.findings.list` tools, seed findings view, and HTTP fixture integration tests.
 - WI-3023: Search Console sync job, property match, rankings/index tools, `seo_rankings` store, and recorded analytics fixtures.
 - WI-3022: First SEO agent pack (`api/src/agents/seo`) with discovery profile schema, mandatory guard rules, seed catalog, headline metric, fixture site repos, and pack guard context wiring in git.

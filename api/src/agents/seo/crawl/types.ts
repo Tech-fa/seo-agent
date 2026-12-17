@@ -24,6 +24,11 @@ export type FindingCategory =
   | 'canonical-non-200'
   | 'invalid-jsonld'
   | 'index-exclude'
+  | 'mobile-horizontal-overflow'
+  | 'mobile-tiny-text'
+  | 'cwv-lcp'
+  | 'cwv-inp'
+  | 'cwv-cls'
   | RecommendationCategory;
 
 export interface InternalLinkFact {

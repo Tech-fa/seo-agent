@@ -67,6 +67,14 @@ export interface BrowserDriver {
     name: string,
     url: string,
   ): Promise<string | null>;
+  setViewport(
+    workspaceId: string,
+    width: number,
+    height: number,
+  ): Promise<{ ok: true }>;
+
+  evaluatePage<T>(workspaceId: string, pageFn: () => T): Promise<T>;
+
   closeWorkspace(workspaceId: string): Promise<void>;
   shutdown(): Promise<void>;
 }
