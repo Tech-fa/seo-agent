@@ -295,6 +295,14 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Spec:** `docs/agents/seo/index-coverage-spec.md`; manual `docs/verification/WI-3026.md`.
 - **Tests:** `coverage-report.spec.ts`, `decide.spec.ts`, `sitemap-staleness.spec.ts`, `request-indexing.spec.ts`.
 
+## SEO on-page evidence (WI-3028)
+
+- **Code:** `api/src/agents/seo/onpage/` — 28-day rankings + GA4 aggregates, CTR gap vs position-band medians, link candidates, cannibalization pairs, crawl-backed `review`.
+- **Tools:** `seo.onpage.importantUrls`, `review`, `ctrGap`, `linkCandidates`, `cannibalization` (read-only, shareable).
+- **Guard:** `onpage-missing-evidence` refuses `git.propose` kind `page` without a matching `seo.onpage.*` tool call on the run (`ProposeInput.runId` → `guardSupplement.runToolCalls`).
+- **Spec:** `docs/agents/seo/onpage-spec.md`; manual `docs/verification/WI-3028.md`.
+- **Tests:** `onpage-evidence.spec.ts` (AC-1, AC-2), `evidence-gate.spec.ts` (AC-3).
+
 ## SEO technical crawl (WI-3024)
 
 - **Code:** `api/src/agents/seo/crawl/` — cheerio HTML parse, `schema-rules.ts` (JSON-LD), robots + sitemap discovery, polite fetch (4 concurrent, 5 rps, `AgentPlatform-SEO-Crawler/1.0`), optional Chrome render when HTML has no title (`PackToolContext.services.browser`).
@@ -309,6 +317,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- WI-3028: On-page evidence tools, CTR gap and ranking helpers, `onpage-missing-evidence` guard with run tool evidence, and updated on-page seed task instructions.
 - WI-3027: SEO ranking evaluators for `page` and `newPage`, measurement overview seed view, viewable-collection local names aligned to store tables, and baseline/window/verdict/evidence unit specs.
 - WI-3026: Index coverage report, index decisions, sitemap staleness submit job, Search Console request-indexing flow with 7-day follow-ups, and `seo.index.*` tools.
 - WI-3025: PSI/CrUX experience checks, GA4 daily pull, `seo.psi.run` / `seo.analytics.query`, and landing-conversions seed view.

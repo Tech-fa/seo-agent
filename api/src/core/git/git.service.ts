@@ -76,7 +76,11 @@ export class GitService implements IGitService {
   }
 
   private buildPackGuardContext(
-    input: Pick<ProposeInput, 'instanceId' | 'kindId'>,
+    input: Pick<ProposeInput, 'instanceId' | 'kindId'> & {
+      runId?: string;
+      changeKind?: string;
+      targets?: string[];
+    },
     entries: DiffEntry[],
   ) {
     const doc = this.store.get(INSTANCES_COLLECTION, input.instanceId);
@@ -91,6 +95,18 @@ export class GitService implements IGitService {
       });
       guardSupplement = {
         rankings: rows.map((row) => row as Record<string, unknown>),
+      };
+    }
+    if (input.runId) {
+      const run = this.store.get('runs', input.runId) as
+        | { toolCalls?: unknown[] }
+        | null;
+      guardSupplement = {
+        ...guardSupplement,
+        runId: input.runId,
+        runToolCalls: run?.toolCalls ?? [],
+        proposeChangeKind: input.changeKind,
+        proposeTargets: input.targets,
       };
     }
     return { entries, instanceProfile: profile, guardSupplement };

@@ -56,6 +56,7 @@ export function createGitTools(deps: {
           summary,
           changeKind,
           targets,
+          runId: pass.runId,
         };
 
         if (mode === 'approve') {
