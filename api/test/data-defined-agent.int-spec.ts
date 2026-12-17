@@ -108,7 +108,7 @@ describe('data-defined agent integration (AC-2)', () => {
     );
 
     const passContext = new PassContextStore();
-    const git = createGitServiceForTests(agents, events);
+    const git = createGitServiceForTests(agents, events, store);
     const tools = new ToolsService(
       store,
       events,

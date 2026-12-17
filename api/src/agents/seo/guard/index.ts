@@ -1,0 +1,46 @@
+import type { PackGuardRule } from '../../../core/sdk';
+import { inspectSeoGuard, SEO_GUARD_RULE_IDS } from './inspect';
+
+function rule(id: string, description: string): PackGuardRule {
+  return {
+    id,
+    description,
+    mandatory: true,
+    check: (ctx) => {
+      const refusal = inspectSeoGuard(ctx);
+      if (!refusal) {
+        return true;
+      }
+      return refusal.ruleId !== id;
+    },
+  };
+}
+
+export const seoGuardRules: PackGuardRule[] = [
+  rule(SEO_GUARD_RULE_IDS.robots, 'Refuse widening Disallow in robots.txt'),
+  rule(SEO_GUARD_RULE_IDS.noindex, 'Refuse adding noindex'),
+  rule(SEO_GUARD_RULE_IDS.pageDelete, 'Refuse deleting a page source file'),
+  rule(
+    SEO_GUARD_RULE_IDS.sitemapRemove,
+    'Refuse removing a URL from the sitemap',
+  ),
+  rule(
+    SEO_GUARD_RULE_IDS.canonical,
+    'Refuse changing or removing a canonical',
+  ),
+  rule(SEO_GUARD_RULE_IDS.redirect, 'Refuse adding a redirect'),
+  rule(
+    SEO_GUARD_RULE_IDS.outsideSources,
+    'Refuse edits outside profile page, content and sitemap sources',
+  ),
+  rule(
+    SEO_GUARD_RULE_IDS.urlImpressions,
+    'Refuse changing the URL of a page with impressions in the last 90 days',
+  ),
+];
+
+export {
+  inspectSeoGuard,
+  seoGuardAllowsChange,
+  SEO_GUARD_RULE_IDS,
+} from './inspect';

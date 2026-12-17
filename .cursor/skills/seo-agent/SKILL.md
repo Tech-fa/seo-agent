@@ -260,8 +260,16 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - `LoopService` runs `maybeRunScheduledStoreBackup` each tick (`backup-scheduler.ts`); seeds ops fields via `writePlatformOperationsConfig` on start.
 - `AgentSessionService.recheckSessionsAfterWake()` closes and reschedules sessions after sleep.
 
+## SEO pack (WI-3022)
+
+- **Path:** `api/src/agents/seo/` — kind id `seo`; manifest (git, Google webmasters + analytics.readonly, browser/mail/git), blocked Google SERP URLs, settings/profile JSON schemas, four budgets, five action types, mandatory guard rules, section 3 seed tasks + `discover-site`, rediscovery eligibility (>20 files), headline clicks metric, five summary providers.
+- **Guard:** `api/src/agents/seo/guard/` — diff inspectors for robots, noindex, canonicals, redirects (HTML, Vite/Vue, Next/Nuxt/Astro, Netlify `_redirects`, `vercel.json`, nginx), sitemap removals, outside-source paths, and URL changes when `seo_rankings` shows 90-day impressions. Git passes `instanceProfile` and rankings snapshot via extended `PackGuardContext`.
+- **Fixtures:** `api/test/fixtures/sites/static` and `spa` (small git repos for manual discovery in `docs/verification/WI-3022.md`).
+- **Tests:** `api/src/agents/seo/*.spec.ts` (pack, guard, safety, discovery, headline).
+
 ## Changelog
 
+- WI-3022: First SEO agent pack (`api/src/agents/seo`) with discovery profile schema, mandatory guard rules, seed catalog, headline metric, fixture site repos, and pack guard context wiring in git.
 - WI-3018: Change records with pack evaluators, 15-minute lifecycle job, workspace target locks, `change.revert` approvals, `changes.list` tool, evidence views, and `docs/changes-spec.md`.
 - WI-3017: Approvals queue with per-instance modes, pass-start executors, global console screen, `approvals.request` tool, and `docs/approvals-spec.md`.
 - WI-3016: Git guard module (preflight, propose, revert, draft), `GuardRule` SDK, `git.propose` tool, bare-origin integration tests, and `docs/git-spec.md`.

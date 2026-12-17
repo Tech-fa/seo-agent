@@ -43,7 +43,7 @@ function createGitHarness() {
   const agents = new AgentsService(store);
   agents.registerPackForTests(testPack);
   const changes = new ChangesService();
-  const gitService = new GitService(agents, changes, events);
+  const gitService = new GitService(agents, changes, events, store);
   gitService.attachGitForTests(defaultGitExec);
   return { gitService, changes, events, dispose: () => rmSync(dir, { recursive: true, force: true }) };
 }

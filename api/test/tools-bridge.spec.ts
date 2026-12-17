@@ -113,7 +113,7 @@ describe('tools MCP bridge (AC-1)', () => {
       stubViewsService(),
       new PassContextStore(),
       new ChangesService(),
-      createGitServiceForTests(agents, events),
+      createGitServiceForTests(agents, events, store),
       createBrowserServiceStub(),
       createMailServiceStub(),
       createApprovalsServiceStub(),

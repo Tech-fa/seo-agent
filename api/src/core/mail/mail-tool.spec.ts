@@ -45,7 +45,7 @@ describe('mail.send tool (AC-3)', () => {
       getProfileEmail: async () => 'me@example.com',
     };
     mail.setGmailClientForTests(gmail);
-    const git = createGitServiceForTests(agents, events);
+    const git = createGitServiceForTests(agents, events, store);
     const approvals = new ApprovalsService(store, events, agents, mail, git);
     const passContext = new PassContextStore();
 

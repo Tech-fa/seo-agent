@@ -31,6 +31,7 @@ export type {
   PackEligibilityRule,
   PackEvaluator,
   PackGuardContext,
+  PackGuardDiffEntry,
   PackGuardRule,
   PackHeadlineMetric,
   PackHeadlineProvider,

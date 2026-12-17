@@ -86,7 +86,7 @@ describe('ToolsController (AC-4)', () => {
       stubViewsService(),
       new PassContextStore(),
       new ChangesService(),
-      createGitServiceForTests(agents, events),
+      createGitServiceForTests(agents, events, store),
       createBrowserServiceStub(),
       createMailServiceStub(),
       createApprovalsServiceStub(),

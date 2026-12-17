@@ -17,6 +17,7 @@ export interface RunGuardInput {
   deletionAllowance: number;
   packRules: (PackGuardRule & { namespacedId: string })[];
   guardSettings?: WorkspaceGuardSettings;
+  packGuard?: Omit<import('../../sdk/pack-types').PackGuardContext, 'diff' | 'workspacePath'>;
 }
 
 export class GuardService {
@@ -24,8 +25,13 @@ export class GuardService {
     rule: PackGuardRule & { namespacedId: string },
     unifiedDiff: string,
     workspacePath: string,
+    packGuard?: Omit<import('../../sdk/pack-types').PackGuardContext, 'diff' | 'workspacePath'>,
   ): GuardRefusal | null {
-    const ok = rule.check({ diff: unifiedDiff, workspacePath });
+    const ok = rule.check({
+      diff: unifiedDiff,
+      workspacePath,
+      ...packGuard,
+    });
     if (ok === true) return null;
     if (ok === false) {
       return {
@@ -62,6 +68,9 @@ export class GuardService {
           const result = packRule.check({
             diff,
             workspacePath: inspectCtx.workspacePath,
+            entries: input.packGuard?.entries ?? input.entries,
+            instanceProfile: input.packGuard?.instanceProfile,
+            guardSupplement: input.packGuard?.guardSupplement,
           });
           const passed = result instanceof Promise ? await result : result;
           if (passed) return [];

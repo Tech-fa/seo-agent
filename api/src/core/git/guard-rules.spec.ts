@@ -24,7 +24,7 @@ describe('guard rules settings (AC-6)', () => {
     events.attachForTests(sqlite);
     const agents = new AgentsService(store);
     agents.registerPackForTests(testPack);
-    gitService = new GitService(agents, new ChangesService(), events);
+    gitService = new GitService(agents, new ChangesService(), events, store);
   });
 
   it('refuses disabling a platform rule', () => {

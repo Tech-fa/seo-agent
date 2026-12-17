@@ -22,7 +22,7 @@ describe('approvals summary provider (AC-3)', () => {
     const events = new EventsService();
     events.attachForTests(sqlite);
     const agents = new AgentsService(store);
-    const git = createGitServiceForTests(agents, events);
+    const git = createGitServiceForTests(agents, events, store);
     const mail = createMailServiceStub() as unknown as MailService;
     const approvals = new ApprovalsService(store, events, agents, mail, git);
 
