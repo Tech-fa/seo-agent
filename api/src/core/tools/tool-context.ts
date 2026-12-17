@@ -1,3 +1,4 @@
+import type { IBrowserService } from '../browser/browser.service.interface';
 import type { IConnectionsService } from '../connections/connections.service.interface';
 import type { IEventsService } from '../store/events.service.interface';
 import type { IInstancesService } from '../instances/instances.service.interface';
@@ -13,6 +14,7 @@ export function buildToolContext(params: {
   events: IEventsService;
   run: RunRecord | null;
   workspaceWideReadOnly?: boolean;
+  browser?: IBrowserService;
   connections?: IConnectionsService;
   instances?: IInstancesService;
 }): ToolContext {
@@ -28,6 +30,8 @@ export function buildToolContext(params: {
     events: params.events,
     workspaceId: params.instance.workspaceId,
     instanceId: params.instance.id,
+    profile: params.instance.profile,
+    services: params.browser ? { browser: params.browser } : undefined,
     connections: params.connections,
     instances: params.instances,
   };

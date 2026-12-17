@@ -215,6 +215,7 @@ export class ToolsService implements IToolsService, OnModuleInit {
       events: this.events,
       run,
       workspaceWideReadOnly: tool?.workspaceWide && tool.readOnly,
+      browser: this.browser,
       connections: this.connections,
       instances: this.instances,
     });

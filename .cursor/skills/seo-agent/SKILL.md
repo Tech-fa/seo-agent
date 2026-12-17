@@ -271,12 +271,23 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Settings:** `searchConsoleProperty`, `searchConsoleForceRefresh` (bypass once-per-day limit).
 - **Fixtures:** `api/src/agents/seo/search-console/fixtures/search-analytics.ts` for unit tests (no live Google).
 - **Tests:** `property-match.spec.ts`, `pull.spec.ts`, `tools.spec.ts`.
+
+## SEO technical crawl (WI-3024)
+
+- **Code:** `api/src/agents/seo/crawl/` — cheerio HTML parse, `schema-rules.ts` (JSON-LD), robots + sitemap discovery, polite fetch (4 concurrent, 5 rps, `AgentPlatform-SEO-Crawler/1.0`), optional Chrome render when HTML has no title (`PackToolContext.services.browser`).
+- **Store:** `seo_crawls`, `seo_pages`, `seo_findings` (fingerprints, diff new/resolved, `recommendation` for guard-forbidden categories).
+- **Tools:** `seo.crawl.run`, `seo.crawl.diff`, `seo.findings.list`; seed view `technical-findings` (table of open findings).
+- **SDK:** `PackToolContext` includes `profile` and optional `services.browser` (wired from `ToolsService`).
+- **Spec:** `docs/agents/seo/crawl-spec.md`; fixture site `api/test/fixtures/crawl/fixture-server.ts`; tests `api/test/crawl.int-spec.ts`, `api/src/agents/seo/crawl/findings.spec.ts`.
+- **Gotcha:** Integration tests pass `politeness: { requestsPerSecond: 500 }` — production uses spec defaults only.
 - **Guard:** `api/src/agents/seo/guard/` — diff inspectors for robots, noindex, canonicals, redirects (HTML, Vite/Vue, Next/Nuxt/Astro, Netlify `_redirects`, `vercel.json`, nginx), sitemap removals, outside-source paths, and URL changes when `seo_rankings` shows 90-day impressions. Git passes `instanceProfile` and rankings snapshot via extended `PackGuardContext`.
 - **Fixtures:** `api/test/fixtures/sites/static` and `spa` (small git repos for manual discovery in `docs/verification/WI-3022.md`).
 - **Tests:** `api/src/agents/seo/*.spec.ts` (pack, guard, safety, discovery, headline).
 
 ## Changelog
 
+- WI-3024: Technical SEO crawler with findings, crawl diff, `seo.crawl.*` / `seo.findings.list` tools, seed findings view, and HTTP fixture integration tests.
+- WI-3023: Search Console sync job, property match, rankings/index tools, `seo_rankings` store, and recorded analytics fixtures.
 - WI-3022: First SEO agent pack (`api/src/agents/seo`) with discovery profile schema, mandatory guard rules, seed catalog, headline metric, fixture site repos, and pack guard context wiring in git.
 - WI-3018: Change records with pack evaluators, 15-minute lifecycle job, workspace target locks, `change.revert` approvals, `changes.list` tool, evidence views, and `docs/changes-spec.md`.
 - WI-3017: Approvals queue with per-instance modes, pass-start executors, global console screen, `approvals.request` tool, and `docs/approvals-spec.md`.

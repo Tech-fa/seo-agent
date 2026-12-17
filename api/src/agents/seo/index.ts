@@ -10,6 +10,7 @@ import { computeSeoHeadline } from './headline';
 import { seoProfileSchema } from './profile-schema';
 import { SEO_DISCOVERY_TASK_SLUG } from './seed-catalog';
 import { seoSeedTasks } from './seed-tasks';
+import { seoCrawlTools } from './crawl/tools';
 import { seoSettingsSchema } from './settings-schema';
 
 const seoPack = defineAgentPack({
@@ -47,6 +48,28 @@ const seoPack = defineAgentPack({
   settingsSchema: seoSettingsSchema,
   profileSchema: seoProfileSchema,
   seedTasks: seoSeedTasks,
+  seedViews: [
+    {
+      slug: 'technical-findings',
+      title: 'Technical findings',
+      seedVersion: 1,
+      body: {
+        widgets: [
+          {
+            type: 'table',
+            title: 'Open findings',
+            query: {
+              collection: 'seo_findings',
+              filter: [{ path: 'state', op: 'eq', value: 'open' }],
+              sort: [{ path: 'severity', direction: 'desc' }],
+              limit: 100,
+            },
+            columns: ['category', 'severity', 'url', 'recommendation', 'evidence'],
+          },
+        ],
+      },
+    },
+  ],
   headlineProvider: {
     headline: async (ctx) => {
       const metric = computeSeoHeadline(ctx.store, ctx.instanceId);
@@ -69,7 +92,7 @@ const seoPack = defineAgentPack({
       title: 'Findings',
       summarize: async (ctx) => {
         const count = ctx.store.count('seo_findings', {
-          instanceId: ctx.instanceId,
+          filters: [{ path: 'state', op: 'eq', value: 'open' }],
         });
         return `Open technical findings: ${count}`;
       },
@@ -148,7 +171,7 @@ const seoPack = defineAgentPack({
     { key: 'indexRequest', period: 'day', default: 10 },
   ],
   discoveryTask: { taskSlug: SEO_DISCOVERY_TASK_SLUG },
-  tools: searchConsoleTools,
+  tools: [...searchConsoleTools, ...seoCrawlTools],
   jobs: [
     {
       id: 'search-console-pull',
@@ -161,6 +184,7 @@ const seoPack = defineAgentPack({
     { name: 'seo_findings', description: 'Technical SEO findings' },
     { name: 'seo_index_state', description: 'URL index inspection snapshots' },
     { name: 'seo_pages', description: 'Crawl page facts' },
+    { name: 'seo_crawls', description: 'Crawl run metadata' },
   ],
   eligibilityRules: [
     {
