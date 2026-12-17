@@ -61,9 +61,9 @@ export const seoOverviewSeedView: PackSeedView = {
         type: 'line',
         title: 'Key events per day',
         query: {
-          collection: 'seo_landing_metrics',
+          collection: 'seo_analytics',
           groupBy: 'date',
-          metrics: [{ op: 'sum', field: 'keyEvents', as: 'keyEvents' }],
+          metrics: [{ op: 'sum', field: 'keyEventsTotal', as: 'keyEvents' }],
           sort: [{ path: 'date', direction: 'asc' }],
           limit: 5000,
         },

@@ -106,6 +106,19 @@ export class FakeBrowserDriver implements BrowserDriver {
     return { path: '/tmp/x.png' };
   }
 
+  async setViewport(): Promise<{ ok: true }> {
+    return { ok: true };
+  }
+
+  async evaluatePage<T>(workspaceId: string, pageFn: () => T): Promise<T> {
+    const state = this.pages.get(workspaceId);
+    if (!state) {
+      throw new Error('no page');
+    }
+    void state;
+    return pageFn();
+  }
+
   async click(workspaceId: string): Promise<BrowserNavigateResult> {
     const state = this.pages.get(workspaceId);
     if (!state) {

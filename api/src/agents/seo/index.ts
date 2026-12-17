@@ -16,6 +16,14 @@ import {
   seoOverviewSeedView,
   seoPageRankEvaluator,
 } from './evaluator';
+import { experienceTools } from './experience';
+import { analyticsTools, runGa4AnalyticsJob } from './analytics';
+import {
+  indexCoverageTools,
+  runIndexFollowupsJob,
+  runSitemapStaleSubmitJob,
+  summarizeIndexCoverage,
+} from './index-coverage';
 import { seoSettingsSchema } from './settings-schema';
 
 const seoPack = defineAgentPack({
@@ -76,6 +84,32 @@ const seoPack = defineAgentPack({
         ],
       },
     },
+    {
+      slug: 'landing-conversions',
+      title: 'Landing page conversions',
+      seedVersion: 1,
+      body: {
+        widgets: [
+          {
+            type: 'table',
+            title: 'Key events by landing page (28 days)',
+            query: {
+              collection: 'seo_analytics',
+              sort: [{ path: 'keyEventsOrganic', direction: 'desc' }],
+              limit: 50,
+            },
+            columns: [
+              'path',
+              'date',
+              'sessionsOrganic',
+              'keyEventsOrganic',
+              'sessionsTotal',
+              'keyEventsTotal',
+            ],
+          },
+        ],
+      },
+    },
   ],
   headlineProvider: {
     headline: async (ctx) => {
@@ -107,12 +141,7 @@ const seoPack = defineAgentPack({
     {
       id: 'index_state',
       title: 'Index state',
-      summarize: async (ctx) => {
-        const count = ctx.store.count('seo_index_state', {
-          instanceId: ctx.instanceId,
-        });
-        return `Index state rows: ${count}`;
-      },
+      summarize: summarizeIndexCoverage,
     },
     {
       id: 'changes_observation',
@@ -178,24 +207,47 @@ const seoPack = defineAgentPack({
     { key: 'indexRequest', period: 'day', default: 10 },
   ],
   discoveryTask: { taskSlug: SEO_DISCOVERY_TASK_SLUG },
-  tools: [...searchConsoleTools, ...seoCrawlTools],
+  tools: [
+    ...searchConsoleTools,
+    ...seoCrawlTools,
+    ...experienceTools,
+    ...analyticsTools,
+    ...indexCoverageTools,
+  ],
   jobs: [
     {
       id: 'search-console-pull',
       schedule: '0 6 * * *',
       run: runSearchConsoleJob,
     },
+    {
+      id: 'ga4-analytics-pull',
+      schedule: '0 6 * * *',
+      run: runGa4AnalyticsJob,
+    },
+    {
+      id: 'index-followups',
+      schedule: '30 7 * * *',
+      run: runIndexFollowupsJob,
+    },
+    {
+      id: 'sitemap-stale-submit',
+      schedule: '0 8 * * *',
+      run: runSitemapStaleSubmitJob,
+    },
   ],
   viewableCollections: [
     { name: 'rankings', description: 'Search Console page × query × date' },
     { name: 'findings', description: 'Technical SEO findings' },
     { name: 'index_state', description: 'URL index inspection snapshots' },
+    { name: 'index_coverage', description: 'Index coverage reports' },
+    { name: 'index_decisions', description: 'Per-URL index / exclude decisions' },
+    { name: 'index_followups', description: 'Post-request indexing confirmations' },
+    { name: 'sitemap_tracking', description: 'Sitemap hash and submission state' },
     { name: 'pages', description: 'Crawl page facts' },
     { name: 'crawls', description: 'Crawl run metadata' },
-    {
-      name: 'landing_metrics',
-      description: 'GA4 landing metrics per day (key events when synced)',
-    },
+    { name: 'psi', description: 'PageSpeed Insights CrUX and lab snapshots' },
+    { name: 'analytics', description: 'GA4 sessions and key events by landing page' },
   ],
   eligibilityRules: [
     {

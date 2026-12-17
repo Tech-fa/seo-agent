@@ -15,6 +15,7 @@ export function createConnectionsStub(
     },
     request: async (fn) => fn(),
     refreshScopeState: () => {},
+    getPageSpeedInsightsApiKey: () => null,
     ...overrides,
   };
 }

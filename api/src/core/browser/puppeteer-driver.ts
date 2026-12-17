@@ -146,6 +146,33 @@ export class PuppeteerBrowserDriver implements BrowserDriver {
     return snapshotPage(session.page);
   }
 
+  async setViewport(
+    workspaceId: string,
+    width: number,
+    height: number,
+  ): Promise<{ ok: true }> {
+    const session = this.sessions.get(workspaceId);
+    if (!session) {
+      throw new Error('Browser is not open for this workspace');
+    }
+    await session.page.setViewport({ width, height });
+    this.scheduleIdleClose(workspaceId);
+    return { ok: true };
+  }
+
+  async evaluatePage<T>(
+    workspaceId: string,
+    pageFn: () => T,
+  ): Promise<T> {
+    const session = this.sessions.get(workspaceId);
+    if (!session) {
+      throw new Error('Browser is not open for this workspace');
+    }
+    const result = await session.page.evaluate(pageFn);
+    this.scheduleIdleClose(workspaceId);
+    return result as T;
+  }
+
   async screenshot(
     workspaceId: string,
     filePath: string,

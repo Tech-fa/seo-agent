@@ -32,7 +32,7 @@ describe('seo rank evidence and overview (AC-4)', () => {
         },
         viewableCollections: [
           { name: 'rankings', description: 'Rankings' },
-          { name: 'landing_metrics', description: 'Landing metrics' },
+          { name: 'analytics', description: 'Analytics' },
         ],
       }),
     );
@@ -64,19 +64,19 @@ describe('seo rank evidence and overview (AC-4)', () => {
       '2026-01-03',
     );
 
-    store.put('seo_landing_metrics', {
+    store.put('seo_analytics', {
       id: 'm1',
       workspaceId: 'ws-1',
       instanceId: 'ins-1',
       date: '2026-01-01',
-      keyEvents: 2,
+      keyEventsTotal: 2,
     });
-    store.put('seo_landing_metrics', {
+    store.put('seo_analytics', {
       id: 'm2',
       workspaceId: 'ws-1',
       instanceId: 'ins-1',
       date: '2026-01-02',
-      keyEvents: 1,
+      keyEventsTotal: 1,
     });
 
     store.put('changes', {
