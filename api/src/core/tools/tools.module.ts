@@ -1,4 +1,5 @@
 import { Module, forwardRef } from '@nestjs/common';
+import { ConnectionsModule } from '../connections/connections.module';
 import { AgentsModule } from '../agents/agents.module';
 import { ChangesModule } from '../changes/changes.module';
 import { BrowserModule } from '../browser/browser.module';
@@ -23,6 +24,7 @@ import { ToolsService } from './tools.service';
     forwardRef(() => MailModule),
     forwardRef(() => ApprovalsModule),
     forwardRef(() => InstancesModule),
+    forwardRef(() => ConnectionsModule),
   ],
   controllers: [ToolsController],
   providers: [PassContextStore, ToolsService],

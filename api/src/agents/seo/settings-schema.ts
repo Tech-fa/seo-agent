@@ -3,6 +3,7 @@ export const seoSettingsSchema = {
   additionalProperties: false,
   properties: {
     searchConsoleProperty: { type: 'string', default: '' },
+    searchConsoleForceRefresh: { type: 'boolean', default: false },
     ga4Property: { type: 'string', default: '' },
     budgets: {
       type: 'object',

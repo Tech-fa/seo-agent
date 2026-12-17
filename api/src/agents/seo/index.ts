@@ -1,4 +1,9 @@
 import { defineAgentPack } from '../../core/sdk';
+import {
+  runSearchConsoleJob,
+  searchConsoleTools,
+  summarizeSearchConsoleRankings,
+} from './search-console';
 import { rediscoveryEligibilityRule } from './discovery';
 import { seoGuardRules } from './guard';
 import { computeSeoHeadline } from './headline';
@@ -43,7 +48,6 @@ const seoPack = defineAgentPack({
   settingsSchema: seoSettingsSchema,
   profileSchema: seoProfileSchema,
   seedTasks: seoSeedTasks,
-  tools: seoCrawlTools,
   seedViews: [
     {
       slug: 'technical-findings',
@@ -81,10 +85,7 @@ const seoPack = defineAgentPack({
     {
       id: 'rankings',
       title: 'Rankings',
-      summarize: async (ctx) => {
-        const metric = computeSeoHeadline(ctx.store, ctx.instanceId);
-        return `Organic clicks (28d): ${metric.value} (${metric.trend >= 0 ? '+' : ''}${metric.trend}% vs prior 28d)`;
-      },
+      summarize: summarizeSearchConsoleRankings,
     },
     {
       id: 'findings',
@@ -170,6 +171,14 @@ const seoPack = defineAgentPack({
     { key: 'indexRequest', period: 'day', default: 10 },
   ],
   discoveryTask: { taskSlug: SEO_DISCOVERY_TASK_SLUG },
+  tools: [...searchConsoleTools, ...seoCrawlTools],
+  jobs: [
+    {
+      id: 'search-console-pull',
+      schedule: '0 6 * * *',
+      run: runSearchConsoleJob,
+    },
+  ],
   viewableCollections: [
     { name: 'seo_rankings', description: 'Search Console page × query × date' },
     { name: 'seo_findings', description: 'Technical SEO findings' },
