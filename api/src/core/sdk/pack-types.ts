@@ -1,3 +1,4 @@
+import type { IBrowserService } from '../browser/browser.service.interface';
 import type { IEventsService } from '../store/events.service.interface';
 import type { IStoreService } from '../store/store.service.interface';
 import type { PackEvaluator } from './evaluator';
@@ -52,11 +53,18 @@ export interface PackSeedTask {
   enabled?: boolean;
 }
 
+export interface PackToolServices {
+  browser?: IBrowserService;
+}
+
 export interface PackToolContext {
   store: IStoreService;
   events: IEventsService;
   workspaceId: string;
   instanceId: string;
+  /** Instance profile field map (`profile.read` shape). */
+  profile?: Record<string, { value?: unknown }>;
+  services?: PackToolServices;
 }
 
 export interface PackToolDefinition<TInput = Record<string, unknown>> {
