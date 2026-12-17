@@ -9,6 +9,8 @@ import type { OutboundMailDraft } from '../mail/mail.service.interface';
 import { EventsService } from '../store/events.service';
 import { StoreService } from '../store/store.service';
 import { OverviewService } from '../instances/overview.service';
+import { BrowserService } from '../browser/browser.service';
+import { InstancesService } from '../instances/instances.service';
 import { summarizeApprovalFeedback } from './approval-summary';
 import { executeApproval } from './approval-executor';
 import {
@@ -41,6 +43,12 @@ export class ApprovalsService implements IApprovalsService {
     @Optional()
     @Inject(forwardRef(() => OverviewService))
     private readonly overview?: OverviewService,
+    @Optional()
+    @Inject(forwardRef(() => BrowserService))
+    private readonly browser?: BrowserService,
+    @Optional()
+    @Inject(forwardRef(() => InstancesService))
+    private readonly instances?: InstancesService,
   ) {}
 
   resolveApprovalMode(instanceId: string, actionType: string): 'auto' | 'approve' {
@@ -196,6 +204,8 @@ export class ApprovalsService implements IApprovalsService {
         git: this.git,
         mail: this.mail,
         store: this.store,
+        browser: this.browser,
+        instances: this.instances,
       });
       const doc = this.store.patch(APPROVALS_COLLECTION, approval.id, {
         ...result.patch,

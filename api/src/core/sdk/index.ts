@@ -12,6 +12,7 @@ export type {
   PackActionExecutor,
   PackActionExecutorContext,
   PackActionExecutorResult,
+  PackActionExecutorServices,
 } from './action-executor';
 export type {
   AgentPack,

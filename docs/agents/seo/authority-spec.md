@@ -1,0 +1,35 @@
+# SEO authority and outreach
+
+Implements FR-SEO-OUT-01 through FR-SEO-OUT-05 in `api/src/agents/seo/authority/`.
+
+## Collections
+
+| Local name | Store collection | Purpose |
+|---|---|---|
+| `links` | `seo_links` | Search Console Links export snapshots (referring domains) |
+| `directories` | `seo_directories` | Qualified directory candidates |
+| `mentions` | `seo_mentions` | Unlinked brand mentions with contacts |
+
+## Tools
+
+| Tool | Behavior |
+|---|---|
+| `seo.links.snapshot` | Chrome export of Search Console Links → `seo_links` |
+| `seo.links.diff` | New and lost referring domains between snapshots |
+| `seo.directory.qualify` | Record editorial directory; refuse paid dofollow, exchanges, article/generic directories |
+| `seo.mentions.find` | Record brand mention without link + contact; no Google SERP sources |
+| `seo.outreach.draft` | Pending approval with action type `seo.outreach`; send uses platform mail + contact ledger |
+| `seo.directory.submitDraft` | Pending `seo.directorySubmission` approval with form plan |
+
+## Approvals and ledger
+
+- Outreach drafts use action type `seo.outreach` (default approve, budget `seo.outreach` per day).
+- Approved outreach is sent through `MailService.sendOutboundDraft` (ledger: one first contact per domain, one follow-up after 7 days — pack `contactLedgerRule`).
+- Directory submissions execute in Chrome via the pack `directorySubmission` executor; login walls and captchas stop the instance (captchas are never solved).
+
+## Browser flows
+
+- Links snapshot: `authority/links-snapshot.ts` (`defaultLinksSnapshotFlow`).
+- Directory submit: `authority/directory-submit.ts` (`defaultDirectoryFormFlow`).
+
+Manual verification: `docs/verification/WI-3030.md`.

@@ -311,6 +311,14 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Spec:** `docs/agents/seo/onpage-spec.md`; manual `docs/verification/WI-3028.md`.
 - **Tests:** `onpage-evidence.spec.ts` (AC-1, AC-2), `evidence-gate.spec.ts` (AC-3).
 
+## SEO authority and outreach (WI-3030)
+
+- **Code:** `api/src/agents/seo/authority/` — Search Console links snapshot/diff (`seo_links`), directory qualification (`seo_directories`), unlinked mentions (`seo_mentions`), tools `seo.links.*`, `seo.directory.*`, `seo.mentions.find`, `seo.outreach.draft`, `seo.directory.submitDraft`, pack executor for `directorySubmission` (Chrome form plan; stops on login/captcha).
+- **Outreach:** `seo.outreach` approvals execute through platform mail + shared `contacts` ledger (pack rule: one first contact per domain, one follow-up after 7 days).
+- **Spec:** `docs/agents/seo/authority-spec.md`; manual `docs/verification/WI-3030.md`.
+- **Tests:** `authority/links-diff.spec.ts`, `qualify.spec.ts`, `outreach-flow.spec.ts`.
+- **Platform:** `PackActionExecutorContext.services` (mail/browser/instances) and `seo.outreach` approval execution route through `MailService`.
+
 ## SEO technical crawl (WI-3024)
 
 - **Code:** `api/src/agents/seo/crawl/` — cheerio HTML parse, `schema-rules.ts` (JSON-LD), robots + sitemap discovery, polite fetch (4 concurrent, 5 rps, `AgentPlatform-SEO-Crawler/1.0`), optional Chrome render when HTML has no title (`PackToolContext.services.browser`).
@@ -325,6 +333,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- WI-3030: SEO authority module (links snapshot/diff, directory qualify, mentions, outreach and directory approval drafts, directory Chrome executor) and authority spec plus WI-3030 verification checklist.
 - WI-3029: New-page gap clustering, intent check tools, quality gate guard, weekly write-new-page eligibility, and new-page spec plus verification checklist.
 - WI-3028: On-page evidence tools, CTR gap and ranking helpers, `onpage-missing-evidence` guard with run tool evidence, and updated on-page seed task instructions.
 - WI-3027: SEO ranking evaluators for `page` and `newPage`, measurement overview seed view, viewable-collection local names aligned to store tables, and baseline/window/verdict/evidence unit specs.

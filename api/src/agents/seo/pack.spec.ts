@@ -44,8 +44,15 @@ describe('seo pack (AC-1)', () => {
         'index.request',
         'newpage.gaps',
         'newpage.intentCheck',
+        'links.snapshot',
+        'links.diff',
+        'directory.qualify',
+        'mentions.find',
+        'outreach.draft',
+        'directory.submitDraft',
       ]),
     );
+    expect(pack.actionExecutors?.length).toBeGreaterThanOrEqual(1);
     expect(pack.seedViews?.some((v) => v.slug === 'technical-findings')).toBe(
       true,
     );

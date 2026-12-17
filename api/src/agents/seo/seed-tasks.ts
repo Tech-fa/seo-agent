@@ -186,34 +186,44 @@ const SECTION_3_META: Record<
   'snapshot-links-diff': {
     name: 'Snapshot links and diff',
     group: 'authority',
-    instructions: 'Snapshot the Search Console links export and diff domains.',
-    tools: ['browser.download'],
+    instructions:
+      'Call seo.links.snapshot (Search Console export via Chrome) then seo.links.diff for new and lost referring domains.',
+    tools: ['seo.links.snapshot', 'seo.links.diff'],
+    seedVersion: 2,
   },
   'find-qualifying-directory': {
     name: 'Find a qualifying directory',
     group: 'authority',
-    instructions: 'Record an editorial directory candidate with evidence.',
-    tools: ['seo.outreach.directories'],
+    instructions:
+      'Read the directory site, then seo.directory.qualify with relevance and editorial-review evidence.',
+    tools: ['seo.directory.qualify', 'seo.directory.submitDraft'],
+    seedVersion: 2,
   },
   'find-unlinked-mentions': {
     name: 'Find unlinked mentions',
     group: 'authority',
-    instructions: 'Find brand mentions without links and a contact path.',
-    tools: ['seo.outreach.mentions'],
+    instructions:
+      'From referring domains, press or partner pages (never Google results), record mentions with seo.mentions.find.',
+    tools: ['seo.mentions.find'],
+    seedVersion: 2,
   },
   'draft-outreach': {
     name: 'Draft outreach',
     group: 'authority',
-    instructions: 'Draft a first outreach email for approval.',
-    tools: ['mail.send'],
+    instructions:
+      'Draft a first outreach email with seo.outreach.draft (includes opt-out line; approval queue).',
+    tools: ['seo.outreach.draft'],
     limits: { budgetKey: 'outreach', actionType: 'outreach' },
+    seedVersion: 2,
   },
   'follow-up-outreach': {
     name: 'Follow up outreach once',
     group: 'authority',
-    instructions: 'Send one follow-up after seven days with no reply.',
-    tools: ['mail.send'],
+    instructions:
+      'After seven days with no reply, one follow-up via seo.outreach.draft with contactKind follow_up.',
+    tools: ['seo.outreach.draft'],
     limits: { budgetKey: 'outreach', actionType: 'outreach' },
+    seedVersion: 2,
   },
   'recheck-observed-changes': {
     name: 'Recheck changes under observation',
