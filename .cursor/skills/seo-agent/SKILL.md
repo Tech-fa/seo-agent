@@ -272,6 +272,15 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Fixtures:** `api/src/agents/seo/search-console/fixtures/search-analytics.ts` for unit tests (no live Google).
 - **Tests:** `property-match.spec.ts`, `pull.spec.ts`, `tools.spec.ts`.
 
+## Index coverage (WI-3026)
+
+- **Code:** `api/src/agents/seo/index-coverage/` — coverage report (`buildCoverageReport`, categories per FR-SEO-IDX-01), inspection rotation (oldest sitemap URL first within 1,800/day), tools `seo.index.report`, `seo.index.decide`, `seo.index.request`, sitemap staleness + daily submit job, indexing follow-ups (7-day re-inspect job), Chrome Search Console request-indexing flow (`browser-flow.ts`).
+- **Store:** `seo_index_coverage`, `seo_index_decisions`, `seo_index_followups`, `seo_sitemap_tracking` (+ existing `seo_index_state`).
+- **Budget:** `seo.indexRequest` 10/day (D2); pack jobs `index-followups` (`30 7 * * *`), `sitemap-stale-submit` (`0 8 * * *`).
+- **Summary:** `index_state` provider via `summarizeIndexCoverage` (counts from latest report + pending follow-ups).
+- **Spec:** `docs/agents/seo/index-coverage-spec.md`; manual `docs/verification/WI-3026.md`.
+- **Tests:** `coverage-report.spec.ts`, `decide.spec.ts`, `sitemap-staleness.spec.ts`, `request-indexing.spec.ts`.
+
 ## SEO technical crawl (WI-3024)
 
 - **Code:** `api/src/agents/seo/crawl/` — cheerio HTML parse, `schema-rules.ts` (JSON-LD), robots + sitemap discovery, polite fetch (4 concurrent, 5 rps, `AgentPlatform-SEO-Crawler/1.0`), optional Chrome render when HTML has no title (`PackToolContext.services.browser`).
@@ -286,6 +295,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- WI-3026: Index coverage report, index decisions, sitemap staleness submit job, Search Console request-indexing flow with 7-day follow-ups, and `seo.index.*` tools.
 - WI-3024: Technical SEO crawler with findings, crawl diff, `seo.crawl.*` / `seo.findings.list` tools, seed findings view, and HTTP fixture integration tests.
 - WI-3023: Search Console sync job, property match, rankings/index tools, `seo_rankings` store, and recorded analytics fixtures.
 - WI-3022: First SEO agent pack (`api/src/agents/seo`) with discovery profile schema, mandatory guard rules, seed catalog, headline metric, fixture site repos, and pack guard context wiring in git.

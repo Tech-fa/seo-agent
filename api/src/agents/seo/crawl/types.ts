@@ -23,6 +23,7 @@ export type FindingCategory =
   | 'redirect-chain'
   | 'canonical-non-200'
   | 'invalid-jsonld'
+  | 'index-exclude'
   | RecommendationCategory;
 
 export interface InternalLinkFact {
