@@ -27,6 +27,8 @@ import {
 import { onpageTools } from './onpage';
 import { newPageTools } from './newpage';
 import { writeNewPageTaskEligibility } from './newpage/budget-slot';
+import { authorityTools, directorySubmissionExecutor } from './authority';
+import { SEO_DIRECTORY_SUBMISSION_ACTION } from './authority/types';
 import { seoSettingsSchema } from './settings-schema';
 
 const seoPack = defineAgentPack({
@@ -61,6 +63,12 @@ const seoPack = defineAgentPack({
     followUps: 1,
     followUpAfterDays: 7,
   },
+  actionExecutors: [
+    {
+      actionTypeId: SEO_DIRECTORY_SUBMISSION_ACTION,
+      execute: directorySubmissionExecutor,
+    },
+  ],
   settingsSchema: seoSettingsSchema,
   profileSchema: seoProfileSchema,
   seedTasks: seoSeedTasks,
@@ -218,6 +226,7 @@ const seoPack = defineAgentPack({
     ...indexCoverageTools,
     ...onpageTools,
     ...newPageTools,
+    ...authorityTools,
   ],
   jobs: [
     {
@@ -253,6 +262,9 @@ const seoPack = defineAgentPack({
     { name: 'crawls', description: 'Crawl run metadata' },
     { name: 'psi', description: 'PageSpeed Insights CrUX and lab snapshots' },
     { name: 'analytics', description: 'GA4 sessions and key events by landing page' },
+    { name: 'links', description: 'Search Console links snapshots' },
+    { name: 'directories', description: 'Qualified directory candidates' },
+    { name: 'mentions', description: 'Unlinked brand mentions with contacts' },
   ],
   eligibilityRules: [
     {

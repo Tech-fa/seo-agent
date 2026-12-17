@@ -10,6 +10,8 @@ import {
 import type { ChangeRevertDraft } from './approval.types';
 import type { MailService } from '../mail/mail.service';
 import type { OutboundMailDraft } from '../mail/mail.service.interface';
+import type { BrowserService } from '../browser/browser.service';
+import type { InstancesService } from '../instances/instances.service';
 import { INSTANCES_COLLECTION } from '../instances/instance.types';
 import type { StoreService } from '../store/store.service';
 
@@ -18,6 +20,21 @@ export interface ApprovalExecutorDeps {
   git: GitService;
   mail: MailService;
   store: StoreService;
+  browser?: BrowserService;
+  instances?: InstancesService;
+}
+
+function isOutboundMailDraft(draft: unknown): draft is OutboundMailDraft {
+  if (!draft || typeof draft !== 'object') {
+    return false;
+  }
+  const row = draft as Record<string, unknown>;
+  return (
+    typeof row.to === 'string' &&
+    typeof row.subject === 'string' &&
+    typeof row.body === 'string' &&
+    (row.contactKind === 'first' || row.contactKind === 'follow_up')
+  );
 }
 
 export type ApprovalExecutionResult =
@@ -61,6 +78,13 @@ export async function executeApproval(
     };
   }
 
+  if (
+    approval.actionType.endsWith('.outreach') &&
+    isOutboundMailDraft(approval.draft)
+  ) {
+    return executeMailSend(approval, deps);
+  }
+
   const kindId = resolveKindId(approval, deps.store);
   if (!kindId) {
     return {
@@ -82,6 +106,11 @@ export async function executeApproval(
       instanceId: approval.instanceId,
       kindId,
       draft: approval.draft as Record<string, unknown>,
+      services: {
+        mail: deps.mail,
+        browser: deps.browser,
+        instances: deps.instances,
+      },
     });
     if (!result.ok) {
       return {
