@@ -3,6 +3,10 @@ import {
   checkOnpageEvidenceGate,
   SEO_ONPAGE_EVIDENCE_RULE_ID,
 } from '../onpage/evidence-gate';
+import {
+  checkNewPageQualityGate,
+  SEO_NEWPAGE_QUALITY_RULE_ID,
+} from '../newpage/quality-gate';
 import { inspectSeoGuard, SEO_GUARD_RULE_IDS } from './inspect';
 
 function rule(id: string, description: string): PackGuardRule {
@@ -46,6 +50,12 @@ export const seoGuardRules: PackGuardRule[] = [
     description: 'missing_evidence',
     mandatory: true,
     check: (ctx) => checkOnpageEvidenceGate(ctx),
+  },
+  {
+    id: SEO_NEWPAGE_QUALITY_RULE_ID,
+    description: 'new_page_quality',
+    mandatory: true,
+    check: (ctx) => checkNewPageQualityGate(ctx),
   },
 ];
 

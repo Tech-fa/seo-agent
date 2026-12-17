@@ -42,6 +42,8 @@ describe('seo pack (AC-1)', () => {
         'index.report',
         'index.decide',
         'index.request',
+        'newpage.gaps',
+        'newpage.intentCheck',
       ]),
     );
     expect(pack.seedViews?.some((v) => v.slug === 'technical-findings')).toBe(

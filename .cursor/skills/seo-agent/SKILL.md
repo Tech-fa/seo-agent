@@ -295,6 +295,14 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Spec:** `docs/agents/seo/index-coverage-spec.md`; manual `docs/verification/WI-3026.md`.
 - **Tests:** `coverage-report.spec.ts`, `decide.spec.ts`, `sitemap-staleness.spec.ts`, `request-indexing.spec.ts`.
 
+## SEO new pages (WI-3029)
+
+- **Code:** `api/src/agents/seo/newpage/` — gap clustering from `seo_rankings` (90-day, ≥100 impressions), `intentCheck`, quality gate guard (`newpage-quality-gate`), weekly slot eligibility, tools `seo.newpage.gaps` and `seo.newpage.intentCheck`.
+- **Similarity:** 5-word shingled Jaccard ≤80% vs existing profile pages (D1).
+- **Live:** reuses WI-3027 `checkChangeLive` for `newPage` (200, indexable, `seo_sitemap_urls`).
+- **Spec:** `docs/agents/seo/newpage-spec.md`; manual `docs/verification/WI-3029.md`.
+- **Tests:** `newpage.spec.ts`, `quality-gate.spec.ts`, `newpage-flow.spec.ts`, `newpage-live.spec.ts`.
+
 ## SEO on-page evidence (WI-3028)
 
 - **Code:** `api/src/agents/seo/onpage/` — 28-day rankings + GA4 aggregates, CTR gap vs position-band medians, link candidates, cannibalization pairs, crawl-backed `review`.
@@ -317,6 +325,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- WI-3029: New-page gap clustering, intent check tools, quality gate guard, weekly write-new-page eligibility, and new-page spec plus verification checklist.
 - WI-3028: On-page evidence tools, CTR gap and ranking helpers, `onpage-missing-evidence` guard with run tool evidence, and updated on-page seed task instructions.
 - WI-3027: SEO ranking evaluators for `page` and `newPage`, measurement overview seed view, viewable-collection local names aligned to store tables, and baseline/window/verdict/evidence unit specs.
 - WI-3026: Index coverage report, index decisions, sitemap staleness submit job, Search Console request-indexing flow with 7-day follow-ups, and `seo.index.*` tools.

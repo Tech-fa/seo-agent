@@ -170,16 +170,18 @@ const SECTION_3_META: Record<
     name: 'Find a gap cluster',
     group: 'new-pages',
     instructions:
-      'Find query clusters with enough impressions that need a new page.',
-    tools: ['seo.new.gapClusters'],
+      'Call seo.newpage.gaps and pick one cluster with evidence (impressions and queries from the tool only).',
+    tools: ['seo.newpage.gaps', 'seo.newpage.intentCheck'],
+    seedVersion: 2,
   },
   'write-new-page': {
     name: 'Write a new page',
     group: 'new-pages',
     instructions:
-      'Author a substantive new page, link it internally, and update the sitemap.',
-    tools: ['git.propose'],
+      'Pick one gap cluster, run seo.newpage.intentCheck, then author one page following the profile conventions with unique title, meta description, H1, at least 300 words of body copy, at least two internal links in to the new URL, and a sitemap entry. git.propose with kind newPage, action budget newPage, and targets listing the new page URL.',
+    tools: ['seo.newpage.intentCheck', 'git.propose'],
     limits: { budgetKey: 'newPage', actionType: 'newPage' },
+    seedVersion: 2,
   },
   'snapshot-links-diff': {
     name: 'Snapshot links and diff',

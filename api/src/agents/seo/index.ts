@@ -25,6 +25,8 @@ import {
   summarizeIndexCoverage,
 } from './index-coverage';
 import { onpageTools } from './onpage';
+import { newPageTools } from './newpage';
+import { writeNewPageTaskEligibility } from './newpage/budget-slot';
 import { seoSettingsSchema } from './settings-schema';
 
 const seoPack = defineAgentPack({
@@ -215,6 +217,7 @@ const seoPack = defineAgentPack({
     ...analyticsTools,
     ...indexCoverageTools,
     ...onpageTools,
+    ...newPageTools,
   ],
   jobs: [
     {
@@ -257,6 +260,12 @@ const seoPack = defineAgentPack({
       description:
         'Rediscover only when more than 20 files changed since last discovery',
       check: rediscoveryEligibilityRule,
+    },
+    {
+      id: 'newpage-weekly-slot',
+      description:
+        'Allow at most one new page draft or change per week (write-new-page task)',
+      check: (ctx) => writeNewPageTaskEligibility(ctx),
     },
   ],
 });
