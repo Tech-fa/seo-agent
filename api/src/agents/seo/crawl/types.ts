@@ -23,6 +23,11 @@ export type FindingCategory =
   | 'redirect-chain'
   | 'canonical-non-200'
   | 'invalid-jsonld'
+  | 'mobile-horizontal-overflow'
+  | 'mobile-tiny-text'
+  | 'cwv-lcp'
+  | 'cwv-inp'
+  | 'cwv-cls'
   | RecommendationCategory;
 
 export interface InternalLinkFact {

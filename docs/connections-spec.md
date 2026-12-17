@@ -10,7 +10,7 @@ Required Google scopes = `PLATFORM_GOOGLE_SCOPES` (`gmail.send`) ∪ scopes from
 
 | Location | Contents |
 |---|---|
-| `$APP_HOME/secrets.json` | `google.clientId`, `google.clientSecret`, `google.refreshToken` only |
+| `$APP_HOME/secrets.json` | `google.clientId`, `google.clientSecret`, `google.refreshToken`; optional `pageSpeedInsightsApiKey` for SEO PageSpeed Insights |
 | Store collection `connections` | Provider id document: `status`, `grantedScopes`, `connectedAt` (no tokens) |
 
 ## API
@@ -25,6 +25,7 @@ Required Google scopes = `PLATFORM_GOOGLE_SCOPES` (`gmail.send`) ∪ scopes from
 ## Pack / module usage
 
 - `IConnectionsService.getClient(provider, scopes)` returns a googleapis OAuth2 client; packs must not read `secrets.json`.
+- `IConnectionsService.getPageSpeedInsightsApiKey()` returns the PSI key when set.
 - `IConnectionsService.request(fn, { quotaKey, quotaPerDay })` wraps outbound HTTP with 429/5xx backoff (1s → 16s + jitter, five retries).
 
 ## Console

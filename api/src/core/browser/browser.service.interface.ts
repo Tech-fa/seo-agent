@@ -20,6 +20,14 @@ export interface IBrowserService {
     filePath: string,
   ): Promise<{ path: string }>;
 
+  setViewport(
+    workspaceId: string,
+    width: number,
+    height: number,
+  ): Promise<{ ok: true }>;
+
+  evaluatePage<T>(workspaceId: string, pageFn: () => T): Promise<T>;
+
   click(workspaceId: string, selector: string): Promise<BrowserNavigateResult>;
 
   type(

@@ -15,7 +15,7 @@ import {
 import { ConnectionDomainError, ConnectionErrorCode } from './connection.errors';
 import type { IConnectionsService } from './connections.service.interface';
 import { GoogleConnectionProvider, InvalidGrantError } from './google-provider';
-import { hasGoogleRefreshToken } from './secrets';
+import { hasGoogleRefreshToken, readSecrets } from './secrets';
 import {
   connectionStatusFromScopes,
   packsUsingProvider,
@@ -312,5 +312,11 @@ export class ConnectionsService implements IConnectionsService, OnModuleInit {
       }
       this.instances.transitionState(record.id, next);
     }
+  }
+
+  getPageSpeedInsightsApiKey(): string | null {
+    const secrets = readSecrets(this.appHome);
+    const key = secrets.pageSpeedInsightsApiKey;
+    return typeof key === 'string' && key.length > 0 ? key : null;
   }
 }
