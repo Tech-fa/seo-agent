@@ -8,6 +8,7 @@
     "start": "node dist/main.js",
     "test": "NODE_OPTIONS=--experimental-vm-modules jest --runInBand",
     "backup-store": "ts-node scripts/backup.ts",
+    "wi-3031-report": "ts-node scripts/wi-3031-export-report.ts",
     "install-agent": "ts-node scripts/launchd.ts install",
     "uninstall-agent": "ts-node scripts/launchd.ts uninstall",
     "lint": "eslint --config ../eslint.config.mjs src test"

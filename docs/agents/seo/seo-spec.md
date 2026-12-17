@@ -144,4 +144,4 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 | Q3 | Paid backlink data (Ahrefs, Semrush, Moz)? | No in version 1 |
 | Q4 | Keyword volume source for gaps? | No in version 1 |
 | Q5 | Measurement thresholds | As FR-SEO-RANK-04 |
-| Q6 | Foures repo path and publish branch | You paste it in the console (WI-3031) |
+| Q6 | Foures repo path and publish branch | Path `/Users/alifawaz/Documents/ali/umb_apps/foures/foures_landing`, publish branch `main` (remote `4eshub-landing`; production `https://4eshub.com`) — added in WI-3031 |

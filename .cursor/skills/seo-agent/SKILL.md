@@ -331,8 +331,17 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Fixtures:** `api/test/fixtures/sites/static` and `spa` (small git repos for manual discovery in `docs/verification/WI-3022.md`).
 - **Tests:** `api/src/agents/seo/*.spec.ts` (pack, guard, safety, discovery, headline).
 
+## First run on Foures (WI-3031)
+
+- **Foures repo (seo-spec Q6):** `/Users/alifawaz/Documents/ali/umb_apps/foures/foures_landing`, publish branch `main`, production `https://4eshub.com`.
+- **Agents on one workspace:** `seo` pack + data-defined `docs-keeper` (`docs/agents/examples/docs-keeper.json`).
+- **Verification:** `docs/verification/WI-3031.md` (human sign-off after ≥3 days loop per D1).
+- **AC-2 report:** `npm run wi-3031-report -w api` → `reports/WI-3031.json` (outcomes per instance, write-pass overlaps, crawl/index/observation/draft flags).
+- **Google:** `$APP_HOME/secrets.json` must hold OAuth client + refresh token before Search Console, GA4, Gmail alerts (see `docs/verification/WI-3013.md`).
+
 ## Changelog
 
+- WI-3031: Foures Q6 path/branch in seo-spec, WI-3031 verification checklist, store export script for AC-2 evidence, placeholder `reports/WI-3031.json` until the live run completes.
 - WI-3030: SEO authority module (links snapshot/diff, directory qualify, mentions, outreach and directory approval drafts, directory Chrome executor) and authority spec plus WI-3030 verification checklist.
 - WI-3029: New-page gap clustering, intent check tools, quality gate guard, weekly write-new-page eligibility, and new-page spec plus verification checklist.
 - WI-3028: On-page evidence tools, CTR gap and ranking helpers, `onpage-missing-evidence` guard with run tool evidence, and updated on-page seed task instructions.

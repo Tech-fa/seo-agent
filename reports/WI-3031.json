@@ -1,0 +1,17 @@
+{
+  "ticket": "WI-3031",
+  "generatedAt": "2026-12-17T03:15:00.000Z",
+  "status": "pending_run",
+  "message": "No Foures workspace in $APP_HOME yet. Add the workspace and run the loop ≥3 days, then regenerate with npm run wi-3031-report -w api.",
+  "expectedWorkspacePath": "/Users/alifawaz/Documents/ali/umb_apps/foures/foures_landing",
+  "loopSpanDays": 0,
+  "instances": {},
+  "writePassOverlapCount": null,
+  "seoTaskEvidence": {
+    "crawl": false,
+    "indexPass": false,
+    "onPageInObservation": false,
+    "newPageDraft": false,
+    "outreachDraft": false
+  }
+}
