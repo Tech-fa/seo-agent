@@ -9,4 +9,5 @@ module.exports = {
   collectCoverageFrom: ['src/**/*.(t|j)s'],
   testEnvironment: 'node',
   roots: ['<rootDir>/test', '<rootDir>/src'],
+  setupFilesAfterEnv: ['<rootDir>/test/setup-app-home.ts'],
 };

@@ -20,7 +20,7 @@ describe('onpage evidence gate (AC-3)', () => {
         proposeTargets: ['https://www.example.com/weak'],
         runToolCalls: [
           {
-            name: 'seo.onpage.review',
+            name: 'seo.onpage_review',
             arguments: { url: 'https://www.example.com/other' },
             resultSummary: '{"url":"https://www.example.com/other","evidence":true}',
           },
@@ -32,7 +32,7 @@ describe('onpage evidence gate (AC-3)', () => {
       runHasOnpageEvidenceForUrl(
         [
           {
-            name: 'seo.onpage.ctrGap',
+            name: 'seo.onpage_ctr_gap',
             arguments: { url: 'https://www.example.com/weak' },
             resultSummary: '{"weakTitleOrMeta":true}',
           },
@@ -49,7 +49,7 @@ describe('onpage evidence gate (AC-3)', () => {
         proposeTargets: ['https://www.example.com/weak'],
         runToolCalls: [
           {
-            name: 'seo.onpage.ctrGap',
+            name: 'seo.onpage_ctr_gap',
             arguments: { url: 'https://www.example.com/weak' },
             resultSummary:
               '{"url":"https://www.example.com/weak","weakTitleOrMeta":true,"evidence":true}',

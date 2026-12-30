@@ -65,7 +65,7 @@ function loadInspectionSnapshots(
 
 export const indexCoverageTools: PackToolDefinition[] = [
   {
-    name: 'index.report',
+    name: 'index_report',
     description:
       'Build the index coverage report from the latest crawl, sitemaps, and URL Inspection data. Rotates inspections within the daily quota (oldest sitemap URLs first).',
     readOnly: true,
@@ -129,7 +129,7 @@ export const indexCoverageTools: PackToolDefinition[] = [
     },
   },
   {
-    name: 'index.decide',
+    name: 'index_decide',
     description:
       'Record an index or exclude decision for a URL that is in sitemap but not indexed. Exclude creates a recommendation finding.',
     inputSchema: {
@@ -157,7 +157,7 @@ export const indexCoverageTools: PackToolDefinition[] = [
     },
   },
   {
-    name: 'index.request',
+    name: 'index_request',
     description:
       'Request indexing in Search Console for a URL decided index, within the daily seo.indexRequest budget. Starts a 7-day re-inspection follow-up.',
     inputSchema: {

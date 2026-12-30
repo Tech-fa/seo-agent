@@ -16,7 +16,7 @@ function readDomain(ctx: PackToolContext): string {
 
 export const experienceTools: PackToolDefinition[] = [
   {
-    name: 'psi.run',
+    name: 'psi_run',
     description:
       'Run PageSpeed Insights (mobile and desktop) and mobile rendering checks for important URLs.',
     inputSchema: {

@@ -9,7 +9,7 @@ Pack code: `api/src/agents/seo/experience/`.
 - URLs: home page plus top 20 pages by Search Console impressions (`seo_rankings`).
 - Store: collection `seo_psi` — CrUX field metrics (LCP, INP, CLS p75 and category, URL and origin ids) and Lighthouse lab category scores.
 - Findings: poor or needs-improvement field metrics (Google CrUX categories `AVERAGE` / `SLOW`) in `seo_findings` as recommendations (`cwv-lcp`, `cwv-inp`, `cwv-cls`).
-- Tool: `seo.psi.run`.
+- Tool: `seo.psi_run`.
 
 ## Mobile rendering
 

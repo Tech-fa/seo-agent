@@ -54,7 +54,7 @@ export function writeNewPageTaskEligibility(ctx: {
   instanceId: string;
   taskId: string;
 }): boolean {
-  if (!ctx.taskId.endsWith('.write-new-page')) {
+  if (!ctx.taskId.endsWith('.write_new_page')) {
     return true;
   }
   return !newPageWeeklySlotUsed(ctx.store, ctx.instanceId);

@@ -54,7 +54,9 @@ export async function collectWorkingTreeDiff(
   const git = withPlainPaths(gitExec);
   let statusOut = '';
   try {
-    const r = await git(cwd, ['status', '--porcelain']);
+    // Without --untracked-files=all a new folder is one "dir/" entry, and path
+    // checks (the guard's allowed sources) see the folder instead of its files.
+    const r = await git(cwd, ['status', '--porcelain', '--untracked-files=all']);
     statusOut = r.stdout;
   } catch {
     statusOut = '';

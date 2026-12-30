@@ -276,7 +276,7 @@ const seoPack = defineAgentPack({
     {
       id: 'newpage-weekly-slot',
       description:
-        'Allow at most one new page draft or change per week (write-new-page task)',
+        'Allow at most one new page draft or change per week (write_new_page task)',
       check: (ctx) => writeNewPageTaskEligibility(ctx),
     },
   ],
