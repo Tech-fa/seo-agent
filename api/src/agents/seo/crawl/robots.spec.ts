@@ -30,10 +30,13 @@ describe('robots.txt', () => {
 
   it('shares one group between crawlers, and puts groups for one crawler together', () => {
     const file = readRobotsFile(
-      'User-agent: a\nSitemap: s\nUser-agent: b\nDisallow: /1\nUser-agent: c\nDisallow: /2\nUser-agent: a\nDisallow: /3\nAllow: /4',
+      'User-agent: a\nSitemap: s\nUser-agent: b\nDisallow: /1\nUser-agent: c\nDisallow: /2\nUser-agent: a\nDisallow: /3\nAllow: /4\nUser-agent: 360Spider\nUser-agent: d\nUser-agent: e\nDisallow: /5',
     );
     expect(rulesFor(file, 'a')).toEqual(rules(['/1', '/3'], ['/4']));
     expect(rulesFor(file, 'b')).toEqual(rules(['/1']));
+    expect(rulesFor(file, 'd')).toEqual(rules(['/5']));
+    expect(rulesFor(file, 'e')).toEqual(rules(['/5']));
+    expect(rulesFor(file, '*')).toBeNull();
   });
 
   it('ends a group at an empty rule', () => {
@@ -66,15 +69,38 @@ describe('robots.txt', () => {
     ['*/x', '/a/x', true],
     ['/café', '/caf%C3%A9/menu', true],
     ['/a.b', '/aXb', false],
+    ['/x/日本', '/x/%E6%97%A5%E6%9C%AC', true],
+    ['/caf%c3%a9', '/caf%C3%A9', true],
+    ['/~joe', '/%7Ejoe', true],
+    ['/%7ejoe', '/~joe', true],
+    ['/a%2Fb', '/a/b', false],
+    ['/a*', '/a', true],
+    ['/a*$', '/abc', true],
+    ['/abc', '/ab', false],
+    ['/ab$', '/abc', false],
   ])('%s on %s: %s', (rule, path, isMatch) => {
-    expect(isPathAllowed(rules([rule]), path)).toBe(!isMatch);
+    expect(isPathAllowed(rulesFor(readRobotsFile(`User-agent: a\nDisallow: ${rule}`), 'a')!, path)).toBe(!isMatch);
   });
 
   it('lets the longest rule win, and allow win a tie', () => {
     expect(isPathAllowed(rules(['/'], ['/p']), '/page')).toBe(true);
     expect(isPathAllowed(rules(['/page'], ['/p']), '/page')).toBe(false);
     expect(isPathAllowed(rules(['/page'], ['/page']), '/page')).toBe(true);
+    expect(isPathAllowed(rules(['/page', '/'], ['/pa']), '/page')).toBe(false);
     expect(isPathAllowed(rules([]), '/')).toBe(true);
+  });
+
+  it('compares the length of rules in one spelling', () => {
+    const file = readRobotsFile('User-agent: a\nAllow: /é\nDisallow: /%C3%A');
+    expect(isPathAllowed(rulesFor(file, 'a')!, '/%C3%A9')).toBe(true);
+  });
+
+  it('reads the first 500 KiB, however many rules there are', () => {
+    const file = readRobotsFile(`User-agent: a\nDisallow: /x\n${'Allow: /\n'.repeat(200_000)}Disallow: /y`);
+    const found = rulesFor(file, 'a')!;
+    expect(isPathAllowed(found, '/x')).toBe(false);
+    expect(isPathAllowed(found, '/y')).toBe(true);
+    expect(found.allows.length).toBeLessThan(60_000);
   });
 
   it('looks at the query too', () => {

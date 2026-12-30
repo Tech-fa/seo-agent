@@ -18,7 +18,11 @@ interface AiCrawler {
   mayIgnoreRobots?: true;
   /** Whose rules it follows when robots.txt does not name it, before the rules for all. */
   fallback?: string;
+  /** May follow the rules for other search crawlers instead of the rules for all. */
+  mayFollowOthers?: true;
 }
+
+const FOR_ALL = 'For all crawlers';
 
 const MAY_IGNORE = {
   note: 'Opens pages that a person asks about, and may ignore robots.txt.',
@@ -45,6 +49,7 @@ export const AI_CRAWLERS: readonly AiCrawler[] = [
   { crawler: 'Perplexity-User', provider: 'Perplexity', use: 'Search and answers', ...MAY_IGNORE },
   // https://developers.google.com/crawling/docs/crawlers-fetchers/google-user-triggered-fetchers
   { crawler: 'Google-Agent', provider: 'Google', use: 'Search and answers', ...MAY_IGNORE },
+  { crawler: 'Google-GeminiNotebook', provider: 'Google', use: 'Search and answers', ...MAY_IGNORE },
   // https://developers.google.com/crawling/docs/google-extended
   {
     crawler: 'Google-Extended',
@@ -71,7 +76,13 @@ export const AI_CRAWLERS: readonly AiCrawler[] = [
     note: 'Also indexes content.',
   },
   // https://developer.amazon.com/amazonbot
-  { crawler: 'Amzn-SearchBot', provider: 'Amazon', use: 'Search and answers' },
+  {
+    crawler: 'Amzn-SearchBot',
+    provider: 'Amazon',
+    use: 'Search and answers',
+    note: 'Without rules of its own, it follows rules that allow other search crawlers.',
+    mayFollowOthers: true,
+  },
   { crawler: 'Amzn-User', provider: 'Amazon', use: 'Search and answers', ...MAY_IGNORE },
   {
     crawler: 'Amazonbot',
@@ -94,14 +105,15 @@ export interface AiCrawlerAccess {
   crawler: string;
   provider: string;
   use: AiCrawlerUse;
-  /** Unknown when robots.txt could not be read. */
+  /** Unknown when robots.txt could not be read, or is not the one of the site. */
   access: 'Allowed' | 'Partly blocked' | 'Blocked' | 'Unknown';
-  blockedPages: number;
-  checkedPages: number;
+  /** For example "2 of 40 pages". */
+  blocked: string;
   /** Which part of robots.txt decides. */
   rules: string;
   note: string;
-  checkedAt: string;
+  /** The day of the crawl. */
+  checked: string;
 }
 
 export function checkAiCrawlers(params: {
@@ -110,29 +122,38 @@ export function checkAiCrawlers(params: {
   /** Every address of the site that is known, the home page included. */
   urls: string[];
   checkedAt: string;
+  /** The host that the home page redirects to, when this robots.txt is not for that host. */
+  otherHost?: string | null;
 }): AiCrawlerAccess[] {
   const { status, body } = params.robots;
-  // Crawlers read "not found" as no rules, and a server error as "try later".
-  const isReadable = status !== 429 && status < 500;
+  const problem = params.otherHost
+    ? `Not checked: the site redirects to ${params.otherHost}`
+    : // Most crawlers read "not found" as no rules, and stay away or try later after an error.
+      status === 429 || status >= 500
+      ? `Not checked: robots.txt gave error ${status}`
+      : null;
   const file = readRobotsFile(status === 200 ? body : '');
   const urls = params.urls.map((url) => new URL(url));
 
+  // Most crawlers share the rules for all, and a large site has thousands of addresses.
+  const counts = new Map<string, number>();
+  const countBlocked = (name: string): number => {
+    const rules = rulesFor(file, name);
+    const count =
+      counts.get(name) ?? (rules ? urls.filter((url) => !isUrlAllowed(rules, url)).length : 0);
+    counts.set(name, count);
+    return count;
+  };
+
   return AI_CRAWLERS.map(({ crawler, provider, use, note = '', fallback }) => {
-    const base = { crawler, provider, use, note, checkedAt: params.checkedAt };
-    if (!isReadable) {
-      return {
-        ...base,
-        access: 'Unknown',
-        blockedPages: 0,
-        checkedPages: 0,
-        rules: `robots.txt answered with error ${status}`,
-      };
+    const base = { crawler, provider, use, note, checked: params.checkedAt.slice(0, 10) };
+    if (problem) {
+      return { ...base, access: 'Unknown', blocked: '', rules: problem };
     }
     const deciding = [crawler, ...(fallback ? [fallback] : []), '*'].find((name) =>
       rulesFor(file, name),
     );
-    const rules = deciding ? rulesFor(file, deciding) : null;
-    const blockedPages = rules ? urls.filter((url) => !isUrlAllowed(rules, url)).length : 0;
+    const blockedPages = deciding ? countBlocked(deciding) : 0;
     return {
       ...base,
       access:
@@ -141,16 +162,15 @@ export function checkAiCrawlers(params: {
           : blockedPages === urls.length
             ? 'Blocked'
             : 'Partly blocked',
-      blockedPages,
-      checkedPages: urls.length,
+      blocked: `${blockedPages} of ${urls.length} pages`,
       rules:
         deciding === undefined
-          ? 'Not listed'
+          ? 'None'
           : deciding === '*'
-            ? 'Not listed, follows the rules for all crawlers'
+            ? FOR_ALL
             : deciding === crawler
-              ? 'Listed by name'
-              : `Not listed, follows the rules for ${deciding}`,
+              ? 'For this crawler'
+              : `For ${deciding}`,
     };
   });
 }
@@ -180,12 +200,16 @@ export function aiCrawlerFindings(params: {
       (prior) => prior.state === 'open' && prior.fingerprint === finding.fingerprint,
     );
   }
-  const blocked = access.filter(
-    (row) =>
+  const blocked = access.filter((row) => {
+    const { mayIgnoreRobots, mayFollowOthers } =
+      AI_CRAWLERS.find(({ crawler }) => crawler === row.crawler) ?? {};
+    return (
       row.access === 'Blocked' &&
       row.use === 'Search and answers' &&
-      !AI_CRAWLERS.some(({ crawler, mayIgnoreRobots }) => crawler === row.crawler && mayIgnoreRobots),
-  );
+      !mayIgnoreRobots &&
+      !(mayFollowOthers && row.rules === FOR_ALL)
+    );
+  });
   if (blocked.length === 0) {
     return [];
   }

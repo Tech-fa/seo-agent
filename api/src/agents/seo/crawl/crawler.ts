@@ -180,9 +180,13 @@ export async function runSeoCrawl(params: RunCrawlParams): Promise<CrawlResult> 
     }
   }
 
+  const unreadable = new Set<string>();
   for (const target of linkTargets) {
-    const tu = new URL(target);
-    if (!isInternalUrl(target, origin.hostname) || !isUrlAllowed(robots, tu)) {
+    if (!isInternalUrl(target, origin.hostname)) {
+      continue;
+    }
+    if (!isUrlAllowed(robots, new URL(target))) {
+      unreadable.add(target);
       continue;
     }
     const res = await fetchOne(target);
@@ -190,13 +194,16 @@ export async function runSeoCrawl(params: RunCrawlParams): Promise<CrawlResult> 
     statusByUrl.set(target, res.status);
   }
 
+  const home = pages.find(({ url }) => url === normalizeUrl(baseUrl, origin));
+  const homeHost = home ? new URL(home.finalUrl).hostname : origin.hostname;
   const aiCrawlers = checkAiCrawlers({
+    otherHost: homeHost === origin.hostname ? null : homeHost,
     robots: robotsRes,
     urls: [...known],
     checkedAt: startedAt,
   });
   const rawFindings = [
-    ...computeFindings({ crawlId, pages, statusByUrl }),
+    ...computeFindings({ crawlId, pages, statusByUrl, unreadable }),
     ...aiCrawlerFindings({
       crawlId,
       origin: origin.origin,

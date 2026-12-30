@@ -265,7 +265,11 @@ const seoPack = defineAgentPack({
     { name: 'psi', description: 'PageSpeed Insights CrUX and lab snapshots' },
     { name: 'analytics', description: 'GA4 sessions and key events by landing page' },
     { name: 'ai_crawlers', description: 'Which AI crawlers robots.txt allows, at the last crawl' },
-    { name: 'ai_visits', description: 'Visits from AI assistants by landing page, last 28 days' },
+    { name: 'ai_visit_sources', description: 'Visits by AI assistant, last 28 days' },
+    {
+      name: 'ai_visit_pages',
+      description: 'Landing pages with most visits from AI assistants, last 28 days',
+    },
     {
       name: 'ai_visit_days',
       description: 'Visits from AI assistants by date and landing page',

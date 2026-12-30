@@ -145,7 +145,11 @@ export function createGa4Client(connections: IConnectionsService): Ga4Client & A
                     {
                       filter: {
                         fieldName: 'sessionSource',
-                        stringFilter: { matchType: 'PARTIAL_REGEXP', value: AI_SOURCE_PATTERN },
+                        stringFilter: {
+                          matchType: 'PARTIAL_REGEXP',
+                          value: AI_SOURCE_PATTERN,
+                          caseSensitive: false,
+                        },
                       },
                     },
                     {

@@ -93,7 +93,7 @@ describe('computeFindings recommendation flags', () => {
       },
     ];
     const status = new Map<string, number>([['https://x/r', 200], ['https://x/missing', 404]]);
-    const findings = computeFindings({ crawlId: 'c', pages, statusByUrl: status });
+    const findings = computeFindings({ crawlId: 'c', pages, statusByUrl: status, unreadable: new Set() });
     const redirect = findings.find((f) => f.category === 'redirect-chain');
     const canonical = findings.find((f) => f.category === 'canonical-non-200');
     expect(redirect?.recommendation).toBe(true);

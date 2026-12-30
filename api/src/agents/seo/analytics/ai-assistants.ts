@@ -11,7 +11,7 @@ const AI_ASSISTANTS: readonly AiAssistant[] = [
   { name: 'Perplexity', hosts: ['perplexity.ai'], word: 'perplexity' },
   { name: 'Gemini', hosts: ['gemini.google.com', 'bard.google.com'], word: 'gemini' },
   { name: 'Claude', hosts: ['claude.ai'], word: 'claude' },
-  { name: 'Copilot', hosts: ['copilot.microsoft.com', 'copilot.cloud.microsoft'], word: 'copilot' },
+  { name: 'Copilot', hosts: ['copilot.microsoft.com', 'copilot.cloud.microsoft', 'copilot.com'], word: 'copilot' },
   { name: 'Grok', hosts: ['grok.com'], word: 'grok' },
   { name: 'DeepSeek', hosts: ['chat.deepseek.com'], word: 'deepseek' },
   { name: 'Mistral', hosts: ['chat.mistral.ai'], word: 'mistral' },
@@ -22,7 +22,10 @@ const AI_ASSISTANTS: readonly AiAssistant[] = [
 export const AI_ASSISTANT_MEDIUM = 'ai-assistant';
 
 /** Finds more than the assistants, to keep the report small. `assistantFor` decides. */
-export const AI_SOURCE_PATTERN = AI_ASSISTANTS.flatMap(({ hosts, word }) => [...hosts, word])
+export const AI_SOURCE_PATTERN = AI_ASSISTANTS.flatMap(({ hosts, word }) => [
+  word,
+  ...hosts.filter((host) => !host.includes(word)),
+])
   .map((text) => text.replace(/\./g, '\\.'))
   .join('|');
 

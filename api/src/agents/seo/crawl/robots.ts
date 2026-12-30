@@ -17,12 +17,25 @@ function agentName(value: string): string {
   return value === '*' ? '*' : (/^[a-z_-]*/.exec(value.toLowerCase())?.[0] ?? '');
 }
 
+/** One spelling for an address: `/café`, `/caf%c3%a9` and `/caf%C3%A9` are the same. */
+function normalize(text: string): string {
+  return text
+    .replace(/[\u0080-\uFFFF]+/g, (part) => Buffer.from(part).toString('hex').replace(/../g, '%$&'))
+    .replace(/%[0-9a-f]{2}/gi, (code) => {
+      const char = String.fromCharCode(parseInt(code.slice(1), 16));
+      return /[\w.~-]/.test(char) ? char : code.toUpperCase();
+    });
+}
+
+/** Google reads the first 500 KiB. */
+const MAX_ROBOTS_LENGTH = 500 * 1024;
+
 export function readRobotsFile(text: string): RobotsFile {
   const file: RobotsFile = { groups: [], sitemaps: [] };
   let group: RobotsGroup | null = null;
   let hasRules = false;
 
-  for (const raw of text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/)) {
+  for (const raw of text.slice(0, MAX_ROBOTS_LENGTH).split(/\r\n|\r|\n/)) {
     const line = raw.split('#')[0]?.trim() ?? '';
     const colon = line.indexOf(':');
     if (colon < 0) {
@@ -42,7 +55,7 @@ export function readRobotsFile(text: string): RobotsFile {
       // An empty rule allows everything, and still ends the list of crawlers.
       hasRules = true;
       if (value) {
-        group?.[key === 'allow' ? 'allows' : 'disallows'].push(value);
+        group?.[key === 'allow' ? 'allows' : 'disallows'].push(normalize(value));
       }
     } else if (key === 'sitemap' && value) {
       file.sitemaps.push(value);
@@ -76,15 +89,17 @@ export function parseRobotsTxt(
 /** `*` stands for any characters, `$` at the end for the end of the address. */
 function matches(rule: string, path: string): boolean {
   const isWhole = rule.endsWith('$');
-  const pattern = (isWhole ? rule.slice(0, -1) : rule)
-    // Addresses are percent-encoded, rules are often not.
-    .replace(/[^\x20-\x7E]+/gu, (text) => encodeURIComponent(text));
-  const [start = '', ...parts] = pattern.split('*');
-  if (!path.startsWith(start)) {
+  const pattern = isWhole ? rule.slice(0, -1) : rule;
+  const star = pattern.indexOf('*');
+  if (!path.startsWith(star < 0 ? pattern : pattern.slice(0, star))) {
     return false;
   }
-  let at = start.length;
-  const last = isWhole ? parts.pop() : undefined;
+  if (star < 0) {
+    return !isWhole || pattern.length === path.length;
+  }
+  let at = star;
+  const parts = pattern.slice(star + 1).split('*');
+  const last = isWhole ? (parts.pop() ?? '') : '';
   for (const part of parts) {
     const found = path.indexOf(part, at);
     if (found < 0) {
@@ -92,18 +107,17 @@ function matches(rule: string, path: string): boolean {
     }
     at = found + part.length;
   }
-  if (!isWhole) {
-    return true;
-  }
-  return last === undefined
-    ? at === path.length
-    : path.length - last.length >= at && path.endsWith(last);
+  return path.length - last.length >= at && path.endsWith(last);
 }
 
 /** The longest rule that matches wins, and allow wins a tie. */
 export function isPathAllowed(rules: RobotsRules, path: string): boolean {
+  const address = normalize(path);
   const longest = (list: string[]): number =>
-    Math.max(-1, ...list.filter((rule) => matches(rule, path)).map(({ length }) => length));
+    list.reduce(
+      (length, rule) => (rule.length > length && matches(rule, address) ? rule.length : length),
+      0,
+    );
   return longest(rules.allows) >= longest(rules.disallows);
 }
 

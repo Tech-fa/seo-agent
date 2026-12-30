@@ -22,6 +22,8 @@ describe('TableWidget', () => {
   });
 
   it('shows every column when none are chosen', async () => {
-    expect(await headings()).toEqual(['id', 'name', 'access', 'extra']);
+    for (const options of [undefined, {}, { columns: [] }]) {
+      expect(await headings(options)).toEqual(['id', 'name', 'access', 'extra']);
+    }
   });
 });
