@@ -61,8 +61,9 @@ const SECTION_3_META: Record<
     name: 'Crawl the site',
     group: 'technical',
     instructions:
-      'Run a full technical crawl of the production domain and store page facts.',
-    tools: ['seo.crawl.run'],
+      'Run a full technical crawl of the production domain and store page facts. Report every entry of domainProblems to the owner. seo.findings.list with the category wrong-domain or www-redirect gives the places, and in next who has to correct them. Do not edit anything in this task.',
+    tools: ['seo.crawl.run', 'seo.findings.list'],
+    seedVersion: 2,
   },
   'flag-duplicate-missing-tags': {
     name: 'Flag duplicate and missing tags',

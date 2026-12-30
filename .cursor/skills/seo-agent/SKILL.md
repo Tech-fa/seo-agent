@@ -323,6 +323,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 - **Code:** `api/src/agents/seo/crawl/` — cheerio HTML parse, `schema-rules.ts` (JSON-LD), robots + sitemap discovery, polite fetch (4 concurrent, 5 rps, `AgentPlatform-SEO-Crawler/1.0`), optional Chrome render when HTML has no title (`PackToolContext.services.browser`).
 - **Store:** `seo_crawls`, `seo_pages`, `seo_findings` (fingerprints, diff new/resolved, `recommendation` for guard-forbidden categories).
+- **Wrong domain:** `addresses.ts` reads Open Graph, Twitter and JSON-LD addresses, `wrong-domain.ts` groups them by host and checks the `www` redirect, `resolve-host.ts` asks DNS. Tests pass `deps.resolveHost`; without it no host is reported as missing. The owner accepts hosts with the setting `acceptedHosts`.
 - **Tools:** `seo.crawl.run`, `seo.crawl.diff`, `seo.findings.list`; seed view `technical-findings` (table of open findings).
 - **SDK:** `PackToolContext` includes `profile` and optional `services.browser` (wired from `ToolsService`).
 - **Spec:** `docs/agents/seo/crawl-spec.md`; fixture site `api/test/fixtures/crawl/fixture-server.ts`; tests `api/test/crawl.int-spec.ts`, `api/src/agents/seo/crawl/findings.spec.ts`.
@@ -333,6 +334,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- SE-134: Crawl findings `wrong-domain` and `www-redirect`, setting `acceptedHosts`, worst findings first in `seo.findings.list`, and a crawl that survives a sitemap on a dead host.
 - WI-3030: SEO authority module (links snapshot/diff, directory qualify, mentions, outreach and directory approval drafts, directory Chrome executor) and authority spec plus WI-3030 verification checklist.
 - WI-3029: New-page gap clustering, intent check tools, quality gate guard, weekly write-new-page eligibility, and new-page spec plus verification checklist.
 - WI-3028: On-page evidence tools, CTR gap and ranking helpers, `onpage-missing-evidence` guard with run tool evidence, and updated on-page seed task instructions.

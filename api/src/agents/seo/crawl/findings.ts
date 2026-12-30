@@ -24,13 +24,14 @@ export function findingFingerprint(
   return `${category}|${url}|${detail}`;
 }
 
-function makeFinding(params: {
+export function makeFinding(params: {
   crawlId: string;
   category: FindingCategory;
   severity: FindingSeverity;
   url: string;
   evidence: Record<string, unknown>;
   detail: string;
+  recommendation?: boolean;
 }): SeoFindingDocument {
   const fingerprint = findingFingerprint(
     params.category,
@@ -45,7 +46,7 @@ function makeFinding(params: {
     url: params.url,
     evidence: params.evidence,
     state: 'open',
-    recommendation: RECOMMENDATION_CATEGORIES.has(params.category),
+    recommendation: params.recommendation ?? RECOMMENDATION_CATEGORIES.has(params.category),
     fingerprint,
     firstSeenCrawlId: params.crawlId,
     lastSeenCrawlId: params.crawlId,
@@ -98,7 +99,10 @@ export function computeFindings(params: {
 
     if (page.canonical) {
       const canonStatus = statusByUrl.get(page.canonical);
-      if (canonStatus === undefined || canonStatus !== 200) {
+      // The crawl does not fetch other hosts; those are `wrong-domain` findings.
+      const isElsewhere =
+        new URL(page.canonical).hostname !== new URL(page.finalUrl).hostname;
+      if (canonStatus !== 200 && !(canonStatus === undefined && isElsewhere)) {
         findings.push(
           makeFinding({
             crawlId,

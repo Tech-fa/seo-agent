@@ -101,3 +101,29 @@ describe('computeFindings recommendation flags', () => {
     expect(dedupeFindings(findings)).toHaveLength(findings.length);
   });
 });
+
+describe('canonical-non-200', () => {
+  const categories = (canonical: string): string[] =>
+    computeFindings({
+      crawlId: 'c',
+      pages: [
+        {
+          url: 'https://x.example/',
+          finalUrl: 'https://x.example/',
+          status: 200,
+          redirectChain: ['https://x.example/'],
+          title: 'T',
+          description: 'd',
+          canonical,
+          internalLinks: [],
+          jsonLd: [],
+        } as unknown as PageFacts,
+      ],
+      statusByUrl: new Map(),
+    }).map(({ category }) => category);
+
+  it('leaves a canonical on another host to the wrong-domain check', () => {
+    expect(categories('https://x.example/unseen')).toEqual(['canonical-non-200']);
+    expect(categories('https://other.example/')).toEqual([]);
+  });
+});
