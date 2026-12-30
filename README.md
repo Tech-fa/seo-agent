@@ -34,8 +34,8 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and on ev
 
 | Check | Runs |
 |---|---|
-| `api` | `npm run build -w api`, `npm test -w api` |
-| `web` | `npm run build -w web`, `npm test -w web` |
+| `api` | `npm run lint -w api`, `npm run build -w api`, `npm test -w api` |
+| `web` | `npm run lint -w web`, `npm run build -w web`, `npm test -w web` |
 
 The tests need no Google credentials, no signed-in Chrome and no LaunchAgent. Two tests that open a visible Chrome are skipped in CI.
 
