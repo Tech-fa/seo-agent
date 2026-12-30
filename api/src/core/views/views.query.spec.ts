@@ -27,11 +27,6 @@ describe('views query executor (AC-2)', () => {
     updatedAt: '2026-01-01T00:00:00.000Z',
   } as InstanceRecord;
 
-  const instanceB: InstanceRecord = {
-    ...instanceA,
-    id: 'inst-b',
-  };
-
   beforeEach(() => {
     dir = join(tmpdir(), `views-query-${Date.now()}`);
     const backend = createSqliteStore(join(dir, 'store.sqlite'));

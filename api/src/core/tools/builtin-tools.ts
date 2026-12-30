@@ -1,6 +1,5 @@
 import Ajv from 'ajv';
 import type { IAgentsService } from '../agents/agents.service.interface';
-import type { InstanceRecord } from '../instances/instance.types';
 import type { IInstancesService } from '../instances/instances.service.interface';
 import type { IStoreService } from '../store/store.service.interface';
 import type { IChangesService } from '../changes/changes.service.interface';

@@ -37,13 +37,13 @@ export function detectsNoindexAdded(diff: string): boolean {
 export function detectsCanonicalRemovedOrChanged(diff: string): boolean {
   const lowered = diff.toLowerCase();
   if (lowered.includes('rel="canonical"') || lowered.includes("rel='canonical'")) {
-    if (/^\-.*canonical/m.test(diff) && !/^\+.*canonical/m.test(diff)) {
+    if (/^-.*canonical/m.test(diff) && !/^\+.*canonical/m.test(diff)) {
       return true;
     }
     if (
-      /^\-.*canonical/m.test(diff) &&
+      /^-.*canonical/m.test(diff) &&
       /^\+.*canonical/m.test(diff) &&
-      !/^\-.*canonical.*\n\+.*canonical/m.test(diff)
+      !/^-.*canonical.*\n\+.*canonical/m.test(diff)
     ) {
       const removed = diff.split('\n').filter((l) => l.startsWith('-'));
       const added = diff.split('\n').filter((l) => l.startsWith('+'));

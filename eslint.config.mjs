@@ -33,6 +33,18 @@ export default tseslint.config(
         ...globals.node,
       },
     },
+    rules: {
+      // A name that starts with _ is unused on purpose.
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
+    },
+  },
+  {
+    // Plain scripts that the tests start with node.
+    files: ['**/test/**/*.js'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {
     files: [

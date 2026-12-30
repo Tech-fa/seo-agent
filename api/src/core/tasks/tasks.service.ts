@@ -13,7 +13,6 @@ import {
 import {
   TASKS_COLLECTION,
   TASK_VERSIONS_COLLECTION,
-  type TaskLimits,
   type TaskRecord,
 } from './task.types';
 import { validateNewTaskSlug, validateTaskWrite } from './task.validation';

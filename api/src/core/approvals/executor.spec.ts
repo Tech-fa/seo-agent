@@ -19,15 +19,6 @@ import { namespaceActionTypeId } from '../agents/namespacing';
 import { createMailServiceStub } from '../../../test/fixtures/mail-services-stub';
 import { MailService } from '../mail/mail.service';
 
-function initRepo(dir: string): void {
-  execFileSync('git', ['init', '-b', 'main'], { cwd: dir });
-  execFileSync('git', ['config', 'user.email', 't@example.com'], { cwd: dir });
-  execFileSync('git', ['config', 'user.name', 'T'], { cwd: dir });
-  writeFileSync(join(dir, 'README.md'), 'base\n');
-  execFileSync('git', ['add', 'README.md'], { cwd: dir });
-  execFileSync('git', ['commit', '-m', 'init'], { cwd: dir });
-}
-
 describe('approval executor (AC-2)', () => {
   jest.setTimeout(120_000);
   it('runs approved repo and pack actions before choice; guard refusal marks failed', async () => {
