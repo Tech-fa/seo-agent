@@ -111,7 +111,7 @@ describe('search console tools (AC-3)', () => {
   });
 
   it('refuses inspect after 1,800 calls in a day', async () => {
-    const now = new Date('2026-12-16T10:00:00');
+    const now = new Date();
     for (let i = 0; i < MAX_URL_INSPECTIONS_PER_DAY; i += 1) {
       recordInspectCall(store, instanceId, workspaceId, now);
     }
