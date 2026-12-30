@@ -1,6 +1,5 @@
 import { forwardRef, Inject, Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import type { AcpClientSpawnOptions } from './acp-client';
-import type { AcpMcpServerConfig } from './acp.types';
 import {
   type PermissionDecisionLogEntry,
 } from './permission-policy';

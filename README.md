@@ -28,6 +28,17 @@ App data (store, logs, secrets, Chrome profiles) defaults to `~/.agent-platform`
 | `npm run install-agent` | macOS: install LaunchAgent (login + KeepAlive); run after `npm run build` |
 | `npm run uninstall-agent` | macOS: remove LaunchAgent |
 
+## CI
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and on every push to `main`, on Node 22 after `npm ci`:
+
+| Check | Runs |
+|---|---|
+| `api` | `npm run build -w api`, `npm test -w api` |
+| `web` | `npm run build -w web`, `npm test -w web` |
+
+The tests need no Google credentials, no signed-in Chrome and no LaunchAgent. Two tests that open a visible Chrome are skipped in CI.
+
 ## macOS operations
 
 The API can run under a user LaunchAgent so agents resume after reboot or sleep without manual `npm run start`. See `docs/operations-spec.md` for install/uninstall, sleep detection, and daily store backups (14 retained).
