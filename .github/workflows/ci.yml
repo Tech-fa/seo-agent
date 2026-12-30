@@ -35,6 +35,8 @@ jobs:
           git config --global init.defaultBranch main
           git switch -c ci
 
+      - run: npm run lint -w api
+
       - run: npm run build -w api
 
       - run: npm test -w api
@@ -54,6 +56,8 @@ jobs:
       - run: npm ci
         env:
           PUPPETEER_SKIP_DOWNLOAD: "true"
+
+      - run: npm run lint -w web
 
       - run: npm run build -w web
 

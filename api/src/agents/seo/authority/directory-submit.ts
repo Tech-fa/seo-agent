@@ -2,7 +2,6 @@ import { ulid } from 'ulid';
 import type {
   IBrowserService,
   IEventsService,
-  IInstancesService,
   IStoreService,
   PackActionExecutorContext,
   PackActionExecutorResult,
