@@ -334,6 +334,14 @@ describe('Markdown and other page languages', () => {
     expect(toPageHtml('a.md', `---\ntitle: "Bob's kitchens"\n---\n`)).toContain("<title>Bob's kitchens</title>");
   });
 
+  it('ends a heading at the end of its line', () => {
+    for (const end of ['\n', '\r\n']) {
+      expect(toPageHtml('a.md', `# Hi${end}We did 5 jobs.${end}## More${end}Text`)).toContain(
+        '<h1>Hi</h1>\n<p>We did 5 jobs.</p>\n<h2>More</h2>\n<p>Text</p>',
+      );
+    }
+  });
+
   it('marks template code in Markdown as unchecked', () => {
     expect(hasUncheckedText('a.md', 'We completed 500 projects since {{ site.year }}.')).toBe(true);
     expect(hasUncheckedText('a.md', 'We completed 500 projects.')).toBe(false);

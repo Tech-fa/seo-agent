@@ -42,7 +42,9 @@ function markdownToHtml(source: string): string {
     )
     .replace(/\[([^[\]\n]*)\]\([^()\n]*\)/g, '$1')
     .replace(/[*_]{2}/g, '')
-    .split(/\r?\n(?:\s*\r?\n)+|\r?\n(?=\s*(?:#{1,6}\s|[-*+]\s|\d+\.\s|\|))|(?<=^#{1,6}\s.*)\r?\n/m)
+    // A heading is one line, so what follows is a block of its own.
+    .replace(/^#{1,6}[ \t].*$/gm, '$&\n')
+    .split(/\r?\n(?:\s*\r?\n)+|\r?\n(?=\s*(?:#{1,6}\s|[-*+]\s|\d+\.\s|\|))/)
     .map((block) => {
       const text = block.trim();
       const heading = /^(#{1,6})\s+(.*)$/s.exec(text);
