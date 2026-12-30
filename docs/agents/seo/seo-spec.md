@@ -50,6 +50,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 | FR-SEO-TECH-04 | Each crawl is diffed against the previous one into new and resolved findings. | M |
 | FR-SEO-TECH-05 | Findings have severity, URL, evidence and state (open, fixed, accepted); findings the guard forbids fixing (canonical, redirect, noindex, robots, server status) are recommendations to you. | M |
 | FR-SEO-TECH-06 | Page experience checks mobile rendering (screenshot at 390 × 844, overflow and tiny text) and Core Web Vitals for the important URLs. | S |
+| FR-SEO-TECH-07 | For a site that marks up its own local business (any type below `LocalBusiness`), the crawl recommends useful missing details and a Google Business Profile link, and flags differing names, addresses and phone numbers and reviews of the business itself. | M |
 
 ### 2.4 Index coverage (IDX)
 
@@ -109,6 +110,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 | FR-SEO-SAFE-01 | Allowed changes: titles, meta descriptions, headings and body copy of a page being differentiated or a new page, internal links, adding structured data, new pages. | M |
 | FR-SEO-SAFE-02 | Mandatory guard rules refuse a diff that changes the URL of a page with impressions in the last 90 days, adds or widens a `Disallow` in `robots.txt`, adds `noindex`, deletes a page or removes it from the sitemap, changes or removes a canonical, adds a redirect, or touches files outside the profile's page, content and sitemap sources. | M |
 | FR-SEO-SAFE-03 | The pack never disavows links, never calls the Indexing API, and the browser refuses Google search result URLs for SEO instances. | M |
+| FR-SEO-SAFE-04 | A mandatory guard rule refuses a phone number, address, opening hours or service area that is neither on the site nor given by the owner; the agent asks instead. | M |
 
 ## 3. Seed catalog
 

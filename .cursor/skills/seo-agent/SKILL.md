@@ -319,6 +319,13 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Tests:** `authority/links-diff.spec.ts`, `qualify.spec.ts`, `outreach-flow.spec.ts`.
 - **Platform:** `PackActionExecutorContext.services` (mail/browser/instances) and `seo.outreach` approval execution route through `MailService`.
 
+## Local business check (SE-133)
+
+- **Code:** `api/src/agents/seo/local-business/` — type lists (`schema-types.ts`), matching of phones, addresses and names (`normalize.ts`), what a page shows (`page-details.ts`), the site's own business (`businesses.ts`), the four findings (`checks.ts`, called from `computeFindings`).
+- **Guard:** `business-details-source` refuses contact details that are not on the site, in the crawl or in an owner message. `GitService` passes `siteContactDetails` and `ownerMessages`.
+- **Gotcha:** read `@type` with `typesOf`, never directly: it can be a list or a full URL.
+- **Spec:** `docs/agents/seo/local-business-spec.md`.
+
 ## SEO technical crawl (WI-3024)
 
 - **Code:** `api/src/agents/seo/crawl/` — cheerio HTML parse, `schema-rules.ts` (JSON-LD), robots + sitemap discovery, polite fetch (4 concurrent, 5 rps, `AgentPlatform-SEO-Crawler/1.0`), optional Chrome render when HTML has no title (`PackToolContext.services.browser`).
@@ -333,6 +340,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- SE-133: Local business check (schema.org subtypes, type lists, recommended details, differences between pages, Google Business Profile link, reviews of itself) and a guard against invented contact details.
 - WI-3030: SEO authority module (links snapshot/diff, directory qualify, mentions, outreach and directory approval drafts, directory Chrome executor) and authority spec plus WI-3030 verification checklist.
 - WI-3029: New-page gap clustering, intent check tools, quality gate guard, weekly write-new-page eligibility, and new-page spec plus verification checklist.
 - WI-3028: On-page evidence tools, CTR gap and ranking helpers, `onpage-missing-evidence` guard with run tool evidence, and updated on-page seed task instructions.

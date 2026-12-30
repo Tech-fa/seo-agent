@@ -1,3 +1,4 @@
+import { typesOf } from '../local-business/schema-types';
 import type {
   AnalyticsPathRow,
   CannibalizationPair,
@@ -394,10 +395,13 @@ export function buildOnpageReview(
 ): OnpageReview {
   const jsonLdTypes: string[] = [];
   for (const block of page?.jsonLd ?? []) {
-    if (block.parsed && typeof block.parsed === 'object') {
-      const type = (block.parsed as { '@type'?: string })['@type'];
-      if (typeof type === 'string') {
-        jsonLdTypes.push(type);
+    const top = [block.parsed].flat() as unknown[];
+    for (const entry of top.flatMap((node) => [
+      node,
+      ...[(node as { '@graph'?: unknown } | null)?.['@graph'] ?? []].flat(),
+    ])) {
+      if (entry && typeof entry === 'object') {
+        jsonLdTypes.push(...typesOf(entry as Record<string, unknown>));
       }
     }
   }

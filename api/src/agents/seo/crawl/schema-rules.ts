@@ -1,3 +1,5 @@
+import { isLocalBusinessType, typesOf } from '../local-business/schema-types';
+
 /** Required properties per @type, aligned with Google structured data guidance. */
 const REQUIRED_BY_TYPE: Record<string, string[]> = {
   Organization: ['name'],
@@ -16,15 +18,10 @@ function asArray<T>(value: T | T[] | undefined): T[] {
   return Array.isArray(value) ? value : [value];
 }
 
-function readType(node: Record<string, unknown>): string | null {
-  const t = node['@type'];
-  if (typeof t === 'string') {
-    return t;
-  }
-  if (Array.isArray(t) && typeof t[0] === 'string') {
-    return t[0];
-  }
-  return null;
+/** The rules of a type; a type below LocalBusiness follows those of LocalBusiness. */
+function requiredFor(type: string): string[] {
+  const rules = isLocalBusinessType(type) ? 'LocalBusiness' : type;
+  return Object.hasOwn(REQUIRED_BY_TYPE, rules) ? REQUIRED_BY_TYPE[rules]! : [];
 }
 
 function hasProp(node: Record<string, unknown>, key: string): boolean {
@@ -61,20 +58,16 @@ export function validateJsonLdNode(node: unknown): JsonLdValidationIssue[] {
       continue;
     }
     const record = entry as Record<string, unknown>;
-    const type = readType(record);
-    if (!type) {
-      continue;
-    }
-    const required = REQUIRED_BY_TYPE[type];
-    if (!required) {
-      continue;
-    }
-    for (const prop of required) {
-      if (!hasProp(record, prop)) {
-        issues.push({
-          type,
-          message: `Missing required property "${prop}" for @type ${type}`,
-        });
+    const reported = new Set<string>();
+    for (const type of typesOf(record)) {
+      for (const prop of requiredFor(type)) {
+        if (!hasProp(record, prop) && !reported.has(prop)) {
+          reported.add(prop);
+          issues.push({
+            type,
+            message: `Missing required property "${prop}" for @type ${type}`,
+          });
+        }
       }
     }
   }

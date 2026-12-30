@@ -1,3 +1,5 @@
+import type { PageBusinessDetails } from '../local-business/page-details';
+
 export const SEO_CRAWL_USER_AGENT = 'AgentPlatform-SEO-Crawler/1.0';
 
 export const CRAWL_MAX_URLS = 5000;
@@ -29,6 +31,10 @@ export type FindingCategory =
   | 'cwv-lcp'
   | 'cwv-inp'
   | 'cwv-cls'
+  | 'recommended-business-details'
+  | 'business-details-mismatch'
+  | 'google-business-profile-link'
+  | 'self-serving-reviews'
   | RecommendationCategory;
 
 export interface InternalLinkFact {
@@ -56,6 +62,8 @@ export interface PageFacts {
   headings: string[];
   internalLinks: InternalLinkFact[];
   jsonLd: JsonLdBlock[];
+  /** Contact details and profile links the page shows, when it shows any. */
+  business?: PageBusinessDetails;
   fetchedAt: string;
   renderedInChrome: boolean;
 }
@@ -86,7 +94,7 @@ export interface SeoFindingDocument {
   url: string;
   evidence: SeoFindingEvidence;
   state: FindingState;
-  /** When true, the agent must not auto-fix; category maps to guard-forbidden areas. */
+  /** Advice for the owner. The agent does not act on it unless a task says how. */
   recommendation: boolean;
   fingerprint: string;
   firstSeenCrawlId: string;

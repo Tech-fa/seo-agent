@@ -1,4 +1,5 @@
 import * as cheerio from 'cheerio';
+import { readBusinessDetails } from '../local-business/page-details';
 import type { InternalLinkFact, JsonLdBlock, PageFacts } from './types';
 
 function headerValue(headers: Record<string, string>, name: string): string | null {
@@ -102,6 +103,8 @@ export function parseHtmlPage(params: {
     jsonLd.push(block);
   });
 
+  const business = readBusinessDetails($, params.finalUrl);
+
   return {
     url: params.url,
     finalUrl: params.finalUrl,
@@ -116,6 +119,7 @@ export function parseHtmlPage(params: {
     headings,
     internalLinks,
     jsonLd,
+    ...(business ? { business } : {}),
     fetchedAt: params.fetchedAt,
     renderedInChrome: params.renderedInChrome,
   };

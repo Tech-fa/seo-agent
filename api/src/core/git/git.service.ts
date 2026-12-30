@@ -95,6 +95,24 @@ export class GitService implements IGitService {
       });
       guardSupplement = {
         rankings: rows.map((row) => row as Record<string, unknown>),
+        // Functions, because few changes need these many documents.
+        siteContactDetails: () =>
+          this.store
+            .find('seo_pages', {
+              filters: [{ path: 'instanceId', op: 'eq', value: input.instanceId }],
+              limit: 5000,
+            })
+            .map(({ business, jsonLd }) => ({ business, jsonLd })),
+        ownerMessages: () =>
+          this.store
+            .find('transcripts', {
+              filters: [
+                { path: 'instanceId', op: 'eq', value: input.instanceId },
+                { path: 'update.sessionUpdate', op: 'eq', value: 'user_message' },
+              ],
+              limit: 5000,
+            })
+            .map((doc) => (doc.update as { content?: { text?: string } }).content?.text ?? ''),
       };
     }
     if (input.runId) {

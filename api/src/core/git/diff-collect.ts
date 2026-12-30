@@ -42,10 +42,16 @@ function parseNameStatusLine(line: string): DiffEntry | null {
   return { path, change: 'modified' };
 }
 
+/** Without this git writes `café.html` as `"caf\\303\\251.html"`, which no command finds. */
+function withPlainPaths(git: GitExecFn): GitExecFn {
+  return (cwd, args) => git(cwd, ['-c', 'core.quotepath=false', ...args]);
+}
+
 export async function collectWorkingTreeDiff(
-  git: GitExecFn,
+  gitExec: GitExecFn,
   cwd: string,
 ): Promise<{ entries: DiffEntry[]; unifiedDiff: string }> {
+  const git = withPlainPaths(gitExec);
   let statusOut = '';
   try {
     const r = await git(cwd, ['status', '--porcelain']);
@@ -115,9 +121,10 @@ export async function collectWorkingTreeDiff(
 }
 
 export async function collectLatestCommitDiff(
-  git: GitExecFn,
+  gitExec: GitExecFn,
   cwd: string,
 ): Promise<{ entries: DiffEntry[]; unifiedDiff: string }> {
+  const git = withPlainPaths(gitExec);
   const parent = await git(cwd, ['rev-parse', 'HEAD^']);
   const base = parent.stdout.trim();
   const nameStatus = await git(cwd, ['diff', '--name-status', base, 'HEAD']);
