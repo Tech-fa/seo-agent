@@ -1,4 +1,3 @@
-import type { IBrowserService } from '../../../core/sdk';
 import type {
   BrowserIndexingFlow,
   BrowserIndexingFlowLoginWall,

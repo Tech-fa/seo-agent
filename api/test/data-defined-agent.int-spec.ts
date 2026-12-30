@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { AgentsService } from '../src/core/agents/agents.service';
@@ -148,7 +148,7 @@ describe('data-defined agent integration (AC-2)', () => {
     ]);
 
     const changes = new ChangesService();
-    let nowMs = Date.now();
+    const nowMs = Date.now();
 
     function buildRunner(session: IAgentSessionService): PassRunner {
       const writeLock = new WriteLock(store);
