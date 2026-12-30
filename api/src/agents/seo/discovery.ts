@@ -32,7 +32,7 @@ export function isRediscoveryEligible(changedFiles: number): boolean {
 export function rediscoveryEligibilityRule(
   ctx: PackEligibilityContext,
 ): boolean {
-  if (!ctx.taskId.endsWith('.rediscover-site')) {
+  if (!ctx.taskId.endsWith('.rediscover_site')) {
     return true;
   }
   const doc = ctx.store.get('instances', ctx.instanceId);

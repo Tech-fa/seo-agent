@@ -51,7 +51,7 @@ function findPageByUrl(pages: import('./types').PageFactsRow[], url: string) {
 
 export const onpageTools: PackToolDefinition[] = [
   {
-    name: 'onpage.importantUrls',
+    name: 'onpage_important_urls',
     description:
       'List important URLs from the last 28 days ranked by clicks, impressions and key events. Key events of "not measured" mean the site does not record its leads: it is not a zero.',
     readOnly: true,
@@ -80,7 +80,7 @@ export const onpageTools: PackToolDefinition[] = [
     },
   },
   {
-    name: 'onpage.review',
+    name: 'onpage_review',
     description:
       'Review title, meta description, H1, headings, internal links and JSON-LD types for a URL.',
     readOnly: true,
@@ -99,7 +99,7 @@ export const onpageTools: PackToolDefinition[] = [
     },
   },
   {
-    name: 'onpage.ctrGap',
+    name: 'onpage_ctr_gap',
     description:
       'Compare CTR on main queries to the site median for the same position band; flags weak rows with at least 200 impressions in 28 days.',
     readOnly: true,
@@ -117,7 +117,7 @@ export const onpageTools: PackToolDefinition[] = [
     },
   },
   {
-    name: 'onpage.linkCandidates',
+    name: 'onpage_link_candidates',
     description:
       'Up to three strong pages that do not already link to the target, matched by shared queries and headings.',
     readOnly: true,
@@ -141,7 +141,7 @@ export const onpageTools: PackToolDefinition[] = [
     },
   },
   {
-    name: 'onpage.cannibalization',
+    name: 'onpage_cannibalization',
     description:
       'Find query pairs where two URLs each have at least 50 impressions and alternated as the best page on at least 5 days in 28 days.',
     readOnly: true,

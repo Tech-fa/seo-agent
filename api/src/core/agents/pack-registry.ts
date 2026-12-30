@@ -83,10 +83,14 @@ function namespacePack(pack: AgentPack): RegisteredAgentPack {
     namespacedId: namespaceEligibilityRuleId(kindId, rule.id),
   }));
 
+  // Only the pack's own tools get the kind prefix: a seed task may also list
+  // platform tools (git.propose) or a name already prefixed (seo.crawl_run),
+  // and prefixing those made "seo.git.propose" and "seo.seo.crawl_run".
+  const localToolNames = new Set((pack.tools ?? []).map((tool) => tool.name));
   const seedTasks: PackSeedTask[] = (pack.seedTasks ?? []).map((task) => ({
     ...task,
     allowedTools: task.allowedTools?.map((name) =>
-      namespaceToolName(kindId, name),
+      localToolNames.has(name) ? namespaceToolName(kindId, name) : name,
     ),
     limits: task.limits
       ? {

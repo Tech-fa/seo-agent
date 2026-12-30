@@ -137,7 +137,7 @@ describe('lead tracking', () => {
     it('raises no finding and names the key events', async () => {
       expect(status()).toBe('tracked');
       expect(findings()).toEqual([]);
-      const report = await tool('leadTracking.report');
+      const report = await tool('lead_tracking_report');
       expect(report.keyEvents).toEqual([
         { name: 'purchase', count: 5 },
         { name: 'generate_lead', count: 3 },
@@ -157,11 +157,11 @@ describe('lead tracking', () => {
     });
 
     it('shows a real zero as zero', async () => {
-      const { rows } = await tool('analytics.query');
+      const { rows } = await tool('analytics_query');
       expect(rows).toEqual([
         expect.objectContaining({ keyEventsOrganic: 0, keyEventsTotal: 0 }),
       ]);
-      const { urls } = await tool('onpage.importantUrls');
+      const { urls } = await tool('onpage_important_urls');
       expect(urls).toEqual([expect.objectContaining({ keyEvents: 0 })]);
     });
   });
@@ -221,7 +221,7 @@ describe('lead tracking', () => {
         status: 'not_tracked',
         message: expect.stringContaining('Leads are not being measured'),
       };
-      const analytics = await tool('analytics.query');
+      const analytics = await tool('analytics_query');
       expect(analytics.keyEventTracking).toEqual(reason);
       expect(analytics.rows).toEqual([
         expect.objectContaining({
@@ -231,7 +231,7 @@ describe('lead tracking', () => {
           keyEventsTotal: 'not measured',
         }),
       ]);
-      const important = await tool('onpage.importantUrls');
+      const important = await tool('onpage_important_urls');
       expect(important.keyEventTracking).toEqual(reason);
       expect(important.urls).toEqual([
         expect.objectContaining({ keyEvents: 'not measured', clicks: 0 }),
@@ -247,7 +247,7 @@ describe('lead tracking', () => {
         keyEventsOrganic: 0,
         keyEventsTotal: 4,
       });
-      const { rows } = await tool('analytics.query');
+      const { rows } = await tool('analytics_query');
       expect(rows).toContainEqual(
         expect.objectContaining({
           path: '/old',
@@ -365,7 +365,7 @@ describe('lead tracking', () => {
         url: 'https://example.com/a',
         evidence: {},
       });
-      for (const name of ['crawl.diff', 'findings.list']) {
+      for (const name of ['crawl_diff', 'findings_list']) {
         const found = (await tool(name)).findings as SeoFindingDocument[];
         expect(found.map((f) => f.category)).toEqual([
           'broken-internal-link',
@@ -444,18 +444,18 @@ describe('lead tracking', () => {
         })),
       });
       await sync();
-      expect((await tool('leadTracking.report')).leadActionCount).toBe(200);
+      expect((await tool('lead_tracking_report')).leadActionCount).toBe(200);
       expect(findings()[0]!.evidence.leadActionCount).toBe(200);
       expect(findings()[0]!.evidence.leadActions).toHaveLength(20);
 
       // The full count survives an outage and a change of property.
       crawled({}, 'crawl-2');
       refreshLeadTracking(store, scope);
-      expect((await tool('leadTracking.report')).leadActionCount).toBe(200);
+      expect((await tool('lead_tracking_report')).leadActionCount).toBe(200);
       store.patch('instances', scope.instanceId, {
         settings: { ga4Property: 'properties/9' },
       });
-      expect(await tool('leadTracking.report')).toMatchObject({
+      expect(await tool('lead_tracking_report')).toMatchObject({
         status: 'not_checked',
         leadActionCount: 200,
       });
@@ -481,7 +481,7 @@ describe('lead tracking', () => {
         ),
       );
       await sync();
-      const report = await tool('leadTracking.report');
+      const report = await tool('lead_tracking_report');
       expect(report.leadActionCount).toBe(15);
       expect(report.leadActions).toHaveLength(10);
       expect((report.leadActions as { pages: string[]; pageCount: number }[])[0]).toMatchObject({
@@ -551,7 +551,7 @@ describe('lead tracking', () => {
     await sync();
     expect(status()).toBe('no_lead_actions');
     expect(findings()).toEqual([]);
-    const { rows } = await tool('analytics.query');
+    const { rows } = await tool('analytics_query');
     expect(rows).toEqual([
       expect.objectContaining({ keyEventsTotal: 'not measured' }),
     ]);
@@ -580,7 +580,7 @@ describe('lead tracking', () => {
       await sync();
       expect(asked).toEqual([]);
       expect(findings()).toEqual([]);
-      const report = await tool('leadTracking.report');
+      const report = await tool('lead_tracking_report');
       expect(report.status).toBe('no_property');
       expect(report.message).toContain('cannot be checked');
       expect(report.message).toContain('Link one in the settings');
@@ -605,7 +605,7 @@ describe('lead tracking', () => {
     });
 
     it('is told so before the first daily run', async () => {
-      const report = await tool('leadTracking.report');
+      const report = await tool('lead_tracking_report');
       expect(report).toMatchObject({ status: 'no_property', checkedAt: null });
     });
 
@@ -635,7 +635,7 @@ describe('lead tracking', () => {
         clicks: 3,
         impressions: 30,
       });
-      const { urls } = await tool('onpage.importantUrls');
+      const { urls } = await tool('onpage_important_urls');
       expect(urls).toEqual([
         expect.objectContaining({ clicks: 3, keyEvents: 'not measured' }),
       ]);
@@ -711,7 +711,7 @@ describe('lead tracking', () => {
       });
       await sync();
       expect(status()).toBe('not_checked');
-      const { rows } = await tool('analytics.query');
+      const { rows } = await tool('analytics_query');
       expect(rows).toEqual([
         expect.objectContaining({ keyEventsTotal: 'not measured' }),
       ]);
@@ -719,7 +719,7 @@ describe('lead tracking', () => {
   });
 
   it('says it has not been checked before the first run', async () => {
-    const report = await tool('leadTracking.report');
+    const report = await tool('lead_tracking_report');
     expect(report).toMatchObject({ status: 'not_checked', checkedAt: null });
     expect(report.message).toContain('no recent check');
   });
@@ -731,8 +731,8 @@ describe('lead tracking', () => {
     await sync();
     expect(findings().map((f) => (f as unknown as { instanceId: string }).instanceId)).toEqual(['ins-1']);
     expect(findings()[0]!.crawlId).toBe('crawl-1');
-    expect((await tool('leadTracking.report', 'ins-2')).status).toBe('no_lead_actions');
-    expect((await tool('leadTracking.report')).status).toBe('not_tracked');
+    expect((await tool('lead_tracking_report', 'ins-2')).status).toBe('no_lead_actions');
+    expect((await tool('lead_tracking_report')).status).toBe('not_tracked');
   });
 
   describe('a crawl', () => {
@@ -750,7 +750,7 @@ describe('lead tracking', () => {
       await sync();
       expect(findings()).toEqual([]);
       serve('<a href="tel:+15550100">Call</a>');
-      const result = await tool('crawl.run');
+      const result = await tool('crawl_run');
       expect(result.leadTracking).toContain('This site has phone links');
       expect(findings()).toEqual([
         expect.objectContaining({
@@ -766,7 +766,7 @@ describe('lead tracking', () => {
       crawled({ '/': [PHONE] });
       await sync();
       serve('<a href="tel:+15550100">Call</a>');
-      const result = await tool('crawl.run');
+      const result = await tool('crawl_run');
       expect(result.resolvedFindings).toBe(0);
       expect(findings()).toEqual([
         expect.objectContaining({ state: 'open', firstSeenCrawlId: 'crawl-1' }),

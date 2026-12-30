@@ -4,7 +4,7 @@ import { SEO_ANALYTICS_COLLECTION } from './types';
 
 export const analyticsTools: PackToolDefinition[] = [
   {
-    name: 'analytics.query',
+    name: 'analytics_query',
     description:
       'Query stored GA4 landing-page metrics (organic and total sessions and key events). A key event figure of "not measured" means the site does not record its leads: it is not a zero.',
     inputSchema: {

@@ -34,6 +34,7 @@ const describeChrome =
 describeChrome('browser integration (AC-1)', () => {
   it('uses separate profiles and persists cookies across restart', async () => {
     const temp = mkdtempSync(join(tmpdir(), 'browser-int-'));
+    const previousAppHome = process.env.APP_HOME;
     process.env.APP_HOME = join(temp, 'app-home');
     mkdirSync(process.env.APP_HOME, { recursive: true });
 
@@ -103,7 +104,7 @@ describeChrome('browser integration (AC-1)', () => {
     expect(value).toBe('still_here');
 
     await browser2.integrationShutdown();
-    delete process.env.APP_HOME;
+    process.env.APP_HOME = previousAppHome;
     rmSync(temp, { recursive: true, force: true });
   }, 120_000);
 });

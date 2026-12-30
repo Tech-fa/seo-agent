@@ -78,7 +78,7 @@ function readDomain(ctx: PackToolContext): string {
 
 export const seoCrawlTools: PackToolDefinition[] = [
   {
-    name: 'crawl.run',
+    name: 'crawl_run',
     description: 'Run a technical SEO crawl of the profile domain.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     handler: async (ctx) => {
@@ -107,7 +107,7 @@ export const seoCrawlTools: PackToolDefinition[] = [
     },
   },
   {
-    name: 'crawl.diff',
+    name: 'crawl_diff',
     description: 'Summarize new and resolved findings from the latest crawl diff.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     readOnly: true,
@@ -119,7 +119,7 @@ export const seoCrawlTools: PackToolDefinition[] = [
     },
   },
   {
-    name: 'findings.list',
+    name: 'findings_list',
     description: 'List technical SEO findings for this instance.',
     inputSchema: {
       type: 'object',

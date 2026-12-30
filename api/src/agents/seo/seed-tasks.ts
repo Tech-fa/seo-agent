@@ -6,6 +6,13 @@ import {
 
 const BASE_TOOLS = ['profile.read', 'run.report'] as const;
 
+/**
+ * Added to every seed version. Bumped to 1 when tool names were stored wrongly
+ * ("seo.seo.crawl_run", "seo.git.propose"): a stored task only takes a new seed
+ * when its seedVersion goes up, so the bump rewrites those tasks on next start.
+ */
+const SEED_VERSION_BUMP = 1;
+
 function task(
   slug: string,
   name: string,
@@ -22,7 +29,7 @@ function task(
     doneLooksLike: 'Task outcome recorded on the run.',
     allowedTools,
     limits,
-    seedVersion: 1,
+    seedVersion: 1 + SEED_VERSION_BUMP,
   };
 }
 
@@ -43,7 +50,7 @@ function taskWithMeta(
 }
 
 function taskSeedVersion(meta: { seedVersion?: number }): number {
-  return meta.seedVersion ?? 1;
+  return (meta.seedVersion ?? 1) + SEED_VERSION_BUMP;
 }
 
 const SECTION_3_META: Record<
@@ -57,198 +64,198 @@ const SECTION_3_META: Record<
     seedVersion?: number;
   }
 > = {
-  'crawl-site': {
+  'crawl_site': {
     name: 'Crawl the site',
     group: 'technical',
     instructions:
       'Run a full technical crawl of the production domain and store page facts.',
-    tools: ['seo.crawl.run'],
+    tools: ['seo.crawl_run'],
   },
-  'flag-duplicate-missing-tags': {
+  'flag_duplicate_missing_tags': {
     name: 'Flag duplicate and missing tags',
     group: 'technical',
     instructions:
       'From the latest crawl, open findings for duplicate or missing titles and descriptions.',
-    tools: ['seo.findings.list'],
+    tools: ['seo.findings_list'],
   },
-  'find-broken-internal-links': {
+  'find_broken_internal_links': {
     name: 'Find broken internal links',
     group: 'technical',
     instructions: 'List broken internal links from the crawl with evidence.',
-    tools: ['seo.findings.list'],
+    tools: ['seo.findings_list'],
   },
-  'validate-schema': {
+  'validate_schema': {
     name: 'Validate structured data',
     group: 'technical',
     instructions: 'Review JSON-LD validation findings from the crawl.',
-    tools: ['seo.findings.list'],
+    tools: ['seo.findings_list'],
   },
-  'check-page-experience': {
+  'check_page_experience': {
     name: 'Check page experience',
     group: 'technical',
     instructions:
       'Review mobile rendering and Core Web Vitals findings for important URLs.',
-    tools: ['seo.psi.run', 'seo.findings.list', 'seo.analytics.query'],
+    tools: ['seo.psi_run', 'seo.findings_list', 'seo.analytics_query'],
   },
-  'diff-last-crawl': {
+  'diff_last_crawl': {
     name: 'Diff against last crawl',
     group: 'technical',
     instructions: 'Compare the latest crawl to the previous crawl.',
-    tools: ['seo.crawl.diff'],
+    tools: ['seo.crawl_diff'],
   },
-  'compare-sitemap-index': {
+  'compare_sitemap_index': {
     name: 'Compare sitemap and index',
     group: 'index',
     instructions: 'Build the index coverage report from sitemap and inspections.',
-    tools: ['seo.index.report'],
+    tools: ['seo.index_report'],
   },
-  'decide-indexing-url': {
+  'decide_indexing_url': {
     name: 'Decide indexing for a URL',
     group: 'index',
     instructions: 'Record an index or exclude decision for a URL.',
-    tools: ['seo.index.decide'],
+    tools: ['seo.index_decide'],
   },
-  'submit-stale-sitemap': {
+  'submit_stale_sitemap': {
     name: 'Submit a stale sitemap',
     group: 'index',
     instructions: 'Submit an updated sitemap when it changed or has errors.',
-    tools: ['seo.sitemaps.submit'],
+    tools: ['seo.sitemaps_submit'],
   },
-  'request-confirm-indexing': {
+  'request_confirm_indexing': {
     name: 'Request and confirm indexing',
     group: 'index',
     instructions:
       'Request indexing in Search Console for an eligible URL and confirm the result.',
-    tools: ['browser.open', 'seo.index.inspect'],
+    tools: ['browser.open', 'seo.index_inspect'],
     limits: { budgetKey: 'indexRequest', actionType: 'requestIndexing' },
   },
-  'review-important-url': {
+  'review_important_url': {
     name: 'Review an important URL',
     group: 'on-page',
     instructions:
-      'Call seo.onpage.importantUrls, pick one URL, then seo.onpage.review(url). Record gaps but do not edit yet unless a later task applies. When key events read "not measured", call seo.leadTracking.report and pass its message and howToFix on to the owner; do not judge a page by its key events and never add tracking code.',
+      'Call seo.onpage_important_urls, pick one URL, then seo.onpage_review(url). Record gaps but do not edit yet unless a later task applies. When key events read "not measured", call seo.lead_tracking_report and pass its message and howToFix on to the owner; do not judge a page by its key events and never add tracking code.',
     tools: [
-      'seo.onpage.importantUrls',
-      'seo.onpage.review',
-      'seo.leadTracking.report',
+      'seo.onpage_important_urls',
+      'seo.onpage_review',
+      'seo.lead_tracking_report',
     ],
     seedVersion: 3,
   },
-  'rewrite-title-meta': {
+  'rewrite_title_meta': {
     name: 'Rewrite weak title or meta',
     group: 'on-page',
     instructions:
-      'Call seo.onpage.ctrGap for the URL. Rewrite title or meta only when weakTitleOrMeta is true; keep main query terms. Edit source files from the profile inventory, then git.propose with kind page, changeKind targets as the URL, and action pageChange.',
-    tools: ['seo.onpage.ctrGap', 'git.propose'],
+      'Call seo.onpage_ctr_gap for the URL. Rewrite title or meta only when weakTitleOrMeta is true; keep main query terms. Edit source files from the profile inventory, then git.propose with kind page, changeKind targets as the URL, and action pageChange.',
+    tools: ['seo.onpage_ctr_gap', 'git.propose'],
     limits: { budgetKey: 'pageChange', actionType: 'pageChange' },
     seedVersion: 2,
   },
-  'add-missing-schema': {
+  'add_missing_schema': {
     name: 'Add missing schema',
     group: 'on-page',
     instructions:
-      'Review the URL with seo.onpage.review. Add JSON-LD that matches visible content and passes crawl validation. Edit profile source files, then git.propose kind page with the URL as target.',
-    tools: ['seo.onpage.review', 'git.propose'],
+      'Review the URL with seo.onpage_review. Add JSON-LD that matches visible content and passes crawl validation. Edit profile source files, then git.propose kind page with the URL as target.',
+    tools: ['seo.onpage_review', 'git.propose'],
     limits: { budgetKey: 'pageChange', actionType: 'pageChange' },
     seedVersion: 2,
   },
-  'add-internal-links': {
+  'add_internal_links': {
     name: 'Add internal links',
     group: 'on-page',
     instructions:
-      'Use seo.onpage.linkCandidates for the target URL. Add up to three internal links with descriptive, varied anchors from the returned sources, or fix a broken internal link to the correct live URL. git.propose kind page with targets listing each changed URL.',
-    tools: ['seo.onpage.linkCandidates', 'git.propose'],
+      'Use seo.onpage_link_candidates for the target URL. Add up to three internal links with descriptive, varied anchors from the returned sources, or fix a broken internal link to the correct live URL. git.propose kind page with targets listing each changed URL.',
+    tools: ['seo.onpage_link_candidates', 'git.propose'],
     limits: { budgetKey: 'pageChange', actionType: 'pageChange' },
     seedVersion: 2,
   },
-  'resolve-cannibalization': {
+  'resolve_cannibalization': {
     name: 'Resolve cannibalization',
     group: 'on-page',
     instructions:
-      'Run seo.onpage.cannibalization, pick one pair, keep keepUrl and differentiate differentiateUrl using titles, headings and links only (never change URLs; redirect is a recommendation). git.propose kind page targeting both URLs.',
-    tools: ['seo.onpage.cannibalization', 'git.propose'],
+      'Run seo.onpage_cannibalization, pick one pair, keep keepUrl and differentiate differentiateUrl using titles, headings and links only (never change URLs; redirect is a recommendation). git.propose kind page targeting both URLs.',
+    tools: ['seo.onpage_cannibalization', 'git.propose'],
     limits: { budgetKey: 'pageChange', actionType: 'pageChange' },
     seedVersion: 2,
   },
-  'find-gap-cluster': {
+  'find_gap_cluster': {
     name: 'Find a gap cluster',
     group: 'new-pages',
     instructions:
-      'Call seo.newpage.gaps and pick one cluster with evidence (impressions and queries from the tool only).',
-    tools: ['seo.newpage.gaps', 'seo.newpage.intentCheck'],
+      'Call seo.newpage_gaps and pick one cluster with evidence (impressions and queries from the tool only).',
+    tools: ['seo.newpage_gaps', 'seo.newpage_intent_check'],
     seedVersion: 2,
   },
-  'write-new-page': {
+  'write_new_page': {
     name: 'Write a new page',
     group: 'new-pages',
     instructions:
-      'Pick one gap cluster, run seo.newpage.intentCheck, then author one page following the profile conventions with unique title, meta description, H1, at least 300 words of body copy, at least two internal links in to the new URL, and a sitemap entry. git.propose with kind newPage, action budget newPage, and targets listing the new page URL.',
-    tools: ['seo.newpage.intentCheck', 'git.propose'],
+      'Pick one gap cluster, run seo.newpage_intent_check, then author one page following the profile conventions with unique title, meta description, H1, at least 300 words of body copy, at least two internal links in to the new URL, and a sitemap entry. git.propose with kind newPage, action budget newPage, and targets listing the new page URL.',
+    tools: ['seo.newpage_intent_check', 'git.propose'],
     limits: { budgetKey: 'newPage', actionType: 'newPage' },
     seedVersion: 2,
   },
-  'snapshot-links-diff': {
+  'snapshot_links_diff': {
     name: 'Snapshot links and diff',
     group: 'authority',
     instructions:
-      'Call seo.links.snapshot (Search Console export via Chrome) then seo.links.diff for new and lost referring domains.',
-    tools: ['seo.links.snapshot', 'seo.links.diff'],
+      'Call seo.links_snapshot (Search Console export via Chrome) then seo.links_diff for new and lost referring domains.',
+    tools: ['seo.links_snapshot', 'seo.links_diff'],
     seedVersion: 2,
   },
-  'find-qualifying-directory': {
+  'find_qualifying_directory': {
     name: 'Find a qualifying directory',
     group: 'authority',
     instructions:
-      'Read the directory site, then seo.directory.qualify with relevance and editorial-review evidence.',
-    tools: ['seo.directory.qualify', 'seo.directory.submitDraft'],
+      'Read the directory site, then seo.directory_qualify with relevance and editorial-review evidence.',
+    tools: ['seo.directory_qualify', 'seo.directory_submit_draft'],
     seedVersion: 2,
   },
-  'find-unlinked-mentions': {
+  'find_unlinked_mentions': {
     name: 'Find unlinked mentions',
     group: 'authority',
     instructions:
-      'From referring domains, press or partner pages (never Google results), record mentions with seo.mentions.find.',
-    tools: ['seo.mentions.find'],
+      'From referring domains, press or partner pages (never Google results), record mentions with seo.mentions_find.',
+    tools: ['seo.mentions_find'],
     seedVersion: 2,
   },
-  'draft-outreach': {
+  'draft_outreach': {
     name: 'Draft outreach',
     group: 'authority',
     instructions:
-      'Draft a first outreach email with seo.outreach.draft (includes opt-out line; approval queue).',
-    tools: ['seo.outreach.draft'],
+      'Draft a first outreach email with seo.outreach_draft (includes opt-out line; approval queue).',
+    tools: ['seo.outreach_draft'],
     limits: { budgetKey: 'outreach', actionType: 'outreach' },
     seedVersion: 2,
   },
-  'follow-up-outreach': {
+  'follow_up_outreach': {
     name: 'Follow up outreach once',
     group: 'authority',
     instructions:
-      'After seven days with no reply, one follow-up via seo.outreach.draft with contactKind follow_up.',
-    tools: ['seo.outreach.draft'],
+      'After seven days with no reply, one follow-up via seo.outreach_draft with contactKind follow_up.',
+    tools: ['seo.outreach_draft'],
     limits: { budgetKey: 'outreach', actionType: 'outreach' },
     seedVersion: 2,
   },
-  'recheck-observed-changes': {
+  'recheck_observed_changes': {
     name: 'Recheck changes under observation',
     group: 'measurement',
     instructions: 'Review changes in observation and their latest verdicts.',
     tools: ['changes.list'],
   },
-  'write-before-after': {
+  'write_before_after': {
     name: 'Write before-and-after',
     group: 'measurement',
     instructions: 'Summarize before-and-after metrics for a completed change.',
     tools: ['store.read'],
   },
-  'rediscover-site': {
+  'rediscover_site': {
     name: 'Rediscover the site',
     group: 'housekeeping',
     instructions:
       'Re-run discovery when the repo changed materially since the last profile.',
     tools: ['profile.write', 'store.read'],
   },
-  'answer-messages': {
+  'answer_messages': {
     name: 'Answer your messages',
     group: 'housekeeping',
     instructions: 'Read queued messages and respond helpfully.',

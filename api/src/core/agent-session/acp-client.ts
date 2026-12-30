@@ -61,19 +61,39 @@ export class AcpClient {
     if (this.child) {
       throw new Error('ACP client already open');
     }
-    this.child = spawn(this.spawnOptions.command, this.spawnOptions.args, {
+    const child = spawn(this.spawnOptions.command, this.spawnOptions.args, {
       cwd: this.spawnOptions.cwd,
       env: this.spawnOptions.env,
       stdio: ['pipe', 'pipe', 'pipe'],
     });
-    this.child.stdout.on('data', (chunk: Buffer) => this.ingest(chunk.toString()));
-    this.child.stderr.on('data', () => {
+    this.child = child;
+    // Without these listeners a spawn failure (agent not installed, or a
+    // workspace folder that no longer exists, both reported as ENOENT) or a
+    // write to a dead child is an unhandled 'error' event and kills the API.
+    child.on('error', (error: Error) => {
+      this.rejectAllPending(
+        new Error(
+          `ACP process failed (${this.spawnOptions.command} in ${this.spawnOptions.cwd}): ${error.message}`,
+        ),
+      );
+      if (this.child === child) {
+        this.state = 'closed';
+        this.child = null;
+      }
+    });
+    child.stdin.on('error', (error: Error) => {
+      this.rejectAllPending(new Error(`ACP stdin error: ${error.message}`));
+    });
+    child.stdout.on('data', (chunk: Buffer) => this.ingest(chunk.toString()));
+    child.stderr.on('data', () => {
       /* agent logs; platform ignores */
     });
-    this.child.on('exit', () => {
+    child.on('exit', () => {
       this.rejectAllPending(new Error('ACP process exited'));
-      this.state = 'closed';
-      this.child = null;
+      if (this.child === child) {
+        this.state = 'closed';
+        this.child = null;
+      }
     });
 
     await this.request<AcpInitializeResult>('initialize', {

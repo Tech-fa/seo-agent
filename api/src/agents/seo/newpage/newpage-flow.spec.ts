@@ -32,12 +32,17 @@ function writeCompliantNewPage(root: string): void {
   );
   writeFileSync(
     join(root, 'about.html'),
-    `<html><body><a href="/new/gap-page">Widget sizing</a><a href="/new/gap-page">Size guide</a></body></html>`,
+    `<html><body><a href="/new/gap-page">Widget sizing</a></body></html>`,
+  );
+  // The gate counts linking pages, not links: two links from one page are one.
+  writeFileSync(
+    join(root, 'guide.html'),
+    `<html><body><a href="/new/gap-page">Size guide</a></body></html>`,
   );
 }
 
 describe('newpage flow (AC-3)', () => {
-  it('queues pending approval and blocks a second write-new-page in the same week', async () => {
+  it('queues pending approval and blocks a second write_new_page in the same week', async () => {
     const fx = createBareOriginFixture();
     const dir = mkdtempSync(join(tmpdir(), 'newpage-flow-'));
     const sqlite = new SqliteStore(join(dir, 'store.sqlite'));
@@ -59,14 +64,15 @@ describe('newpage flow (AC-3)', () => {
       buildCommand: 'true',
       pages: [
         { path: '/about', sourceFiles: ['about.html'] },
+        { path: '/guide', sourceFiles: ['guide.html'] },
         { path: '/new/gap-page', sourceFiles: ['pages/gap-page.html'] },
       ],
       sources: {
-        titles: ['about.html', 'pages/gap-page.html'],
+        titles: ['about.html', 'guide.html', 'pages/gap-page.html'],
         meta: ['pages/gap-page.html'],
         canonical: [],
         jsonld: [],
-        links: ['about.html'],
+        links: ['about.html', 'guide.html'],
         sitemap: ['public/sitemap.xml'],
       },
     };
@@ -76,7 +82,7 @@ describe('newpage flow (AC-3)', () => {
       workspaceId: 'ws',
       kindId: 'seo',
       settings: {},
-      state: { status: 'running', taskId: 'seo.write-new-page' },
+      state: { status: 'running', taskId: 'seo.write_new_page' },
       profile: { seoDiscovery: { value: profile } },
       budgetCounters: {},
     });
@@ -97,7 +103,7 @@ describe('newpage flow (AC-3)', () => {
         id: 'run-newpage',
         workspaceId: 'ws',
         instanceId: 'inst-seo',
-        taskId: 'seo.write-new-page',
+        taskId: 'seo.write_new_page',
         toolCalls: [],
         createdAt: '',
         updatedAt: '',
@@ -110,7 +116,7 @@ describe('newpage flow (AC-3)', () => {
     pass.publishBranch = 'main';
     pass.buildCommand = 'true';
     pass.originUrl = fx.originUrl;
-    pass.taskId = 'seo.write-new-page';
+    pass.taskId = 'seo.write_new_page';
 
     const pending = await tool.handler(ctx, {
       summary: 'Add widget sizing gap page',
@@ -123,7 +129,7 @@ describe('newpage flow (AC-3)', () => {
     expect(store.get(APPROVALS_COLLECTION, approvalId)?.status).toBe('pending');
 
     const task = {
-      id: 'seo.write-new-page',
+      id: 'seo.write_new_page',
       kind: 'seo',
       name: 'Write a new page',
       instructions: 'x',
@@ -135,7 +141,7 @@ describe('newpage flow (AC-3)', () => {
         budgetKey: 'seo.newPage',
         actionType: 'seo.newPage',
       },
-      allowedTools: ['seo.newpage.intentCheck', 'git.propose'],
+      allowedTools: ['seo.newpage_intent_check', 'git.propose'],
     };
 
     const eligibility = evaluateTaskEligibility(task, {

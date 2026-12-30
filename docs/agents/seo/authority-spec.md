@@ -14,12 +14,12 @@ Implements FR-SEO-OUT-01 through FR-SEO-OUT-05 in `api/src/agents/seo/authority/
 
 | Tool | Behavior |
 |---|---|
-| `seo.links.snapshot` | Chrome export of Search Console Links → `seo_links` |
-| `seo.links.diff` | New and lost referring domains between snapshots |
-| `seo.directory.qualify` | Record editorial directory; refuse paid dofollow, exchanges, article/generic directories |
-| `seo.mentions.find` | Record brand mention without link + contact; no Google SERP sources |
-| `seo.outreach.draft` | Pending approval with action type `seo.outreach`; send uses platform mail + contact ledger |
-| `seo.directory.submitDraft` | Pending `seo.directorySubmission` approval with form plan |
+| `seo.links_snapshot` | Chrome export of Search Console Links → `seo_links` |
+| `seo.links_diff` | New and lost referring domains between snapshots |
+| `seo.directory_qualify` | Record editorial directory; refuse paid dofollow, exchanges, article/generic directories |
+| `seo.mentions_find` | Record brand mention without link + contact; no Google SERP sources |
+| `seo.outreach_draft` | Pending approval with action type `seo.outreach`; send uses platform mail + contact ledger |
+| `seo.directory_submit_draft` | Pending `seo.directorySubmission` approval with form plan |
 
 ## Approvals and ledger
 

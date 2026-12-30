@@ -15,7 +15,7 @@ Pack code: `api/src/agents/seo/analytics/`.
 - First run: 16 months of history; incremental from 3 days before the last stored date (same pattern as Search Console).
 - Store: collection `seo_analytics` (one row per path × date, organic and total columns).
 - Job: `ga4-analytics-pull` cron `0 6 * * *`.
-- Tool: `seo.analytics.query` (read-only, shareable).
+- Tool: `seo.analytics_query` (read-only, shareable).
 - Key events by event name are also read once a day, to tell "no leads" from "not measured": see `lead-tracking-spec.md`.
 - Seed view: `landing-conversions`.
 

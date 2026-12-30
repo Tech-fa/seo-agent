@@ -36,7 +36,7 @@ export function leadTrackingFindingLast<T>(documents: T[]): T[] {
 
 export const leadTrackingTools: PackToolDefinition[] = [
   {
-    name: 'leadTracking.report',
+    name: 'lead_tracking_report',
     description:
       'Say whether the site records its leads: phone links, email links and forms found by the crawl, against the key events GA4 received in the last 28 days. Report the answer to the owner; never add tracking code.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },

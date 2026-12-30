@@ -11,6 +11,7 @@ import { LoggingService } from '../src/logging/logging.service';
 describe('rotating error log (NFR-OBS-02)', () => {
   let app: INestApplication;
   let appHome: string;
+  const previousAppHome = process.env.APP_HOME;
 
   beforeAll(async () => {
     appHome = mkdtempSync(join(tmpdir(), 'agent-platform-test-'));
@@ -27,7 +28,7 @@ describe('rotating error log (NFR-OBS-02)', () => {
 
   afterAll(async () => {
     await app.close();
-    delete process.env.APP_HOME;
+    process.env.APP_HOME = previousAppHome;
   });
 
   it('records errors to APP_HOME/logs and exposes GET /api/logs/errors', async () => {

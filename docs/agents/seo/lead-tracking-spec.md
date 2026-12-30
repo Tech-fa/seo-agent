@@ -24,7 +24,7 @@ The comparison runs after either one changes and is stored in `seo_lead_tracking
 
 One `lead-tracking-missing` finding per site, medium, always a recommendation. Its evidence lists each action with its pages (at most 20 actions and 20 pages each, with the full `leadActionCount` and `pageCount`) and how to fix it. When GA4 already receives an event such as `form_submit`, the fix is to mark it as a key event, with no code.
 
-A crawl alone cannot settle this finding, so `seo.crawl.run` does not count it as new or resolved. `seo.crawl.diff` and `seo.findings.list` put it last and in brief: tool answers are cut at 2,000 characters.
+A crawl alone cannot settle this finding, so `seo.crawl_run` does not count it as new or resolved. `seo.crawl_diff` and `seo.findings_list` put it last and in brief: tool answers are cut at 2,000 characters.
 
 ## The agent does not add tracking code
 
@@ -32,9 +32,9 @@ It can need visitor consent. The mandatory guard rule `tracking-code-add` refuse
 
 ## "Not measured"
 
-- `seo.analytics.query` and `seo.onpage.importantUrls` return `"not measured"` in place of a zero, with `keyEventTracking` giving the reason. A figure above zero is always kept.
+- `seo.analytics_query` and `seo.onpage_important_urls` return `"not measured"` in place of a zero, with `keyEventTracking` giving the reason. A figure above zero is always kept.
 - `store.read` and views do the same through `unmeasuredFields` on the viewable collection (see `docs/views-spec.md`).
-- `seo.leadTracking.report` (read-only, shareable) gives the status, the fix and the actions. The seed view `landing-conversions` shows the same advice, and each pass summary has one line about it.
+- `seo.lead_tracking_report` (read-only, shareable) gives the status, the fix and the actions. The seed view `landing-conversions` shows the same advice, and each pass summary has one line about it.
 
 ## Limits
 

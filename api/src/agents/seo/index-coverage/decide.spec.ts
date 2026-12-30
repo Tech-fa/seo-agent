@@ -5,7 +5,7 @@ import { SEO_FINDINGS_COLLECTION } from '../crawl/persist';
 import { decideIndexForUrl } from './decide';
 import { SEO_INDEX_COVERAGE_COLLECTION, SEO_INDEX_DECISIONS_COLLECTION } from './types';
 
-describe('index.decide (AC-2)', () => {
+describe('index_decide (AC-2)', () => {
   let store: StoreService;
   const instanceId = 'inst-decide';
   const workspaceId = 'ws-decide';

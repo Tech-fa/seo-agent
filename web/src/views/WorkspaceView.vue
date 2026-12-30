@@ -21,7 +21,7 @@ const addDialog = ref<InstanceType<typeof AddAgentDialog> | null>(null);
 
 const { fetchOne, updateSettings, transition } = useWorkspaces();
 const { kinds, refresh: refreshKinds } = useAgents();
-const { connections, refresh: refreshConnections } = useConnections();
+const { connections, load: refreshConnections } = useConnections();
 const {
   instances,
   loading: instancesLoading,

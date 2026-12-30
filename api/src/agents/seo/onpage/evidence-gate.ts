@@ -3,7 +3,7 @@ import { normalizePageUrl } from './evidence';
 
 export const SEO_ONPAGE_EVIDENCE_RULE_ID = 'onpage-missing-evidence' as const;
 
-const ONPAGE_TOOL_PREFIX = 'seo.onpage.';
+const ONPAGE_TOOL_PREFIX = 'seo.onpage_';
 
 export interface RunToolCall {
   name: string;
@@ -71,10 +71,10 @@ export function runHasOnpageEvidenceForUrl(
     if (!call.name.startsWith(ONPAGE_TOOL_PREFIX) || call.error) {
       continue;
     }
-    if (call.name === 'seo.onpage.importantUrls') {
+    if (call.name === 'seo.onpage_important_urls') {
       continue;
     }
-    if (call.name === 'seo.onpage.cannibalization') {
+    if (call.name === 'seo.onpage_cannibalization') {
       const urls = urlsFromToolCall(call);
       if (urls.includes(target)) {
         return true;
