@@ -152,15 +152,25 @@ function previousSources(ctx: PackGuardContext): Record<string, string> {
   return (ctx.guardSupplement?.previousSources ?? {}) as Record<string, string>;
 }
 
-/** The profile pages as they were before this change. */
+/**
+ * The profile pages as they were before this change. Only files in git count: an
+ * ignored file is no source, and it does not show up as a change.
+ */
 function sitePagesBefore(ctx: PackGuardContext): SitePageSource[] {
   const before = previousSources(ctx);
   const changed = new Set(
     (ctx.entries ?? []).flatMap((entry) => [entry.path, entry.previousPath]),
   );
+  const inGit = new Set((ctx.guardSupplement?.trackedPaths ?? []) as string[]);
+  const committed = (file: string): string | null | undefined => {
+    if (changed.has(file)) {
+      return before[file];
+    }
+    return inGit.has(file) ? readSource(ctx, file) : null;
+  };
   return (readProfile(ctx)?.pages ?? []).flatMap((page) =>
     page.sourceFiles.flatMap((file) => {
-      const source = changed.has(file) ? before[file] : readSource(ctx, file);
+      const source = committed(file);
       const html = source == null ? null : toPageHtml(file, source);
       return html === null ? [] : [{ path: page.path, source: html }];
     }),

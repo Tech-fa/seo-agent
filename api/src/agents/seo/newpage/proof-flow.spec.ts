@@ -17,6 +17,7 @@ import { PassContextStore } from '../../../core/tools/pass-context.store';
 import { ToolsService } from '../../../core/tools/tools.service';
 import seoPack from '../index';
 import * as claimsModule from './claims';
+import { checkNewPageProofGate } from './proof-gate';
 import type { NewPageQuestionDraft } from './proof-tools';
 
 const INSTANCE = 'inst-seo';
@@ -196,6 +197,82 @@ describe('new page with real proof', () => {
     await t.approvals.approve(result.approvalId);
     const [executed] = await t.approvals.executeApprovedForInstance(INSTANCE);
     expect(executed!.status).toBe('executed');
+  });
+
+  it.each([
+    [['No', 'None', 'No', 'No']],
+    [['No, sorry', 'We do not have any', '', '']],
+    [['I have never done this', 'nothing yet', '', '']],
+  ])('leaves the topic when the owner only says no: %j', async (answers) => {
+    t = setup();
+    await t.call('seo.newpage_proof', TOPIC);
+    await t.call('seo.newpage_ask_owner', TOPIC);
+    await t.approvals.approve(t.approvals.listPending()[0]!.id, { answers });
+    await t.approvals.executeApprovedForInstance(INSTANCE);
+    t.startPass('run-2');
+    expect(await t.call('seo.newpage_proof', TOPIC)).toMatchObject({ next: 'ask_owner', found: 0 });
+    t.writePage();
+    expect((await t.propose()).refusal.ruleId).toBe('seo.newpage-missing-proof');
+    expect(
+      await t.call('seo.newpage_ask_owner', { ...TOPIC, questions: ['Which widgets did you size last year?'] }),
+    ).toMatchObject({ status: 'declined' });
+    expect(t.approvals.listPending()).toHaveLength(0);
+  });
+
+  it('refuses questions that are too many or too short', async () => {
+    t = setup();
+    await t.call('seo.newpage_proof', TOPIC);
+    const ask = (questions: string[]) => t.call('seo.newpage_ask_owner', { ...TOPIC, questions });
+    expect((await ask(Array.from({ length: 6 }, (_, i) => `Which widget was number ${i}?`))).error).toContain('at most 5');
+    expect((await ask(['Why?'])).error).toContain('at most 5');
+    expect((await ask([`Which widget ${'x'.repeat(400)}?`])).error).toContain('at most 5');
+    expect(t.approvals.listPending()).toHaveLength(0);
+  });
+
+  it('names a page that this change leaves alone as a source', async () => {
+    t = setup({ aboutHtml: PROOF_HTML });
+    t.write('pages/a-table.html', '<html><head><title>Awards</title></head><body><p>We won 77 national awards.</p></body></html>');
+    t.git('add', '.');
+    t.git('commit', '-m', 'awards');
+    t.git('push');
+    const instance = t.store.get('instances', INSTANCE) as unknown as {
+      profile: { seoDiscovery: { value: { pages: unknown[] } } };
+    };
+    instance.profile.seoDiscovery.value.pages.push({ path: '/awards', sourceFiles: ['pages/a-table.html'] });
+    t.store.put('instances', instance as never);
+    await t.call('seo.newpage_proof', TOPIC);
+    t.writePage('<p>We won 77 national awards.</p>');
+    const { approvalId } = await t.propose();
+    expect(t.claimsOn(approvalId)).toContainEqual(expect.objectContaining({ status: 'sourced', sourceFrom: '/awards' }));
+  });
+
+  it('refuses a change called a new page when no page can be found in it', () => {
+    t = setup();
+    const check = (proposeChangeKind: string) =>
+      checkNewPageProofGate({
+        workspacePath: t.root,
+        diff: '',
+        entries: [{ path: 'sitemap.xml', change: 'modified' }],
+        guardSupplement: { runId: 'run-1', proposeChangeKind, proposeTargets: [PAGE_URL] },
+      } as never);
+    expect(check('newPage')).toBe(false);
+    expect(check('pageChange')).toBe(true);
+  });
+
+  it('does not name a file outside git as a source', async () => {
+    t = setup({ aboutHtml: PROOF_HTML });
+    // Ignored by git, but listed in the profile as the source of a page.
+    t.write('.git/info/exclude', 'pages/a-table.html');
+    t.write('pages/a-table.html', '<p>We won 77 national awards.</p>');
+    const instance = t.store.get('instances', INSTANCE) as unknown as {
+      profile: { seoDiscovery: { value: { pages: unknown[] } } };
+    };
+    instance.profile.seoDiscovery.value.pages.push({ path: '/x', sourceFiles: ['pages/a-table.html'] });
+    t.store.put('instances', instance as never);
+    await t.call('seo.newpage_proof', TOPIC);
+    t.writePage('<p>We won 77 national awards.</p>');
+    const { approvalId } = await t.propose();
+    expect(t.claimsOn(approvalId)).toContainEqual({ text: 'We won 77 national awards.', status: 'not_listed' });
   });
 
   it('does not accept uncommitted edits as proof', async () => {

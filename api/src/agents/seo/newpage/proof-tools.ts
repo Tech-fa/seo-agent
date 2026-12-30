@@ -8,6 +8,7 @@ import type {
 import type { SeoDiscoveryProfile } from '../profile.types';
 import {
   collectProof,
+  isUsefulAnswer,
   SEO_NEWPAGE_ANSWERS_COLLECTION,
   SEO_NEWPAGE_PROOF_COLLECTION,
   suggestQuestions,
@@ -24,6 +25,8 @@ export const SEO_NEWPAGE_QUESTION_ACTION = 'newPageQuestion' as const;
 const APPROVALS_COLLECTION = 'approvals';
 const WRITE_NEW_PAGE_TASK = '.write_new_page';
 const MAX_QUESTIONS = 5;
+const MIN_QUESTION = 15;
+const MAX_QUESTION = 400;
 /** Tool results are cut at 2,000 characters; ids lost there could not be cited. */
 const MAX_LISTED_CHARS = 1100;
 const MAX_LISTED_TEXT = 140;
@@ -166,6 +169,29 @@ function snapshotId(ctx: PackToolContext, key: string): string {
   return `${requireRunId(ctx)}:${key}`;
 }
 
+function readSnapshot(ctx: PackToolContext, key: string): ProofSnapshot | null {
+  return ctx.store.get(
+    SEO_NEWPAGE_PROOF_COLLECTION,
+    snapshotId(ctx, key),
+  ) as unknown as ProofSnapshot | null;
+}
+
+/** The input schema is a hint for the agent; it is not checked before the call. */
+function readQuestions(input: Record<string, unknown>): string[] {
+  const questions = Array.isArray(input.questions)
+    ? input.questions.map((question) => String(question).trim())
+    : [];
+  if (
+    questions.length > MAX_QUESTIONS ||
+    questions.some(({ length }) => length < MIN_QUESTION || length > MAX_QUESTION)
+  ) {
+    throw new Error(
+      `Ask at most ${MAX_QUESTIONS} questions of ${MIN_QUESTION} to ${MAX_QUESTION} characters`,
+    );
+  }
+  return questions;
+}
+
 export const newPageProofTools: PackToolDefinition[] = [
   {
     name: 'newpage_proof',
@@ -183,6 +209,16 @@ export const newPageProofTools: PackToolDefinition[] = [
     },
     handler: async (ctx, input) => {
       const { queries, key, topic, bestPage } = readTopic(input);
+      const offset = Number(input.offset ?? 0);
+      if (typeof input.id === 'string' || offset > 0) {
+        // The next part of a list that this pass already made.
+        const known = readSnapshot(ctx, key);
+        if (known) {
+          return typeof input.id === 'string'
+            ? readItem(known.items, input.id, offset)
+            : { found: known.items.length, ...listItems(known.items, offset) };
+        }
+      }
       const { items, enough } = collectProof({
         queries,
         pages: await loadSitePages(ctx),
@@ -194,7 +230,6 @@ export const newPageProofTools: PackToolDefinition[] = [
         runId: requireRunId(ctx),
         ...snapshot,
       });
-      const offset = Number(input.offset ?? 0);
       if (typeof input.id === 'string') {
         return readItem(items, input.id, offset);
       }
@@ -222,7 +257,7 @@ export const newPageProofTools: PackToolDefinition[] = [
         ...topicProperties,
         questions: {
           type: 'array',
-          items: { type: 'string', minLength: 15, maxLength: 400 },
+          items: { type: 'string', minLength: MIN_QUESTION, maxLength: MAX_QUESTION },
           minItems: 1,
           maxItems: MAX_QUESTIONS,
         },
@@ -231,10 +266,7 @@ export const newPageProofTools: PackToolDefinition[] = [
     },
     handler: async (ctx, input) => {
       const { queries, key, topic, bestPage } = readTopic(input);
-      const snapshot = ctx.store.get(
-        SEO_NEWPAGE_PROOF_COLLECTION,
-        snapshotId(ctx, key),
-      ) as unknown as ProofSnapshot | null;
+      const snapshot = readSnapshot(ctx, key);
       if (!snapshot) {
         throw new Error('Call seo.newpage_proof for these queries first');
       }
@@ -249,7 +281,12 @@ export const newPageProofTools: PackToolDefinition[] = [
       if (earlier.some(isOpen)) {
         return { status: 'waiting_for_owner', ...improve };
       }
-      if (earlier.some((row) => row.status === 'rejected')) {
+      const answers = loadAnswers(ctx, { topicKey: key, queries });
+      if (
+        earlier.some((row) => row.status === 'rejected') ||
+        // The owner answered, and said only that there is nothing.
+        (answers.length > 0 && !answers.some((row) => isUsefulAnswer(row.answer)))
+      ) {
         return {
           status: 'declined',
           detail: 'The owner has no proof for this topic. Choose another one.',
@@ -261,9 +298,7 @@ export const newPageProofTools: PackToolDefinition[] = [
           .filter((row) => row.status === 'approved' || row.status === 'executed')
           .flatMap((row) => (row.draft as NewPageQuestionDraft).questions),
       );
-      const custom = Array.isArray(input.questions)
-        ? input.questions.map(String).filter((question) => !asked.has(question))
-        : [];
+      const custom = readQuestions(input).filter((question) => !asked.has(question));
       if (asked.size > 0 && custom.length === 0) {
         return {
           status: 'already_asked',

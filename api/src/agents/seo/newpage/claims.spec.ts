@@ -183,3 +183,44 @@ describe('claims the agent did not list', () => {
     expect(review([], footer)[0]?.status).toBe('not_listed');
   });
 });
+
+describe('statements that need a source', () => {
+  const texts = (html: string) => findPageClaims(html).map((row) => row.text);
+
+  it.each([
+    'We serve Toronto, Hamilton and Vancouver.',
+    'Proudly serving Ottawa families.',
+    'Our crew is based in Hull.',
+    'Our team has renovated the Smith house.',
+    'Our team’s completed the Smith house.',
+  ])('finds "%s"', (sentence) => {
+    expect(texts(`<p>${sentence}</p>`)).toEqual([sentence]);
+  });
+
+  it.each(['We serve every customer with care.', 'It works well in winter.', 'Choose a door that fits.'])(
+    'leaves "%s" alone',
+    (sentence) => {
+      expect(texts(`<p>${sentence}</p>`)).toEqual([]);
+    },
+  );
+
+  it('reads text for shared links, tooltips and screen readers', () => {
+    expect(
+      texts(
+        '<head><meta property="og:description" content="Rated 4.9 by 500 customers"><meta name="twitter:title" content="We won 3 awards"></head>' +
+          '<body><p title="500 projects done">Hello</p><a aria-label="We won 9 awards" href="/">x</a></body>',
+      ),
+    ).toEqual(['Rated 4.9 by 500 customers', 'We won 3 awards', '500 projects done', 'We won 9 awards']);
+  });
+
+  it('reads every statement in structured data, but not contact details and addresses of files', () => {
+    const data = {
+      '@context': 'https://schema.org', '@type': 'LocalBusiness', name: 'Acme', telephone: '+1 555 123 4567',
+      url: 'https://acme.example/1', image: '/img/1.png', address: { postalCode: 'K1A 0B1', streetAddress: '1 Main St' },
+      award: ['Best of 2024', 'Top 10 builder'], foundingDate: 1987, description: '500 projects done', slogan: 'We love good wood', hasMap: 'https://maps.example/2024',
+    };
+    expect(texts(`<script type="application/ld+json">${JSON.stringify(data)}</script>`)).toEqual([
+      'award: Best of 2024', 'award: Top 10 builder', 'foundingDate: 1987', '500 projects done',
+    ]);
+  });
+});

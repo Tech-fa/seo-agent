@@ -146,11 +146,16 @@ export class GitService implements IGitService {
         previousSources[entry.path] = content;
       }
     }
+    const tracked = await this.git(workspacePath, ['ls-files', '-z']);
     return review({
       workspacePath,
       diff,
       ...packGuard,
-      guardSupplement: { ...packGuard.guardSupplement, previousSources },
+      guardSupplement: {
+        ...packGuard.guardSupplement,
+        previousSources,
+        trackedPaths: tracked.stdout.split('\0').filter(Boolean),
+      },
     });
   }
 

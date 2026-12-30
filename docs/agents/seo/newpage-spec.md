@@ -24,16 +24,16 @@ Pack rule `newpage-missing-proof` applies to every page file a pass adds, whatev
 - **Topic:** the words in more than half of the cluster queries, without generic search words such as "best" or "cost". Forms of one word count as one (plumber, plumbing). Questions and answers belong to a topic when the words match or the clusters share a query, so a cluster that grows keeps its history.
 - **Where proof comes from:** owner answers for the topic, then the source files of the profile pages **as committed** (uncommitted edits do not count): projects, photos (alt text), testimonials, prices, FAQs and facts with a number. HTML, JSON-LD, Markdown and the template of single-file components are read. JSX, component props and text loaded from data files are not, so such a site may be asked for proof it already shows. Languages written without spaces, such as Chinese, are not split into words.
 - **Relevance:** the item or its heading mentions a topic word, and the item with its page title, H1 and path mentions all of them.
-- **Enough:** at least two different items, one of them first-hand (project, testimonial, price or owner answer). A photo counts as the second item only, because its alt text is all that can be read. Icons, invitations to click and copies of the same review do not count, and a market average is a fact, not a price.
-- **Too little:** `newpage_ask_owner` queues a `seo.newPageQuestion` approval, and `write_new_page` waits (rule `newpage-open-question`) while other tasks go on. Answers are stored in `seo_newpage_answers` and count as proof on the next pass. A rejected question closes the topic. When the caller passes `bestPage`, both tools name it as the page to improve instead.
+- **Enough:** at least two different items, one of them first-hand (project, testimonial, price or owner answer). A photo counts as the second item only, because its alt text is all that can be read. Icons, invitations to click and copies of the same review do not count, and a market average is a fact, not a price. An answer such as "no" or "we never did this" does not count either: an answer needs a price, or a sentence that is not a denial and has at least four words or a number.
+- **Too little:** `newpage_ask_owner` queues a `seo.newPageQuestion` approval, and `write_new_page` waits (rule `newpage-open-question`) while other tasks go on. Answers are stored in `seo_newpage_answers` and count as proof on the next pass. A rejected question closes the topic, and so do answers that only say no. When the caller passes `bestPage`, both tools name it as the page to improve instead.
 
 ## Claims on the approval
 
-`git.propose` takes `claims: [{ text, source? }]`. Before the commit, the pack (`claimReviewer`) checks each one and searches the change for claims the agent left out: numbers, quotes, testimonials, ratings, photo descriptions, qualifications and results. It reads every page the change adds or edits, and for an edited page reports only what is new. The approval shows every claim as one of:
+`git.propose` takes `claims: [{ text, source? }]`. Before the commit, the pack (`claimReviewer`) checks each one and searches the change for claims the agent left out: numbers, quotes, testimonials, ratings, photo descriptions, qualifications, results and places the business serves. It also reads tooltips, screen-reader labels, descriptions for shared links and the text in JSON-LD. It reads every page the change adds or edits, and for an edited page reports only what is new. The approval shows every claim as one of:
 
 | Status | Meaning |
 |---|---|
-| `sourced` | The cited proof has the same numbers, quotes, names and qualifications and nearly all of the words, or the site already said it word for word. A testimonial must match word for word |
+| `sourced` | The cited proof has the same numbers, quotes, names and qualifications and nearly all of the words, or a page in git already said it word for word. A testimonial must match word for word |
 | `no_source` | Listed without a known source |
 | `source_mismatch` | The cited proof does not say all of this |
 | `not_listed` | Found in the change, but not listed by the agent |

@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
-import { mentionsAll, mentionsAny, topicCoreTokens } from './topic';
+import { foldText, mentionsAll, mentionsAny, topicCoreTokens } from './topic';
 import { countWords } from './tokens';
 import { readPageBlocks } from './page-blocks';
-import { plain, plainContains } from './text-match';
+import { isNegated, plain, plainContains, splitSentences } from './text-match';
 
 export const SEO_NEWPAGE_PROOF_COLLECTION = 'seo_newpage_proof' as const;
 export const SEO_NEWPAGE_ANSWERS_COLLECTION = 'seo_newpage_answers' as const;
@@ -75,6 +75,20 @@ function isMarketInformation(text: string): boolean {
   return MARKET_WORDS.test(text) && !OWN_WORDS.test(text);
 }
 
+/** Other ways to say no, for answers only. */
+const NO_ANSWER = /\b(?:aucune?|dont|havent|jamais|pas|rien|unknown|unsure)\b/;
+
+/** "No" and "we have never done this" are answers, but they prove nothing. */
+export function isUsefulAnswer(answer: string): boolean {
+  return splitSentences(answer).some(
+    (sentence) =>
+      isPrice(sentence) ||
+      ((countWords(sentence) >= MIN_STATEMENT_WORDS || /[1-9]/.test(sentence)) &&
+        !isNegated(sentence) &&
+        !NO_ANSWER.test(foldText(sentence))),
+  );
+}
+
 function proofId(item: Candidate): string {
   const content = [item.kind, item.from, item.text].join('\n');
   return `p${createHash('sha256').update(content).digest('hex').slice(0, 6)}`;
@@ -137,7 +151,7 @@ function pageCandidates(page: SitePageSource, core: string[]): Candidate[] {
     }
   }
   for (const item of parsed.structured) {
-    if (item.kind !== 'rating') {
+    if (item.kind !== 'rating' && item.kind !== 'other') {
       add(item.kind, item.text, '');
     }
   }
@@ -159,7 +173,7 @@ export function collectProof(params: {
 }): Pick<ProofSnapshot, 'items' | 'enough'> {
   const core = topicCoreTokens(params.queries);
   const candidates: Candidate[] = [
-    ...params.answers.map((row) => ({
+    ...params.answers.filter((row) => isUsefulAnswer(row.answer)).map((row) => ({
       kind: 'owner_answer' as const,
       text: row.answer.slice(0, MAX_PROOF_TEXT),
       from: row.question,
@@ -176,8 +190,16 @@ export function collectProof(params: {
   );
   // The same review in the text and in structured data is one piece of proof.
   const kept: { item: Candidate; words: string }[] = [];
+  const seen = new Set<string>();
   for (const item of candidates) {
+    if (kept.length === MAX_PROOF_ITEMS) {
+      break;
+    }
     const words = plain(item.text);
+    if (seen.has(words)) {
+      continue;
+    }
+    seen.add(words);
     const same = kept.findIndex(
       (row) => plainContains(row.words, words) || plainContains(words, row.words),
     );
@@ -190,9 +212,7 @@ export function collectProof(params: {
       kept[same] = { item, words };
     }
   }
-  const items = kept
-    .slice(0, MAX_PROOF_ITEMS)
-    .map(({ item }) => ({ id: proofId(item), ...item }));
+  const items = kept.map(({ item }) => ({ id: proofId(item), ...item }));
   return { items, enough: hasEnoughProof(items) };
 }
 

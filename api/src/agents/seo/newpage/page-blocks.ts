@@ -16,13 +16,17 @@ export interface PagePhoto {
 }
 
 export interface StructuredProof {
-  kind: 'testimonial' | 'faq' | 'price' | 'rating';
+  /** `other` is any text that search engines read and that is no proof by itself. */
+  kind: 'testimonial' | 'faq' | 'price' | 'rating' | 'other';
   text: string;
 }
 
 export interface PageBlocks {
   title: string;
-  metaDescription: string;
+  /** For search results and for shared links. */
+  descriptions: string[];
+  /** Tooltips and names for screen readers. */
+  labels: string[];
   h1: string;
   blocks: PageBlock[];
   photos: PagePhoto[];
@@ -84,6 +88,10 @@ function flatText(node: HtmlNode): string {
   return parts.join(' ');
 }
 
+/** Read above, or facts about the file and the contact details that need no proof. */
+const PLAIN_FIELD =
+  /^(?:@.*|.*(?:url|image|logo)|reviewbody|text|name|price.*|ratingvalue|reviewcount|ratingcount|bestrating|worstrating|telephone|faxnumber|email|postalcode|streetaddress|date.*|sku|gtin.*|mpn|width|height|position|latitude|longitude|duration|opens|closes|inlanguage|sameas|valid.*|availability)$/i;
+
 function structuredProof(value: unknown, out: StructuredProof[]): void {
   if (Array.isArray(value)) {
     value.forEach((entry) => structuredProof(entry, out));
@@ -116,7 +124,17 @@ function structuredProof(value: unknown, out: StructuredProof[]): void {
       text: `${row.name}: ${String(offer.price)} ${String(offer.priceCurrency ?? '')}`.trim(),
     });
   }
-  Object.values(row).forEach((child) => structuredProof(child, out));
+  for (const [key, child] of Object.entries(row)) {
+    for (const entry of Array.isArray(child) ? child : [child]) {
+      const isText = typeof entry === 'string' && !/^https?:/.test(entry);
+      if ((isText || typeof entry === 'number') && !PLAIN_FIELD.test(key)) {
+        // "award" and "foundingDate" say what the value means.
+        const text = /\s/.test(String(entry)) && key !== 'award' ? entry : `${key}: ${entry}`;
+        out.push({ kind: 'other', text: String(text) });
+      }
+    }
+    structuredProof(child, out);
+  }
 }
 
 /** Split a page source into the blocks of text a reader sees. */
@@ -125,6 +143,7 @@ export function readPageBlocks(source: string): PageBlocks {
   const $ = cheerio.load(source.replace(/<\/?template\b[^>]{0,2000}>/gi, ''));
   const blocks: PageBlock[] = [];
   const photos: PagePhoto[] = [];
+  const labels: string[] = [];
   let heading = '';
   let buffer = '';
 
@@ -149,6 +168,11 @@ export function readPageBlocks(source: string): PageBlocks {
     const name = node.name ?? '';
     if (node.type === 'comment' || SKIPPED_TAGS.has(name)) {
       return;
+    }
+    for (const label of [node.attribs?.title, node.attribs?.['aria-label']]) {
+      if (label?.trim()) {
+        labels.push(label.trim());
+      }
     }
     if (name === 'img') {
       const alt = (node.attribs?.alt ?? '').trim();
@@ -200,7 +224,15 @@ export function readPageBlocks(source: string): PageBlocks {
 
   return {
     title: $('title').first().text().trim(),
-    metaDescription: $('meta[name="description"]').attr('content')?.trim() ?? '',
+    descriptions: $('meta')
+      .toArray()
+      .filter((el) =>
+        /^(?:(?:og|twitter):)?(?:description|title)$/i.test(
+          $(el).attr('name') ?? $(el).attr('property') ?? '',
+        ),
+      )
+      .map((el) => $(el).attr('content')?.trim() ?? ''),
+    labels,
     h1: $('h1').first().text().replace(/\s+/g, ' ').trim(),
     blocks,
     photos,

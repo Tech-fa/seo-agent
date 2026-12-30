@@ -26,7 +26,10 @@ const NUMBER_IN_WORDS =
 const QUALIFICATION =
   /\b(certified|certification|licen[sc]ed|insured|bonded|qualified|accredited|approved by|endorsed|members? of|award(?:ed|s|-winning)?|guaranteed?|warranty|warranties|decades?|founded|established|family[- ]owned|trusted by|top[- ]rated)\b/gi;
 const RESULT =
-  /\b(?:customers? (?:say|said)|(?:we|our team)(?: have|'ve)? (?:built|completed|delivered|finished|helped|installed|renovated|repaired|worked))\b/i;
+  /\b(?:customers? (?:say|said)|(?:we|our team)(?: have| has|['’]ve|['’]s)? (?:built|completed|delivered|finished|helped|installed|renovated|repaired|worked))\b/i;
+/** Where the business works, or for whom: "serving Toronto", "based in Hull". */
+const PLACE =
+  /\b(?:[Ss]erv(?:es?|ing)|[Cc]over(?:s|ing)?|[Bb]ased|[Ll]ocated|[Oo]ffices?|[Ll]ocations?|[Ww]ork(?:s|ed|ing)?)\b[^.!?]{0,30}?\s\p{Lu}\p{L}/u;
 /** A capital inside a sentence: a place, a person or a brand. */
 const NAME = /(?<=[\p{L}\p{N},;:]\s)\p{Lu}[\p{L}\p{N}]+/gu;
 
@@ -74,6 +77,7 @@ function needsSource(sentence: string): boolean {
     matches(text, NUMBER_IN_WORDS).length > 0 ||
     matches(text, QUALIFICATION).length > 0 ||
     RESULT.test(text) ||
+    PLACE.test(text) ||
     quotesIn(text).length > 0
   );
 }
@@ -96,7 +100,8 @@ export function findPageClaims(html: string): PageStatement[] {
     }
   };
   scan(page.title);
-  scan(page.metaDescription);
+  page.descriptions.forEach(scan);
+  page.labels.forEach(scan);
   for (const block of page.blocks) {
     if (block.role === 'testimonial') {
       found.push({ text: block.text, testimonial: true });
@@ -106,7 +111,7 @@ export function findPageClaims(html: string): PageStatement[] {
   }
   page.photos.forEach((photo) => scan(photo.alt));
   for (const item of page.structured) {
-    if (item.kind === 'faq') {
+    if (item.kind === 'faq' || item.kind === 'other') {
       scan(item.text);
     } else {
       found.push({ text: item.text, testimonial: item.kind === 'testimonial' });

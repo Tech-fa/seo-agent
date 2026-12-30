@@ -1,4 +1,5 @@
-import { collectProof, hasEnoughProof, suggestQuestions } from './proof';
+import { collectProof, hasEnoughProof, isUsefulAnswer, suggestQuestions } from './proof';
+import { findPageClaims } from './claims';
 import type { SeoDiscoveryProfile } from '../profile.types';
 import { hasUncheckedText, isPageFile, toPageHtml } from './page-files';
 import { isSameTopic, mentionsAll, topicCoreTokens, topicKey } from './topic';
@@ -257,7 +258,7 @@ describe('enough proof', () => {
     ).join('');
     const { items, enough } = collectProof({
       queries,
-      answers: [{ question: 'Which job?', answer: 'The Smith house' }],
+      answers: [{ question: 'Which job?', answer: 'The Smith house on Elm Street' }],
       pages: [
         {
           path: '/',
@@ -273,6 +274,45 @@ describe('enough proof', () => {
     ]);
   });
 
+  it.each([
+    'No', 'None', 'No, sorry', 'We do not have any', 'I have never done this', 'nothing yet',
+    'we dont have any photos', 'n/a', 'Not sure. Maybe later.', "We haven't done one of these",
+    'Non, nous avons rien', 'We have no idea what it costs',
+  ])('does not count the answer "%s" as proof', (answer) => {
+    expect(isUsefulAnswer(answer)).toBe(false);
+    expect(
+      collectProof({
+        queries,
+        pages: [],
+        answers: [
+          { question: 'a', answer },
+          { question: 'b', answer: `${answer}!` },
+        ],
+      }),
+    ).toEqual({ items: [], enough: false });
+  });
+
+  it.each([
+    '$90', '12 jobs', 'It never costs more than $500.', 'It depends on the width of the wall.',
+    'We renovated the Smith kitchen in May. There were no delays.',
+  ])('counts the answer "%s"', (answer) => {
+    expect(isUsefulAnswer(answer)).toBe(true);
+  });
+
+  it('stays fast when many pages repeat or list a lot of proof', () => {
+    const page = (i: number, unique: boolean) => ({
+      path: `/p${i}`,
+      source: Array.from(
+        { length: 30 },
+        (_, j) => `<p>Kitchen renovation option ${unique ? i * 100 + j : j} costs $${unique ? i * 100 + j : j}0</p>`,
+      ).join(''),
+    });
+    const pages = Array.from({ length: 300 }, (_, i) => page(i, i % 2 === 0));
+    const start = Date.now();
+    expect(collectProof({ queries, pages, answers: [] }).items).toHaveLength(60);
+    expect(Date.now() - start).toBeLessThan(8000);
+  });
+
   it('asks only for the first-hand proof that is missing', () => {
     expect(suggestQuestions('kitchen renovation', [])).toHaveLength(4);
     const left = suggestQuestions('kitchen renovation', [
@@ -281,5 +321,34 @@ describe('enough proof', () => {
     ]);
     expect(left).toHaveLength(2);
     expect(left.every((question) => question.includes('kitchen renovation'))).toBe(true);
+  });
+});
+
+describe('Markdown and other page languages', () => {
+  const claims = (source: string) => findPageClaims(toPageHtml('a.md', source)!).map((row) => row.text);
+
+  it('reads the description in the front matter', () => {
+    expect(claims('---\ntitle: "Hi"\ndescription: Rated 4.9 by 500 customers\n---\n# Hi\n')).toEqual([
+      'Rated 4.9 by 500 customers',
+    ]);
+    expect(toPageHtml('a.md', `---\ntitle: "Bob's kitchens"\n---\n`)).toContain("<title>Bob's kitchens</title>");
+  });
+
+  it('marks template code in Markdown as unchecked', () => {
+    expect(hasUncheckedText('a.md', 'We completed 500 projects since {{ site.year }}.')).toBe(true);
+    expect(hasUncheckedText('a.md', 'We completed 500 projects.')).toBe(false);
+  });
+
+  it('knows a page in a language it cannot read, and says that it is unchecked', () => {
+    expect(isPageFile('pages/plumbing.pug', 'h1 Plumbing', null)).toBe(true);
+    expect(isPageFile('pages/_mixin.pug', 'h1 Plumbing', null)).toBe(false);
+    expect(isPageFile('styles/print.pug', 'h1 Plumbing', null)).toBe(false);
+    expect(hasUncheckedText('pages/plumbing.pug', 'h1 Plumbing')).toBe(true);
+  });
+
+  it.each(['![', '[', '#', '[a](', ' '])('reads a long line of "%s" quickly', (part) => {
+    const start = Date.now();
+    toPageHtml('a.md', `---\ntitle: ${part.repeat(50_000)}x\n---\n${part.repeat(50_000)}x`);
+    expect(Date.now() - start).toBeLessThan(3000);
   });
 });

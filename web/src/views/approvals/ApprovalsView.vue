@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { MAIL_SEND_ACTION_TYPE, REPO_CHANGE_ACTION_TYPE } from './approval-types';
+import {
+  MAIL_SEND_ACTION_TYPE,
+  NEW_PAGE_QUESTION_ACTION_TYPE,
+  REPO_CHANGE_ACTION_TYPE,
+} from './approval-types';
 
 interface ApprovalRow {
   id: string;
@@ -107,7 +111,8 @@ async function reject(id: string): Promise<void> {
 }
 
 function questionsOf(row: ApprovalRow): string[] {
-  return Array.isArray(row.draft.questions)
+  return row.actionType === NEW_PAGE_QUESTION_ACTION_TYPE &&
+    Array.isArray(row.draft.questions)
     ? row.draft.questions.map(String)
     : [];
 }

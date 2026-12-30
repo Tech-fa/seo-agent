@@ -151,6 +151,14 @@ describe('ApprovalsView (AC-3)', () => {
     expect(wrapper.get('[data-testid="approve-a1"]').text()).toBe('Approve');
   });
 
+  it('shows the question form for new-page questions only', async () => {
+    serve({ actionType: 'other.action', draft: { questions: ['Which job?'] } });
+    const wrapper = mount(ApprovalsView);
+    await flushPromises();
+    expect(wrapper.find('[data-testid="questions-a1"]').exists()).toBe(false);
+    expect(wrapper.get('[data-testid="approve-a1"]').text()).toBe('Approve');
+  });
+
   it('sends answers in the order of the questions, once there is one', async () => {
     serve({
       actionType: 'seo.newPageQuestion',
