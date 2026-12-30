@@ -1,4 +1,5 @@
 import { ulid } from 'ulid';
+import { aiCrawlerFindings, checkAiCrawlers } from './ai-crawlers';
 import { isUrlAllowed, parseRobotsTxt } from './robots';
 import { collectSitemapUrls } from './sitemap';
 import { normalizeUrl, parseHtmlPage, isInternalUrl } from './parse-html';
@@ -68,10 +69,18 @@ export async function runSeoCrawl(params: RunCrawlParams): Promise<CrawlResult> 
   const queued = new Set<string>();
   const visited = new Set<string>();
   const pages: PageFacts[] = [];
+  /** Also the addresses this crawl may not read, because another crawler may. */
+  const known = new Set<string>();
 
   const enqueue = (url: string): void => {
     const normalized = normalizeUrl(url, origin);
-    if (!normalized || queued.has(normalized) || visited.has(normalized)) {
+    if (!normalized) {
+      return;
+    }
+    if (known.size < CRAWL_MAX_URLS && isInternalUrl(normalized, origin.hostname)) {
+      known.add(normalized);
+    }
+    if (queued.has(normalized) || visited.has(normalized)) {
       return;
     }
     if (queued.size + visited.size >= CRAWL_MAX_URLS) {
@@ -181,7 +190,20 @@ export async function runSeoCrawl(params: RunCrawlParams): Promise<CrawlResult> 
     statusByUrl.set(target, res.status);
   }
 
-  const rawFindings = computeFindings({ crawlId, pages, statusByUrl });
+  const aiCrawlers = checkAiCrawlers({
+    robots: robotsRes,
+    urls: [...known],
+    checkedAt: startedAt,
+  });
+  const rawFindings = [
+    ...computeFindings({ crawlId, pages, statusByUrl }),
+    ...aiCrawlerFindings({
+      crawlId,
+      origin: origin.origin,
+      access: aiCrawlers,
+      previous: params.previousFindings ?? [],
+    }),
+  ];
   const currentFindings = dedupeFindings(rawFindings);
   const { merged, newFindings, resolvedFindings } = diffFindings({
     previous: params.previousFindings ?? [],
@@ -201,6 +223,7 @@ export async function runSeoCrawl(params: RunCrawlParams): Promise<CrawlResult> 
     },
     pages,
     findings: merged,
+    aiCrawlers,
     diff: {
       newFindings,
       resolvedFindings,

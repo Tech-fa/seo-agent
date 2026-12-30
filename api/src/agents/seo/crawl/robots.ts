@@ -1,29 +1,29 @@
 export interface RobotsRules {
   disallows: string[];
   allows: string[];
+}
+
+interface RobotsGroup extends RobotsRules {
+  agents: string[];
+}
+
+export interface RobotsFile {
+  groups: RobotsGroup[];
   sitemaps: string[];
 }
 
-export function parseRobotsTxt(text: string, userAgent: string): RobotsRules {
-  const lines = text.split(/\r?\n/);
-  const groups: { agents: string[]; rules: RobotsRules }[] = [];
-  let currentAgents: string[] = [];
-  let current: RobotsRules = { disallows: [], allows: [], sitemaps: [] };
-  const globalSitemaps: string[] = [];
+/** "Googlebot/2.1" and "googlebot*" are the same crawler: only the name counts. */
+function agentName(value: string): string {
+  return value === '*' ? '*' : (/^[a-z_-]*/.exec(value.toLowerCase())?.[0] ?? '');
+}
 
-  const flush = (): void => {
-    if (currentAgents.length > 0) {
-      groups.push({ agents: [...currentAgents], rules: current });
-    }
-    currentAgents = [];
-    current = { disallows: [], allows: [], sitemaps: [] };
-  };
+export function readRobotsFile(text: string): RobotsFile {
+  const file: RobotsFile = { groups: [], sitemaps: [] };
+  let group: RobotsGroup | null = null;
+  let hasRules = false;
 
-  for (const raw of lines) {
+  for (const raw of text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/)) {
     const line = raw.split('#')[0]?.trim() ?? '';
-    if (!line) {
-      continue;
-    }
     const colon = line.indexOf(':');
     if (colon < 0) {
       continue;
@@ -32,71 +32,81 @@ export function parseRobotsTxt(text: string, userAgent: string): RobotsRules {
     const value = line.slice(colon + 1).trim();
 
     if (key === 'user-agent') {
-      if (
-        currentAgents.length > 0 &&
-        (current.disallows.length > 0 || current.allows.length > 0)
-      ) {
-        flush();
+      if (!group || hasRules) {
+        group = { agents: [], disallows: [], allows: [] };
+        file.groups.push(group);
+        hasRules = false;
       }
-      currentAgents.push(value.toLowerCase());
-    } else if (key === 'disallow' && value) {
-      current.disallows.push(value);
-    } else if (key === 'allow' && value) {
-      current.allows.push(value);
+      group.agents.push(agentName(value));
+    } else if (key === 'disallow' || key === 'allow') {
+      // An empty rule allows everything, and still ends the list of crawlers.
+      hasRules = true;
+      if (value) {
+        group?.[key === 'allow' ? 'allows' : 'disallows'].push(value);
+      }
     } else if (key === 'sitemap' && value) {
-      globalSitemaps.push(value);
+      file.sitemaps.push(value);
     }
   }
-  flush();
-
-  const ua = userAgent.toLowerCase();
-  const match =
-    groups.find((g) => g.agents.includes(ua)) ??
-    groups.find((g) => g.agents.includes('*')) ??
-    null;
-
-  const rules = match?.rules ?? { disallows: [], allows: [], sitemaps: [] };
-  return {
-    disallows: rules.disallows,
-    allows: rules.allows,
-    sitemaps: [...globalSitemaps, ...rules.sitemaps],
-  };
+  return file;
 }
 
-export function isPathAllowed(rules: RobotsRules, path: string): boolean {
-  let bestAllow: string | null = null;
-  let bestDisallow: string | null = null;
+/** The rules of every group that names this crawler, or null when none does. */
+export function rulesFor(file: RobotsFile, userAgent: string): RobotsRules | null {
+  const name = agentName(userAgent);
+  const groups = file.groups.filter(({ agents }) => agents.includes(name));
+  return groups.length === 0
+    ? null
+    : {
+        disallows: groups.flatMap(({ disallows }) => disallows),
+        allows: groups.flatMap(({ allows }) => allows),
+      };
+}
 
-  const matchLen = (prefix: string): boolean => {
-    if (prefix === '') {
-      return true;
-    }
-    return path.startsWith(prefix);
-  };
+export function parseRobotsTxt(
+  text: string,
+  userAgent: string,
+): RobotsRules & { sitemaps: string[] } {
+  const file = readRobotsFile(text);
+  const rules = rulesFor(file, userAgent) ??
+    rulesFor(file, '*') ?? { disallows: [], allows: [] };
+  return { ...rules, sitemaps: file.sitemaps };
+}
 
-  for (const allow of rules.allows) {
-    if (matchLen(allow) && (bestAllow === null || allow.length > bestAllow.length)) {
-      bestAllow = allow;
-    }
-  }
-  for (const disallow of rules.disallows) {
-    if (
-      matchLen(disallow) &&
-      (bestDisallow === null || disallow.length > bestDisallow.length)
-    ) {
-      bestDisallow = disallow;
-    }
-  }
-
-  if (bestAllow !== null && bestDisallow !== null) {
-    return bestAllow.length >= bestDisallow.length;
-  }
-  if (bestDisallow !== null) {
+/** `*` stands for any characters, `$` at the end for the end of the address. */
+function matches(rule: string, path: string): boolean {
+  const isWhole = rule.endsWith('$');
+  const pattern = (isWhole ? rule.slice(0, -1) : rule)
+    // Addresses are percent-encoded, rules are often not.
+    .replace(/[^\x20-\x7E]+/gu, (text) => encodeURIComponent(text));
+  const [start = '', ...parts] = pattern.split('*');
+  if (!path.startsWith(start)) {
     return false;
   }
-  return true;
+  let at = start.length;
+  const last = isWhole ? parts.pop() : undefined;
+  for (const part of parts) {
+    const found = path.indexOf(part, at);
+    if (found < 0) {
+      return false;
+    }
+    at = found + part.length;
+  }
+  if (!isWhole) {
+    return true;
+  }
+  return last === undefined
+    ? at === path.length
+    : path.length - last.length >= at && path.endsWith(last);
+}
+
+/** The longest rule that matches wins, and allow wins a tie. */
+export function isPathAllowed(rules: RobotsRules, path: string): boolean {
+  const longest = (list: string[]): number =>
+    Math.max(-1, ...list.filter((rule) => matches(rule, path)).map(({ length }) => length));
+  return longest(rules.allows) >= longest(rules.disallows);
 }
 
 export function isUrlAllowed(rules: RobotsRules, url: URL): boolean {
-  return isPathAllowed(rules, url.pathname);
+  return isPathAllowed(rules, url.pathname + url.search);
 }

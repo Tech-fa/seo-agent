@@ -1,3 +1,5 @@
+import type { AiCrawlerAccess } from './ai-crawlers';
+
 export const SEO_CRAWL_USER_AGENT = 'AgentPlatform-SEO-Crawler/1.0';
 
 export const CRAWL_MAX_URLS = 5000;
@@ -112,6 +114,7 @@ export interface CrawlResult {
   crawl: SeoCrawlRecord;
   pages: PageFacts[];
   findings: SeoFindingDocument[];
+  aiCrawlers: AiCrawlerAccess[];
   diff: FindingDiffResult;
 }
 

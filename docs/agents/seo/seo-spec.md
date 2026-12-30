@@ -38,6 +38,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 | FR-SEO-DATA-03 | The pack shall read a URL's index state with the URL Inspection API within its quota (2,000 a day per property; the pack keeps under 1,800). | M |
 | FR-SEO-DATA-04 | The pack shall read Core Web Vitals field data (CrUX) and lab data from the PageSpeed Insights API. | S |
 | FR-SEO-DATA-05 | When a GA4 property is linked, the pack shall pull organic and total sessions and key events by landing page daily. | S |
+| FR-SEO-DATA-11 | When a GA4 property is linked, the pack shall pull sessions and key events from known AI assistants by landing page daily, and say that these undercount AI visits. | S |
 | FR-SEO-DATA-06 | Data shown to the agent and to you states its freshness (Search Console lags about 2 to 3 days). | M |
 
 ### 2.3 Technical health (TECH)
@@ -48,6 +49,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 | FR-SEO-TECH-02 | For each URL the crawl records status, redirect chain, canonical, meta robots and `X-Robots-Tag`, title, meta description, H1, headings, internal links and JSON-LD; SPA pages are rendered in Chrome. | M |
 | FR-SEO-TECH-03 | The crawl flags duplicate and missing titles and descriptions, broken internal links, redirect chains over one hop, canonicals to non-200 URLs, and invalid JSON-LD (parse errors and missing required properties for common types). | M |
 | FR-SEO-TECH-04 | Each crawl is diffed against the previous one into new and resolved findings. | M |
+| FR-SEO-TECH-09 | Each crawl checks which documented AI crawlers `robots.txt` allows, search and answer crawlers apart from model training crawlers. The pack never changes `robots.txt` for this. | S |
 | FR-SEO-TECH-05 | Findings have severity, URL, evidence and state (open, fixed, accepted); findings the guard forbids fixing (canonical, redirect, noindex, robots, server status) are recommendations to you. | M |
 | FR-SEO-TECH-06 | Page experience checks mobile rendering (screenshot at 390 × 844, overflow and tiny text) and Core Web Vitals for the important URLs. | S |
 

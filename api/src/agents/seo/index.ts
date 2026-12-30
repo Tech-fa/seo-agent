@@ -17,6 +17,7 @@ import {
   seoPageRankEvaluator,
 } from './evaluator';
 import { experienceTools } from './experience';
+import { aiVisibilitySeedView } from './ai-visibility-view';
 import { analyticsTools, runGa4AnalyticsJob } from './analytics';
 import {
   indexCoverageTools,
@@ -75,6 +76,7 @@ const seoPack = defineAgentPack({
   evaluators: [seoPageRankEvaluator, seoNewPageRankEvaluator],
   seedViews: [
     seoOverviewSeedView,
+    aiVisibilitySeedView,
     {
       slug: 'technical-findings',
       title: 'Technical findings',
@@ -262,6 +264,12 @@ const seoPack = defineAgentPack({
     { name: 'crawls', description: 'Crawl run metadata' },
     { name: 'psi', description: 'PageSpeed Insights CrUX and lab snapshots' },
     { name: 'analytics', description: 'GA4 sessions and key events by landing page' },
+    { name: 'ai_crawlers', description: 'Which AI crawlers robots.txt allows, at the last crawl' },
+    { name: 'ai_visits', description: 'Visits from AI assistants by landing page, last 28 days' },
+    {
+      name: 'ai_visit_days',
+      description: 'Visits from AI assistants by date and landing page',
+    },
     { name: 'links', description: 'Search Console links snapshots' },
     { name: 'directories', description: 'Qualified directory candidates' },
     { name: 'mentions', description: 'Unlinked brand mentions with contacts' },

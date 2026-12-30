@@ -2,6 +2,7 @@ import type { PackJobContext } from '../../../core/sdk';
 import { localDayKey } from '../search-console/dates';
 import { shouldPullToday } from '../search-console/rankings-store';
 import { suggestGa4Property } from './property-match';
+import { pullAiVisits } from './ai-visits';
 import { pullGa4Analytics } from './pull';
 import { getAnalyticsPullState, putAnalyticsPullState } from './analytics-store';
 import { createGa4Client } from './ga4-client';
@@ -63,13 +64,9 @@ export async function runGa4AnalyticsJob(ctx: PackJobContext): Promise<void> {
       continue;
     }
 
-    const { dataThrough } = await pullGa4Analytics(client, ctx.store, {
-      instanceId,
-      workspaceId,
-      property,
-      domainValue: domain,
-      now,
-    });
+    const input = { instanceId, workspaceId, property, domainValue: domain, now };
+    const { dataThrough } = await pullGa4Analytics(client, ctx.store, input);
+    await pullAiVisits(client, ctx.store, input);
 
     putAnalyticsPullState(ctx.store, instanceId, workspaceId, {
       property,

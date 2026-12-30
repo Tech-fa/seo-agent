@@ -24,7 +24,7 @@ export function findingFingerprint(
   return `${category}|${url}|${detail}`;
 }
 
-function makeFinding(params: {
+export function makeFinding(params: {
   crawlId: string;
   category: FindingCategory;
   severity: FindingSeverity;
