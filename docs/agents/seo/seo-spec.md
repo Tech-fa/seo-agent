@@ -71,7 +71,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 | FR-SEO-ONP-04 | The agent may add up to 3 internal links per change from strong pages to a page that should rank, with descriptive anchors, or fix a broken internal link to the correct live URL. | M |
 | FR-SEO-ONP-05 | For two pages competing on the same query, the agent picks the page to keep and differentiates the other with titles, headings and links, without changing either URL; consolidation by redirect is a recommendation. | S |
 | FR-SEO-ONP-06 | An on-page change without the evidence from the pack's tools stored on the run is refused. | M |
-| FR-SEO-ONP-07 | The agent finds existing pages that lose clicks, impressions or weighted position beyond the rest of the site, over two equal periods, with the queries behind it. Pages with a change under observation or too few impressions are left out. | M |
+| FR-SEO-ONP-07 | The agent finds existing pages that lose clicks, impressions or weighted position beyond the rest of the site, over two equal periods, with the queries behind it. Pages that changed recently, pages with too few impressions and pages whose searches moved to another page are left out. | M |
 
 ### 2.6 New pages (NEW)
 
