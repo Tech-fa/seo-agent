@@ -178,7 +178,7 @@ export function executeViewQuery(
   }
 
   const unmeasuredMetrics = metrics
-    .filter((metric) => metric.op !== 'count' && unmeasured.includes(metric.field ?? ''))
+    .filter((metric) => unmeasured.includes(metric.field ?? ''))
     .map((metric) => metric.as ?? metric.op);
   return showUnmeasured(rows.slice(0, fetchLimit), unmeasuredMetrics);
 }

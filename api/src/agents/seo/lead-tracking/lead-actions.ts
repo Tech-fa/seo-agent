@@ -62,7 +62,7 @@ function fieldType($: CheerioAPI, el: Parameters<CheerioAPI>[0]): string {
   const node = $(el);
   return node.is('textarea')
     ? 'text'
-    : (node.attr('type') || 'text').trim().toLowerCase();
+    : (node.attr('type') ?? 'text').trim().toLowerCase();
 }
 
 /** A form asks for a lead when a visitor writes in it and it is not one of the usual others. */

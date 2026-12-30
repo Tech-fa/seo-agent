@@ -30,7 +30,8 @@ export async function checkKeyEvents(
   const { property, now, workspaceId, instanceId } = input;
   const last = getLeadTracking(store, instanceId).check;
   if (last?.property !== property) {
-    refreshLeadTracking(store, { workspaceId, instanceId }, null);
+    // Until GA4 answers for this property, the record must not show another's.
+    refreshLeadTracking(store, { workspaceId, instanceId });
   } else if (localDayKey(new Date(last.checkedAt)) === localDayKey(now)) {
     return;
   }

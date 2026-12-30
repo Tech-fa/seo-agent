@@ -619,6 +619,9 @@ describe('lead tracking', () => {
       expect(status()).toBe('not_tracked');
       store.patch('instances', scope.instanceId, { settings: { ga4Property: '' } });
       expect(status()).toBe('no_property');
+      // Nothing was settled, so the finding stays.
+      await sync();
+      expect(findings()[0]!.state).toBe('open');
     });
 
     it('shows "not measured" for its important pages', async () => {

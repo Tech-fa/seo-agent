@@ -35,6 +35,7 @@ describe('tracking code guard', () => {
     ["+_paq?.push(['trackEvent'])"],
     ["+var _paq = window._paq || []"],
     ["+ReactGA.event({ action: 'lead' })"],
+    ['+window.dataLayer = [];'],
     ["+ga('send', 'event')"],
     ["+fbq('track', 'Lead')"],
     ['+<script src="https://connect.facebook.net/en_US/fbevents.js"></script>'],

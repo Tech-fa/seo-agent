@@ -191,17 +191,15 @@ function syncFinding(
 
 /**
  * Compares the stored GA4 answer with the stored crawl. Runs after either one
- * changes; pass `check` when GA4 has just answered, or `null` to forget its
- * last answer.
+ * changes; pass `newCheck` when GA4 has just answered.
  */
 export function refreshLeadTracking(
   store: IStoreService,
   scope: LeadTrackingScope,
-  newCheck?: KeyEventCheck | null,
+  newCheck?: KeyEventCheck,
 ): LeadTrackingRecord {
   const { instanceId } = scope;
-  const check =
-    newCheck === undefined ? getLeadTracking(store, instanceId).check : newCheck;
+  const check = newCheck ?? getLeadTracking(store, instanceId).check;
   const [crawl] = store.find(SEO_CRAWLS_COLLECTION, {
     instanceId,
     sort: [{ path: 'finishedAt', direction: 'desc' }],
