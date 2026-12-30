@@ -1,8 +1,25 @@
 import { SDK_VERSION } from '../../core/sdk';
+import { validateAgentPack } from '../../core/agents/pack-validator';
 import seoPack from './index';
 import { SEO_DISCOVERY_TASK_SLUG, SEO_SECTION_3_TASK_SLUGS } from './seed-catalog';
 
 describe('seo pack (AC-1)', () => {
+  it('passes the registry validator, so the platform does not disable it', () => {
+    const result = validateAgentPack(seoPack) as { ok: boolean; problems?: string[] };
+    expect(result.problems ?? []).toEqual([]);
+    expect(result.ok).toBe(true);
+  });
+
+  it('only lists seo tools in seed tasks that the pack defines', () => {
+    const defined = new Set((seoPack.tools ?? []).map((tool) => `seo.${tool.name}`));
+    const missing = (seoPack.seedTasks ?? []).flatMap((task) =>
+      (task.allowedTools ?? [])
+        .filter((name) => name.startsWith('seo.') && !defined.has(name))
+        .map((name) => `${task.slug}: ${name}`),
+    );
+    expect(missing).toEqual([]);
+  });
+
   it('registers a valid pack with section 3 seed tasks and contract', () => {
     expect(seoPack.sdkVersion).toBe(SDK_VERSION);
     const pack = seoPack;
@@ -36,20 +53,20 @@ describe('seo pack (AC-1)', () => {
     expect(pack.summaryProviders).toHaveLength(5);
     expect(pack.tools?.map((t) => t.name)).toEqual(
       expect.arrayContaining([
-        'crawl.run',
-        'crawl.diff',
-        'findings.list',
-        'index.report',
-        'index.decide',
-        'index.request',
-        'newpage.gaps',
-        'newpage.intentCheck',
-        'links.snapshot',
-        'links.diff',
-        'directory.qualify',
-        'mentions.find',
-        'outreach.draft',
-        'directory.submitDraft',
+        'crawl_run',
+        'crawl_diff',
+        'findings_list',
+        'index_report',
+        'index_decide',
+        'index_request',
+        'newpage_gaps',
+        'newpage_intent_check',
+        'links_snapshot',
+        'links_diff',
+        'directory_qualify',
+        'mentions_find',
+        'outreach_draft',
+        'directory_submit_draft',
       ]),
     );
     expect(pack.actionExecutors?.length).toBeGreaterThanOrEqual(1);

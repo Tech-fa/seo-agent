@@ -43,7 +43,7 @@ describe('seo discovery (AC-4)', () => {
         store: store as never,
         workspaceId: 'w',
         instanceId: 'i',
-        taskId: 'seo.rediscover-site',
+        taskId: 'seo.rediscover_site',
       }),
     ).toBe(true);
     expect(
@@ -55,7 +55,7 @@ describe('seo discovery (AC-4)', () => {
         } as never,
         workspaceId: 'w',
         instanceId: 'i',
-        taskId: 'seo.rediscover-site',
+        taskId: 'seo.rediscover_site',
       }),
     ).toBe(false);
     expect(
@@ -63,7 +63,7 @@ describe('seo discovery (AC-4)', () => {
         store: store as never,
         workspaceId: 'w',
         instanceId: 'i',
-        taskId: 'seo.crawl-site',
+        taskId: 'seo.crawl_site',
       }),
     ).toBe(true);
   });

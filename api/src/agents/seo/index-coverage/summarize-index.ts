@@ -26,7 +26,7 @@ export async function summarizeIndexCoverage(
   const pending = followups.filter((row) => !row.completedAt).length;
 
   if (!report) {
-    return 'Index coverage: no report yet. Run compare-sitemap-index.';
+    return 'Index coverage: no report yet. Run compare_sitemap_index.';
   }
 
   const notIdx = report.sitemapNotIndexed?.length ?? 0;

@@ -73,14 +73,14 @@ describe('outreach flow (AC-3)', () => {
       workspaceId: 'ws-1',
       kindId: 'seo',
       settings: {},
-      state: { status: 'running', taskId: 'seo.draft-outreach' },
+      state: { status: 'running', taskId: 'seo.draft_outreach' },
       profile: {},
       budgetCounters: {},
     });
 
     const outreachAction = namespaceActionTypeId('seo', 'outreach');
     const body = `Hi,\n\nCould you add a link?\n\n${DEFAULT_MAIL_OPT_OUT_LINE}`;
-    const tool = authorityTools.find((row) => row.name === 'outreach.draft')!;
+    const tool = authorityTools.find((row) => row.name === 'outreach_draft')!;
     const ctx: PackToolContext = {
       store,
       events,

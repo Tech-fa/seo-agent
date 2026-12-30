@@ -30,7 +30,7 @@ function loadPageFacts(ctx: PackToolContext): PageFactsRow[] {
 
 export const newPageTools: PackToolDefinition[] = [
   {
-    name: 'newpage.gaps',
+    name: 'newpage_gaps',
     description:
       'Query clusters from Search Console (≥100 impressions in 90 days) where the best page ranks beyond 10 or misses the cluster main terms in title/headings. Impressions come only from stored rankings.',
     readOnly: true,
@@ -52,7 +52,7 @@ export const newPageTools: PackToolDefinition[] = [
     },
   },
   {
-    name: 'newpage.intentCheck',
+    name: 'newpage_intent_check',
     description:
       'Refuse when an existing page already covers the cluster; returns the covering page when blocked.',
     readOnly: true,

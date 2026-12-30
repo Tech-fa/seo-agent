@@ -26,9 +26,13 @@ export function backupStoreToPath(
     throw new Error(`No database at ${sourcePath}`);
   }
   mkdirSync(join(destPath, '..'), { recursive: true });
+  // VACUUM INTO refuses to overwrite, and a same-day backup reuses the name.
+  rmSync(destPath, { force: true });
   const source = new Database(sourcePath, { readonly: true });
   try {
-    source.backup(destPath);
+    // Synchronous on purpose: Database#backup() is async, and closing the
+    // connection before it finished crashed the process.
+    source.prepare('VACUUM INTO ?').run(destPath);
   } finally {
     source.close();
   }

@@ -21,7 +21,7 @@ describe('crawl tools and wrong domains', () => {
   const run = (name: string, input: Record<string, unknown> = {}): Promise<unknown> =>
     seoCrawlTools.find((tool) => tool.name === name)!.handler(ctx, input);
   const list = async (input: Record<string, unknown>): Promise<SeoFindingDocument[]> =>
-    ((await run('findings.list', input)) as { findings: SeoFindingDocument[] }).findings;
+    ((await run('findings_list', input)) as { findings: SeoFindingDocument[] }).findings;
 
   beforeEach(() => {
     store = new StoreService();
@@ -46,7 +46,7 @@ describe('crawl tools and wrong domains', () => {
   afterEach(() => jest.restoreAllMocks());
 
   it('stores the finding until the owner accepts the host', async () => {
-    expect(await run('crawl.run')).toMatchObject({
+    expect(await run('crawl_run')).toMatchObject({
       newFindings: 1,
       domainProblems: [
         'high: 1 address uses planned.example (another host) and not https://www.acme.example. That host does not exist.',
@@ -57,7 +57,7 @@ describe('crawl tools and wrong domains', () => {
     ]);
 
     store.patch('instances', 'i', { settings: { acceptedHosts: ['planned.example'] } });
-    expect(await run('crawl.run')).toMatchObject({ newFindings: 0, resolvedFindings: 1, domainProblems: [] });
+    expect(await run('crawl_run')).toMatchObject({ newFindings: 0, resolvedFindings: 1, domainProblems: [] });
     expect(await list({ state: 'open' })).toEqual([]);
     expect(await list({ category: 'wrong-domain' })).toMatchObject([{ state: 'fixed' }]);
   });
@@ -70,7 +70,7 @@ describe('crawl tools and wrong domains', () => {
         ? new Response(`<urlset>${urls.join('')}</urlset>`)
         : new Response(HOME);
     });
-    const answer = (await run('crawl.run')) as { domainProblems: string[] };
+    const answer = (await run('crawl_run')) as { domainProblems: string[] };
     expect(answer.domainProblems).toHaveLength(9);
     expect(answer.domainProblems[0]).toMatch(/^high: .*planned/);
     expect(answer.domainProblems[8]).toBe('and 14 more');

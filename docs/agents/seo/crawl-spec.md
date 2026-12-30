@@ -15,7 +15,7 @@ Pack implementation lives under `api/src/agents/seo/crawl/`.
 - Guard-forbidden fix areas (`canonical`, `redirect`, `noindex`, `robots`, `status-code`) are stored as **recommendations** (`recommendation: true`).
 - Each crawl is diffed with the previous crawl: fixed (resolved) and new findings by stable `fingerprint`.
 - Collections: `seo_crawls`, `seo_pages`, `seo_findings`.
-- Tools: `seo.crawl.run`, `seo.crawl.diff`, `seo.findings.list` (read-only, shareable).
+- Tools: `seo.crawl_run`, `seo.crawl_diff`, `seo.findings_list` (read-only, shareable).
 
 ## Addresses on the wrong domain (FR-SEO-TECH-08)
 
@@ -32,7 +32,7 @@ The crawl compares every address the site gives for itself with the domain in th
 - One `wrong-domain` finding per wrong host, with a count and per place a count and one example. For another host that exists, only the addresses that should be the site's own are counted. It is `high` when DNS says the host does not exist, else `medium`. A DNS failure is never read as "does not exist".
 - It is a recommendation when a canonical, the sitemap or `robots.txt` is among the places; `evidence.next` says what the owner has to correct and what the agent may correct.
 - `www-redirect`: the other `www` form has to redirect to the chosen one in a single step. Always a recommendation. It is not checked when the home page could not be read or is on another host.
-- `seo.crawl.run` answers with one line per problem in `domainProblems`, which the crawl task reports to the owner.
+- `seo.crawl_run` answers with one line per problem in `domainProblems`, which the crawl task reports to the owner.
 - The owner accepts a host with the setting `acceptedHosts`. The next crawl then marks its finding as fixed. The site's own host cannot be accepted, and `*` is not supported.
 - Limits: pages on another host are not crawled; at most 200 addresses per page and 200 hosts per crawl are looked up; an organization's old domain on a single inner page is not reported; a host that exists but shows an error or a parking page counts as existing.
 

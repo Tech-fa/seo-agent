@@ -25,6 +25,7 @@ describe('secrets file (AC-4)', () => {
 
   it('allows mode 600 and keeps refresh tokens out of process output', () => {
     const appHome = mkdtempSync(join(tmpdir(), 'secrets-ac4b-'));
+    const previousAppHome = process.env.APP_HOME;
     process.env.APP_HOME = appHome;
     ensureSecretsFile(appHome);
     const path = secretsFilePath(appHome);
@@ -40,7 +41,7 @@ describe('secrets file (AC-4)', () => {
     const secrets = readSecrets(appHome);
     expect(secrets.google?.refreshToken).toBe(SENSITIVE_REFRESH);
 
-    delete process.env.APP_HOME;
+    process.env.APP_HOME = previousAppHome;
     rmSync(appHome, { recursive: true, force: true });
   });
 });

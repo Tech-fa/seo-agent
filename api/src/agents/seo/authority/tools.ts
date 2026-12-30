@@ -42,7 +42,7 @@ async function resolveSearchConsoleProperty(
 
 export const authorityTools: PackToolDefinition[] = [
   {
-    name: 'links.snapshot',
+    name: 'links_snapshot',
     description:
       'Export the Search Console Links report through Chrome and store referring domains in seo_links.',
     inputSchema: {
@@ -75,7 +75,7 @@ export const authorityTools: PackToolDefinition[] = [
     },
   },
   {
-    name: 'links.diff',
+    name: 'links_diff',
     description:
       'Diff the latest seo_links snapshots and list new and lost referring domains.',
     readOnly: true,
@@ -101,7 +101,7 @@ export const authorityTools: PackToolDefinition[] = [
       }),
   },
   {
-    name: 'directory.qualify',
+    name: 'directory_qualify',
     description:
       'Record an editorial directory candidate with relevance and editorial-review evidence.',
     inputSchema: {
@@ -137,7 +137,7 @@ export const authorityTools: PackToolDefinition[] = [
       }),
   },
   {
-    name: 'mentions.find',
+    name: 'mentions_find',
     description:
       'Record a page that names the brand without linking, with a contact, from allowed sources.',
     inputSchema: {
@@ -184,7 +184,7 @@ export const authorityTools: PackToolDefinition[] = [
       }),
   },
   {
-    name: 'outreach.draft',
+    name: 'outreach_draft',
     description:
       'Queue an outreach email for approval (seo.outreach action type, contact ledger on send).',
     inputSchema: {
@@ -219,7 +219,7 @@ export const authorityTools: PackToolDefinition[] = [
       }),
   },
   {
-    name: 'directory.submitDraft',
+    name: 'directory_submit_draft',
     description:
       'Create a directory submission approval with a Chrome form plan (stops at login or captcha).',
     inputSchema: {
