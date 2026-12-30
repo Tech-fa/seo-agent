@@ -39,6 +39,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 | FR-SEO-DATA-04 | The pack shall read Core Web Vitals field data (CrUX) and lab data from the PageSpeed Insights API. | S |
 | FR-SEO-DATA-05 | When a GA4 property is linked, the pack shall pull organic and total sessions and key events by landing page daily. | S |
 | FR-SEO-DATA-06 | Data shown to the agent and to you states its freshness (Search Console lags about 2 to 3 days). | M |
+| FR-SEO-DATA-07 | When a site has phone links, email links or forms but GA4 received no key event in 28 days, the pack raises a recommendation, and views and tool answers show "not measured" instead of zero. The agent never adds tracking code. | S |
 
 ### 2.3 Technical health (TECH)
 
@@ -107,7 +108,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 | ID | Requirement | P |
 |---|---|---|
 | FR-SEO-SAFE-01 | Allowed changes: titles, meta descriptions, headings and body copy of a page being differentiated or a new page, internal links, adding structured data, new pages. | M |
-| FR-SEO-SAFE-02 | Mandatory guard rules refuse a diff that changes the URL of a page with impressions in the last 90 days, adds or widens a `Disallow` in `robots.txt`, adds `noindex`, deletes a page or removes it from the sitemap, changes or removes a canonical, adds a redirect, or touches files outside the profile's page, content and sitemap sources. | M |
+| FR-SEO-SAFE-02 | Mandatory guard rules refuse a diff that changes the URL of a page with impressions in the last 90 days, adds or widens a `Disallow` in `robots.txt`, adds `noindex`, deletes a page or removes it from the sitemap, changes or removes a canonical, adds a redirect, adds tracking code to an existing file, or touches files outside the profile's page, content and sitemap sources. | M |
 | FR-SEO-SAFE-03 | The pack never disavows links, never calls the Indexing API, and the browser refuses Google search result URLs for SEO instances. | M |
 
 ## 3. Seed catalog

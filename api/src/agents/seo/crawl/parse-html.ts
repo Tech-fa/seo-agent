@@ -1,4 +1,5 @@
 import * as cheerio from 'cheerio';
+import { findLeadActions } from '../lead-tracking/lead-actions';
 import type { InternalLinkFact, JsonLdBlock, PageFacts } from './types';
 
 function headerValue(headers: Record<string, string>, name: string): string | null {
@@ -116,6 +117,7 @@ export function parseHtmlPage(params: {
     headings,
     internalLinks,
     jsonLd,
+    leadActions: findLeadActions($, base),
     fetchedAt: params.fetchedAt,
     renderedInChrome: params.renderedInChrome,
   };

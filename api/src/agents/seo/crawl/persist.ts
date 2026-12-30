@@ -1,14 +1,24 @@
 import type { IStoreService } from '../../../core/sdk';
+import { LEAD_TRACKING_FINDING_CATEGORY } from '../lead-tracking/types';
 import type { CrawlResult, SeoFindingDocument, SeoPageDocument } from './types';
 
 export const SEO_CRAWLS_COLLECTION = 'seo_crawls';
 export const SEO_PAGES_COLLECTION = 'seo_pages';
 export const SEO_FINDINGS_COLLECTION = 'seo_findings';
 
+/**
+ * Findings of earlier crawls. The lead tracking finding is left out: a crawl
+ * cannot settle it alone, so it must not count it as fixed.
+ */
 export function loadPreviousFindings(
   store: IStoreService,
 ): SeoFindingDocument[] {
-  const docs = store.find(SEO_FINDINGS_COLLECTION, { limit: 5000 });
+  const docs = store.find(SEO_FINDINGS_COLLECTION, {
+    filters: [
+      { path: 'category', op: 'neq', value: LEAD_TRACKING_FINDING_CATEGORY },
+    ],
+    limit: 5000,
+  });
   return docs as unknown as SeoFindingDocument[];
 }
 
@@ -42,9 +52,9 @@ export function persistCrawlResult(
     });
   }
 
-  const existing = store.find(SEO_FINDINGS_COLLECTION, { limit: 5000 });
+  const existing = loadPreviousFindings(store);
   for (const doc of existing) {
-    store.delete(SEO_FINDINGS_COLLECTION, doc.id as string);
+    store.delete(SEO_FINDINGS_COLLECTION, doc.id);
   }
   for (const finding of result.findings) {
     store.put(SEO_FINDINGS_COLLECTION, { ...finding });

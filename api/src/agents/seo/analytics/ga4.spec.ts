@@ -42,6 +42,7 @@ describe('ga4 property match and pull (AC-3)', () => {
         pullCount += 1;
         return organicOnly ? [...ga4OrganicRows] : [...ga4TotalRows];
       },
+      runEventReport: async () => [],
     };
 
     await pullGa4Analytics(client, store, {

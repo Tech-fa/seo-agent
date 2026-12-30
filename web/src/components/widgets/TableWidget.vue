@@ -31,7 +31,7 @@ onMounted(async () => {
     for (const row of rows.value) {
       Object.keys(row).forEach((key) => keys.add(key));
     }
-    columns.value = [...keys];
+    columns.value = props.widget.columns ?? [...keys];
   } catch {
     error.value = 'Could not load table';
   }
@@ -39,7 +39,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div>
+  <div class="table-wrap">
     <p v-if="error" class="error">{{ error }}</p>
     <table v-else-if="rows.length" class="data-table">
       <thead>
@@ -60,6 +60,9 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.table-wrap {
+  overflow-x: auto;
+}
 .data-table {
   width: 100%;
   border-collapse: collapse;
@@ -69,6 +72,9 @@ onMounted(async () => {
   border: 1px solid #e2e8f0;
   padding: 0.35rem 0.5rem;
   text-align: left;
+  vertical-align: top;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
 }
 .error {
   color: #b91c1c;

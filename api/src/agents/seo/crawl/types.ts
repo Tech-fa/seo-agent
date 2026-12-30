@@ -1,3 +1,5 @@
+import type { LeadActionFact, LEAD_TRACKING_FINDING_CATEGORY } from '../lead-tracking/types';
+
 export const SEO_CRAWL_USER_AGENT = 'AgentPlatform-SEO-Crawler/1.0';
 
 export const CRAWL_MAX_URLS = 5000;
@@ -29,6 +31,7 @@ export type FindingCategory =
   | 'cwv-lcp'
   | 'cwv-inp'
   | 'cwv-cls'
+  | typeof LEAD_TRACKING_FINDING_CATEGORY
   | RecommendationCategory;
 
 export interface InternalLinkFact {
@@ -56,6 +59,8 @@ export interface PageFacts {
   headings: string[];
   internalLinks: InternalLinkFact[];
   jsonLd: JsonLdBlock[];
+  /** Missing on pages stored before the crawl looked for lead actions. */
+  leadActions?: LeadActionFact[];
   fetchedAt: string;
   renderedInChrome: boolean;
 }

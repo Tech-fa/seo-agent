@@ -24,6 +24,8 @@ export interface ViewWidget {
   type: ViewWidgetType;
   title?: string;
   query?: ViewQuery;
+  /** Table columns, in order. All fields when left out. */
+  columns?: string[];
   options?: Record<string, unknown>;
 }
 

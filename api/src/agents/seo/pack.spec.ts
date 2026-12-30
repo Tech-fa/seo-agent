@@ -33,12 +33,13 @@ describe('seo pack (AC-1)', () => {
       expect(slugs.has(slug)).toBe(true);
     }
     expect(slugs.has(SEO_DISCOVERY_TASK_SLUG)).toBe(true);
-    expect(pack.summaryProviders).toHaveLength(5);
+    expect(pack.summaryProviders).toHaveLength(6);
     expect(pack.tools?.map((t) => t.name)).toEqual(
       expect.arrayContaining([
         'crawl.run',
         'crawl.diff',
         'findings.list',
+        'leadTracking.report',
         'index.report',
         'index.decide',
         'index.request',

@@ -1,5 +1,7 @@
 import type { IBrowserService, PackToolDefinition, PackToolContext } from '../../../core/sdk';
 import { runSeoCrawl } from './crawler';
+import { refreshLeadTracking } from '../lead-tracking/store';
+import { leadTrackingFindingLast } from '../lead-tracking/tools';
 import type { CrawlDeps, FetchResponse } from './types';
 import { SEO_CRAWL_USER_AGENT } from './types';
 import {
@@ -91,11 +93,16 @@ export const seoCrawlTools: PackToolDefinition[] = [
         previousFindings,
       });
       persistCrawlResult(ctx.store, result);
+      const leadTracking = refreshLeadTracking(ctx.store, {
+        workspaceId: ctx.workspaceId,
+        instanceId: ctx.instanceId,
+      });
       return {
         crawlId: result.crawl.id,
         urlCount: result.crawl.urlCount,
         newFindings: result.diff.newFindings.length,
         resolvedFindings: result.diff.resolvedFindings.length,
+        leadTracking: leadTracking.message,
       };
     },
   },
@@ -108,7 +115,7 @@ export const seoCrawlTools: PackToolDefinition[] = [
       const findings = ctx.store.find(SEO_FINDINGS_COLLECTION, { limit: 5000 });
       const open = findings.filter((f) => (f as { state?: string }).state === 'open');
       const fixed = findings.filter((f) => (f as { state?: string }).state === 'fixed');
-      return { open: open.length, resolved: fixed.length, findings: open.slice(0, 50) };
+      return { open: open.length, resolved: fixed.length, findings: leadTrackingFindingLast(open).slice(0, 50) };
     },
   },
   {
@@ -139,7 +146,7 @@ export const seoCrawlTools: PackToolDefinition[] = [
         sort: [{ path: 'severity', direction: 'desc' }],
         limit: 500,
       });
-      return { findings: rows };
+      return { findings: leadTrackingFindingLast(rows) };
     },
   },
 ];

@@ -7,6 +7,10 @@ import {
   checkNewPageQualityGate,
   SEO_NEWPAGE_QUALITY_RULE_ID,
 } from '../newpage/quality-gate';
+import {
+  checkTrackingCodeGate,
+  SEO_TRACKING_CODE_RULE_ID,
+} from '../lead-tracking/tracking-code-gate';
 import { inspectSeoGuard, SEO_GUARD_RULE_IDS } from './inspect';
 
 function rule(id: string, description: string): PackGuardRule {
@@ -56,6 +60,13 @@ export const seoGuardRules: PackGuardRule[] = [
     description: 'new_page_quality',
     mandatory: true,
     check: (ctx) => checkNewPageQualityGate(ctx),
+  },
+  {
+    id: SEO_TRACKING_CODE_RULE_ID,
+    description:
+      'Refuse adding tracking code: it can need visitor consent, so recommend it to the owner instead',
+    mandatory: true,
+    check: (ctx) => checkTrackingCodeGate(ctx),
   },
 ];
 

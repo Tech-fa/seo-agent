@@ -286,6 +286,14 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Specs:** `docs/agents/seo/experience-spec.md`, `docs/agents/seo/analytics-spec.md`.
 - **Tests:** `experience/psi.spec.ts`, `analytics/ga4.spec.ts`, `api/test/mobile-check.int-spec.ts` (Chrome; `RUN_BROWSER_INT_TESTS=1` on laptop).
 
+## Lead tracking (SE-132)
+
+- **Code:** `api/src/agents/seo/lead-tracking/` — `leadActions` on crawled pages, daily GA4 event report (`analytics/key-event-check.ts`), one `lead-tracking-missing` recommendation per site, `seo_lead_tracking` record, tool `seo.leadTracking.report`.
+- **Not measured:** never show a zero key-event count raw; use `shownKeyEvents` in tools and `unmeasuredFields` on viewable collections for views.
+- **Guard:** `tracking-code-add` refuses adding tracking code to an existing file.
+- **Gotcha:** `loadPreviousFindings` leaves this finding out, so a crawl neither resolves nor deletes it.
+- **Spec:** `docs/agents/seo/lead-tracking-spec.md`.
+
 ## Index coverage (WI-3026)
 
 - **Code:** `api/src/agents/seo/index-coverage/` — coverage report (`buildCoverageReport`, categories per FR-SEO-IDX-01), inspection rotation (oldest sitemap URL first within 1,800/day), tools `seo.index.report`, `seo.index.decide`, `seo.index.request`, sitemap staleness + daily submit job, indexing follow-ups (7-day re-inspect job), Chrome Search Console request-indexing flow (`browser-flow.ts`).
@@ -333,6 +341,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- SE-132: Lead tracking check (lead actions against GA4 key events), "not measured" instead of zero in tools, views and charts, and a guard against adding tracking code.
 - WI-3030: SEO authority module (links snapshot/diff, directory qualify, mentions, outreach and directory approval drafts, directory Chrome executor) and authority spec plus WI-3030 verification checklist.
 - WI-3029: New-page gap clustering, intent check tools, quality gate guard, weekly write-new-page eligibility, and new-page spec plus verification checklist.
 - WI-3028: On-page evidence tools, CTR gap and ranking helpers, `onpage-missing-evidence` guard with run tool evidence, and updated on-page seed task instructions.

@@ -29,6 +29,11 @@ import { newPageTools } from './newpage';
 import { writeNewPageTaskEligibility } from './newpage/budget-slot';
 import { authorityTools, directorySubmissionExecutor } from './authority';
 import { SEO_DIRECTORY_SUBMISSION_ACTION } from './authority/types';
+import {
+  getLeadTracking,
+  keyEventsAreMeasured,
+  leadTrackingTools,
+} from './lead-tracking';
 import { seoSettingsSchema } from './settings-schema';
 
 const seoPack = defineAgentPack({
@@ -98,9 +103,18 @@ const seoPack = defineAgentPack({
     {
       slug: 'landing-conversions',
       title: 'Landing page conversions',
-      seedVersion: 1,
+      seedVersion: 2,
       body: {
         widgets: [
+          {
+            type: 'list',
+            title: 'Does this site track its leads?',
+            query: { collection: 'seo_lead_tracking', limit: 1 },
+            options: {
+              labelField: 'advice',
+              emptyText: 'Not checked yet. The check runs once a day.',
+            },
+          },
           {
             type: 'table',
             title: 'Key events by landing page (28 days)',
@@ -148,6 +162,12 @@ const seoPack = defineAgentPack({
         });
         return `Open technical findings: ${count}`;
       },
+    },
+    {
+      id: 'lead_tracking',
+      title: 'Lead tracking',
+      summarize: async (ctx) =>
+        getLeadTracking(ctx.store, ctx.instanceId).message,
     },
     {
       id: 'index_state',
@@ -223,6 +243,7 @@ const seoPack = defineAgentPack({
     ...seoCrawlTools,
     ...experienceTools,
     ...analyticsTools,
+    ...leadTrackingTools,
     ...indexCoverageTools,
     ...onpageTools,
     ...newPageTools,
@@ -261,7 +282,15 @@ const seoPack = defineAgentPack({
     { name: 'pages', description: 'Crawl page facts' },
     { name: 'crawls', description: 'Crawl run metadata' },
     { name: 'psi', description: 'PageSpeed Insights CrUX and lab snapshots' },
-    { name: 'analytics', description: 'GA4 sessions and key events by landing page' },
+    {
+      name: 'analytics',
+      description: 'GA4 sessions and key events by landing page',
+      unmeasuredFields: (ctx) =>
+        keyEventsAreMeasured(getLeadTracking(ctx.store, ctx.instanceId).status)
+          ? []
+          : ['keyEventsOrganic', 'keyEventsTotal'],
+    },
+    { name: 'lead_tracking', description: 'Whether the site records its leads' },
     { name: 'links', description: 'Search Console links snapshots' },
     { name: 'directories', description: 'Qualified directory candidates' },
     { name: 'mentions', description: 'Unlinked brand mentions with contacts' },

@@ -1,6 +1,7 @@
 /** Pack SDK entry — the only platform import allowed for packs. */
 export { defineAgentPack } from './define-agent-pack';
 export { SDK_VERSION } from './sdk-version';
+export { NOT_MEASURED } from './not-measured';
 export type {
   GuardDiffChange,
   GuardDiffEntry,
@@ -48,6 +49,7 @@ export type {
   PackToolContext,
   PackToolDefinition,
   PackViewableCollection,
+  PackViewableCollectionContext,
 } from './pack-types';
 export type { PackEvaluator as ChangeEvaluator } from './evaluator';
 export type { PackSummaryProvider as SummaryProvider } from './pack-types';

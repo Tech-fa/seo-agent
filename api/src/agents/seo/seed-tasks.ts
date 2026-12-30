@@ -126,9 +126,13 @@ const SECTION_3_META: Record<
     name: 'Review an important URL',
     group: 'on-page',
     instructions:
-      'Call seo.onpage.importantUrls, pick one URL, then seo.onpage.review(url). Record gaps but do not edit yet unless a later task applies.',
-    tools: ['seo.onpage.importantUrls', 'seo.onpage.review'],
-    seedVersion: 2,
+      'Call seo.onpage.importantUrls, pick one URL, then seo.onpage.review(url). Record gaps but do not edit yet unless a later task applies. When key events read "not measured", call seo.leadTracking.report and pass its message and howToFix on to the owner; do not judge a page by its key events and never add tracking code.',
+    tools: [
+      'seo.onpage.importantUrls',
+      'seo.onpage.review',
+      'seo.leadTracking.report',
+    ],
+    seedVersion: 3,
   },
   'rewrite-title-meta': {
     name: 'Rewrite weak title or meta',

@@ -115,6 +115,29 @@ export function createGa4Client(connections: IConnectionsService): Ga4Client {
         };
       });
     },
+
+    async runEventReport({ property, startDate, endDate }) {
+      const { google } = await import('googleapis');
+      const auth = await connections.getClient('google', [
+        'https://www.googleapis.com/auth/analytics.readonly',
+      ]);
+      const data = google.analyticsdata({ version: 'v1beta', auth });
+      const res = await connections.request(() =>
+        data.properties.runReport({
+          property,
+          requestBody: {
+            dateRanges: [{ startDate, endDate }],
+            dimensions: [{ name: 'eventName' }],
+            metrics: [{ name: 'eventCount' }, { name: 'keyEvents' }],
+          },
+        }),
+      );
+      return (res.data.rows ?? []).map((row) => ({
+        name: row.dimensionValues?.[0]?.value ?? '',
+        count: Number(row.metricValues?.[0]?.value ?? 0),
+        keyEvents: Number(row.metricValues?.[1]?.value ?? 0),
+      }));
+    },
   };
 }
 

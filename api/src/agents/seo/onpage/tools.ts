@@ -1,5 +1,6 @@
 import type { PackToolContext, PackToolDefinition } from '../../../core/sdk';
 import { SEO_ANALYTICS_COLLECTION } from '../analytics/types';
+import { getLeadTracking, shownKeyEvents } from '../lead-tracking/store';
 import { SEO_PAGES_COLLECTION } from '../crawl/persist';
 import { SEO_RANKINGS_COLLECTION } from '../search-console/types';
 import {
@@ -52,7 +53,7 @@ export const onpageTools: PackToolDefinition[] = [
   {
     name: 'onpage.importantUrls',
     description:
-      'List important URLs from the last 28 days ranked by clicks, impressions and key events.',
+      'List important URLs from the last 28 days ranked by clicks, impressions and key events. Key events of "not measured" mean the site does not record its leads: it is not a zero.',
     readOnly: true,
     shareable: true,
     inputSchema: {
@@ -68,7 +69,14 @@ export const onpageTools: PackToolDefinition[] = [
         0,
         limit,
       );
-      return { urls };
+      const { status, message } = getLeadTracking(ctx.store, ctx.instanceId);
+      return {
+        keyEventTracking: { status, message },
+        urls: urls.map((row) => ({
+          ...row,
+          keyEvents: shownKeyEvents(row.keyEvents, status),
+        })),
+      };
     },
   },
   {

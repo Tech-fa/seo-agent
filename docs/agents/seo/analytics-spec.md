@@ -16,6 +16,7 @@ Pack code: `api/src/agents/seo/analytics/`.
 - Store: collection `seo_analytics` (one row per path × date, organic and total columns).
 - Job: `ga4-analytics-pull` cron `0 6 * * *`.
 - Tool: `seo.analytics.query` (read-only, shareable).
+- Key events by event name are also read once a day, to tell "no leads" from "not measured": see `lead-tracking-spec.md`.
 - Seed view: `landing-conversions`.
 
 ## Verification
