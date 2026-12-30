@@ -55,11 +55,11 @@ describe('search console tools (AC-3)', () => {
       listSites: async () => ['sc-domain:example.com'],
       querySearchAnalytics: async () => [],
       listSitemaps: async (siteUrl) => {
-        apiCalls.push({ method: 'sitemaps.list', siteUrl });
+        apiCalls.push({ method: 'sitemaps_list', siteUrl });
         return { sitemap: [{ path: 'https://www.example.com/sitemap.xml' }] };
       },
       submitSitemap: async (siteUrl, feedpath) => {
-        apiCalls.push({ method: 'sitemaps.submit', siteUrl });
+        apiCalls.push({ method: 'sitemaps_submit', siteUrl });
         return { siteUrl, feedpath };
       },
       inspectUrl: async (siteUrl, inspectionUrl) => {
@@ -91,16 +91,16 @@ describe('search console tools (AC-3)', () => {
   }
 
   it('calls sitemap APIs with the property and stores inspection results', async () => {
-    const listTool = toolByName('sitemaps.list');
+    const listTool = toolByName('sitemaps_list');
     await listTool.handler(ctx(), {});
-    expect(apiCalls.some((c) => c.method === 'sitemaps.list')).toBe(true);
+    expect(apiCalls.some((c) => c.method === 'sitemaps_list')).toBe(true);
     expect(apiCalls[0]?.siteUrl).toBe('sc-domain:example.com');
 
-    const submitTool = toolByName('sitemaps.submit');
+    const submitTool = toolByName('sitemaps_submit');
     await submitTool.handler(ctx(), { feedpath: 'https://www.example.com/sitemap.xml' });
-    expect(apiCalls.some((c) => c.method === 'sitemaps.submit')).toBe(true);
+    expect(apiCalls.some((c) => c.method === 'sitemaps_submit')).toBe(true);
 
-    const inspectTool = toolByName('index.inspect');
+    const inspectTool = toolByName('index_inspect');
     const result = (await inspectTool.handler(ctx(), {
       url: 'https://www.example.com/',
     })) as { inspection?: unknown; refused?: boolean };
@@ -117,7 +117,7 @@ describe('search console tools (AC-3)', () => {
     }
     expect(canInspectUrl(store, instanceId, now)).toBe(false);
 
-    const inspectTool = toolByName('index.inspect');
+    const inspectTool = toolByName('index_inspect');
     const result = (await inspectTool.handler(ctx(), {
       url: 'https://www.example.com/page',
     })) as { refused?: boolean; code?: string };

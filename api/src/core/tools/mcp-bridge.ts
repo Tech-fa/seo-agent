@@ -2,7 +2,7 @@
  * MCP stdio bridge: forwards tools/list and tools/call to the platform API (127.0.0.1).
  * Spawned by `agent acp` with AGENT_PLATFORM_API_BASE and AGENT_PLATFORM_TOOL_TOKEN in env.
  */
-import { Server } from '@modelcontextprotocol/sdk/server';
+import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import {
   CallToolRequestSchema,

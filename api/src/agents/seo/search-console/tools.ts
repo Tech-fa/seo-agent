@@ -40,7 +40,7 @@ async function resolveProperty(
 
 export const searchConsoleTools: PackToolDefinition[] = [
   {
-    name: 'rankings.query',
+    name: 'rankings_query',
     description:
       'Aggregate Search Console rankings (clicks, impressions, CTR, position) for a page and/or query in a date range. Results include data freshness.',
     readOnly: true,
@@ -110,7 +110,7 @@ export const searchConsoleTools: PackToolDefinition[] = [
     },
   },
   {
-    name: 'sitemaps.list',
+    name: 'sitemaps_list',
     description: 'List sitemaps registered in Search Console for this property.',
     readOnly: true,
     inputSchema: {
@@ -127,7 +127,7 @@ export const searchConsoleTools: PackToolDefinition[] = [
     },
   },
   {
-    name: 'sitemaps.submit',
+    name: 'sitemaps_submit',
     description: 'Submit a sitemap URL to Search Console for this property.',
     inputSchema: {
       type: 'object',
@@ -147,7 +147,7 @@ export const searchConsoleTools: PackToolDefinition[] = [
     },
   },
   {
-    name: 'index.inspect',
+    name: 'index_inspect',
     description:
       'Inspect a URL index status via the Search Console URL Inspection API (daily quota applies).',
     readOnly: true,

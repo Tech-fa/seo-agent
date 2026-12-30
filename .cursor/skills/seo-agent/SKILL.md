@@ -262,11 +262,11 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## SEO pack (WI-3022)
 
-- **Path:** `api/src/agents/seo/` — kind id `seo`; manifest (git, Google webmasters + analytics.readonly, browser/mail/git), blocked Google SERP URLs, settings/profile JSON schemas, four budgets, five action types, mandatory guard rules, section 3 seed tasks + `discover-site`, rediscovery eligibility (>20 files), headline clicks metric, five summary providers.
+- **Path:** `api/src/agents/seo/` — kind id `seo`; manifest (git, Google webmasters + analytics.readonly, browser/mail/git), blocked Google SERP URLs, settings/profile JSON schemas, four budgets, five action types, mandatory guard rules, section 3 seed tasks + `discover_site`, rediscovery eligibility (>20 files), headline clicks metric, five summary providers.
 
 ## Search Console (WI-3023)
 
-- **Path:** `api/src/agents/seo/search-console/` — property match (`property-match.ts`), daily pull job (`sync.ts` + pack job `search-console-pull` at `0 6 * * *` local), `seo_rankings` / `seo_pull_state` / `seo_index_state` collections, tools `rankings.query`, `sitemaps.list`, `sitemaps.submit`, `index.inspect` (1,800 inspections/day), rankings summary provider (top pages, movers, `dataThrough` freshness).
+- **Path:** `api/src/agents/seo/search-console/` — property match (`property-match.ts`), daily pull job (`sync.ts` + pack job `search-console-pull` at `0 6 * * *` local), `seo_rankings` / `seo_pull_state` / `seo_index_state` collections, tools `rankings_query`, `sitemaps_list`, `sitemaps_submit`, `index_inspect` (1,800 inspections/day), rankings summary provider (top pages, movers, `dataThrough` freshness).
 - **Platform:** `PackJobsService` runs pack `jobs` on startup (stale pull) and cron (`api/src/core/agents/pack-jobs.service.ts`); `PackToolContext` / `PackJobContext` pass optional `connections` and `instances` from the tool runner.
 - **Settings:** `searchConsoleProperty`, `searchConsoleForceRefresh` (bypass once-per-day limit).
 - **Fixtures:** `api/src/agents/seo/search-console/fixtures/search-analytics.ts` for unit tests (no live Google).
@@ -281,14 +281,14 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Page experience and GA4 (WI-3025)
 
-- **Experience:** `api/src/agents/seo/experience/` — PSI v5 mobile/desktop (`seo.psi.run`), CrUX + lab in `seo_psi`, CWV and mobile findings in `seo_findings`, PSI key via `IConnectionsService.getPageSpeedInsightsApiKey()` (`secrets.json` → `pageSpeedInsightsApiKey`). Mobile layout at 390×844 uses `browser.setViewport` + `browser.evaluatePage`.
-- **Analytics:** `api/src/agents/seo/analytics/` — GA4 property match from Admin `accountSummaries`, daily `runReport` into `seo_analytics`, job `ga4-analytics-pull`, tool `seo.analytics.query`, seed view `landing-conversions`.
+- **Experience:** `api/src/agents/seo/experience/` — PSI v5 mobile/desktop (`seo.psi_run`), CrUX + lab in `seo_psi`, CWV and mobile findings in `seo_findings`, PSI key via `IConnectionsService.getPageSpeedInsightsApiKey()` (`secrets.json` → `pageSpeedInsightsApiKey`). Mobile layout at 390×844 uses `browser.setViewport` + `browser.evaluatePage`.
+- **Analytics:** `api/src/agents/seo/analytics/` — GA4 property match from Admin `accountSummaries`, daily `runReport` into `seo_analytics`, job `ga4-analytics-pull`, tool `seo.analytics_query`, seed view `landing-conversions`.
 - **Specs:** `docs/agents/seo/experience-spec.md`, `docs/agents/seo/analytics-spec.md`.
 - **Tests:** `experience/psi.spec.ts`, `analytics/ga4.spec.ts`, `api/test/mobile-check.int-spec.ts` (Chrome; `RUN_BROWSER_INT_TESTS=1` on laptop).
 
 ## Index coverage (WI-3026)
 
-- **Code:** `api/src/agents/seo/index-coverage/` — coverage report (`buildCoverageReport`, categories per FR-SEO-IDX-01), inspection rotation (oldest sitemap URL first within 1,800/day), tools `seo.index.report`, `seo.index.decide`, `seo.index.request`, sitemap staleness + daily submit job, indexing follow-ups (7-day re-inspect job), Chrome Search Console request-indexing flow (`browser-flow.ts`).
+- **Code:** `api/src/agents/seo/index-coverage/` — coverage report (`buildCoverageReport`, categories per FR-SEO-IDX-01), inspection rotation (oldest sitemap URL first within 1,800/day), tools `seo.index_report`, `seo.index_decide`, `seo.index_request`, sitemap staleness + daily submit job, indexing follow-ups (7-day re-inspect job), Chrome Search Console request-indexing flow (`browser-flow.ts`).
 - **Store:** `seo_index_coverage`, `seo_index_decisions`, `seo_index_followups`, `seo_sitemap_tracking` (+ existing `seo_index_state`).
 - **Budget:** `seo.indexRequest` 10/day (D2); pack jobs `index-followups` (`30 7 * * *`), `sitemap-stale-submit` (`0 8 * * *`).
 - **Summary:** `index_state` provider via `summarizeIndexCoverage` (counts from latest report + pending follow-ups).
@@ -297,7 +297,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## SEO new pages (WI-3029)
 
-- **Code:** `api/src/agents/seo/newpage/` — gap clustering from `seo_rankings` (90-day, ≥100 impressions), `intentCheck`, quality gate guard (`newpage-quality-gate`), weekly slot eligibility, tools `seo.newpage.gaps` and `seo.newpage.intentCheck`.
+- **Code:** `api/src/agents/seo/newpage/` — gap clustering from `seo_rankings` (90-day, ≥100 impressions), `intentCheck`, quality gate guard (`newpage-quality-gate`), weekly slot eligibility, tools `seo.newpage_gaps` and `seo.newpage_intent_check`.
 - **Similarity:** 5-word shingled Jaccard ≤80% vs existing profile pages (D1).
 - **Live:** reuses WI-3027 `checkChangeLive` for `newPage` (200, indexable, `seo_sitemap_urls`).
 - **Spec:** `docs/agents/seo/newpage-spec.md`; manual `docs/verification/WI-3029.md`.
@@ -306,14 +306,14 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 ## SEO on-page evidence (WI-3028)
 
 - **Code:** `api/src/agents/seo/onpage/` — 28-day rankings + GA4 aggregates, CTR gap vs position-band medians, link candidates, cannibalization pairs, crawl-backed `review`.
-- **Tools:** `seo.onpage.importantUrls`, `review`, `ctrGap`, `linkCandidates`, `cannibalization` (read-only, shareable).
+- **Tools:** `seo.onpage_important_urls`, `review`, `ctrGap`, `linkCandidates`, `cannibalization` (read-only, shareable).
 - **Guard:** `onpage-missing-evidence` refuses `git.propose` kind `page` without a matching `seo.onpage.*` tool call on the run (`ProposeInput.runId` → `guardSupplement.runToolCalls`).
 - **Spec:** `docs/agents/seo/onpage-spec.md`; manual `docs/verification/WI-3028.md`.
 - **Tests:** `onpage-evidence.spec.ts` (AC-1, AC-2), `evidence-gate.spec.ts` (AC-3).
 
 ## SEO authority and outreach (WI-3030)
 
-- **Code:** `api/src/agents/seo/authority/` — Search Console links snapshot/diff (`seo_links`), directory qualification (`seo_directories`), unlinked mentions (`seo_mentions`), tools `seo.links.*`, `seo.directory.*`, `seo.mentions.find`, `seo.outreach.draft`, `seo.directory.submitDraft`, pack executor for `directorySubmission` (Chrome form plan; stops on login/captcha).
+- **Code:** `api/src/agents/seo/authority/` — Search Console links snapshot/diff (`seo_links`), directory qualification (`seo_directories`), unlinked mentions (`seo_mentions`), tools `seo.links.*`, `seo.directory.*`, `seo.mentions_find`, `seo.outreach_draft`, `seo.directory_submit_draft`, pack executor for `directorySubmission` (Chrome form plan; stops on login/captcha).
 - **Outreach:** `seo.outreach` approvals execute through platform mail + shared `contacts` ledger (pack rule: one first contact per domain, one follow-up after 7 days).
 - **Spec:** `docs/agents/seo/authority-spec.md`; manual `docs/verification/WI-3030.md`.
 - **Tests:** `authority/links-diff.spec.ts`, `qualify.spec.ts`, `outreach-flow.spec.ts`.
@@ -323,7 +323,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 - **Code:** `api/src/agents/seo/crawl/` — cheerio HTML parse, `schema-rules.ts` (JSON-LD), robots + sitemap discovery, polite fetch (4 concurrent, 5 rps, `AgentPlatform-SEO-Crawler/1.0`), optional Chrome render when HTML has no title (`PackToolContext.services.browser`).
 - **Store:** `seo_crawls`, `seo_pages`, `seo_findings` (fingerprints, diff new/resolved, `recommendation` for guard-forbidden categories).
-- **Tools:** `seo.crawl.run`, `seo.crawl.diff`, `seo.findings.list`; seed view `technical-findings` (table of open findings).
+- **Tools:** `seo.crawl_run`, `seo.crawl_diff`, `seo.findings_list`; seed view `technical-findings` (table of open findings).
 - **SDK:** `PackToolContext` includes `profile` and optional `services.browser` (wired from `ToolsService`).
 - **Spec:** `docs/agents/seo/crawl-spec.md`; fixture site `api/test/fixtures/crawl/fixture-server.ts`; tests `api/test/crawl.int-spec.ts`, `api/src/agents/seo/crawl/findings.spec.ts`.
 - **Gotcha:** Integration tests pass `politeness: { requestsPerSecond: 500 }` — production uses spec defaults only.
@@ -334,12 +334,12 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 ## Changelog
 
 - WI-3030: SEO authority module (links snapshot/diff, directory qualify, mentions, outreach and directory approval drafts, directory Chrome executor) and authority spec plus WI-3030 verification checklist.
-- WI-3029: New-page gap clustering, intent check tools, quality gate guard, weekly write-new-page eligibility, and new-page spec plus verification checklist.
+- WI-3029: New-page gap clustering, intent check tools, quality gate guard, weekly write_new_page eligibility, and new-page spec plus verification checklist.
 - WI-3028: On-page evidence tools, CTR gap and ranking helpers, `onpage-missing-evidence` guard with run tool evidence, and updated on-page seed task instructions.
 - WI-3027: SEO ranking evaluators for `page` and `newPage`, measurement overview seed view, viewable-collection local names aligned to store tables, and baseline/window/verdict/evidence unit specs.
 - WI-3026: Index coverage report, index decisions, sitemap staleness submit job, Search Console request-indexing flow with 7-day follow-ups, and `seo.index.*` tools.
-- WI-3025: PSI/CrUX experience checks, GA4 daily pull, `seo.psi.run` / `seo.analytics.query`, and landing-conversions seed view.
-- WI-3024: Technical SEO crawler with findings, crawl diff, `seo.crawl.*` / `seo.findings.list` tools, seed findings view, and HTTP fixture integration tests.
+- WI-3025: PSI/CrUX experience checks, GA4 daily pull, `seo.psi_run` / `seo.analytics_query`, and landing-conversions seed view.
+- WI-3024: Technical SEO crawler with findings, crawl diff, `seo.crawl.*` / `seo.findings_list` tools, seed findings view, and HTTP fixture integration tests.
 - WI-3023: Search Console sync job, property match, rankings/index tools, `seo_rankings` store, and recorded analytics fixtures.
 - WI-3022: First SEO agent pack (`api/src/agents/seo`) with discovery profile schema, mandatory guard rules, seed catalog, headline metric, fixture site repos, and pack guard context wiring in git.
 - WI-3018: Change records with pack evaluators, 15-minute lifecycle job, workspace target locks, `change.revert` approvals, `changes.list` tool, evidence views, and `docs/changes-spec.md`.

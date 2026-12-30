@@ -34,8 +34,28 @@ export interface TaskVersionRecord {
   snapshot: TaskRecord;
 }
 
+/**
+ * Platform tools a task may list in allowedTools. A task naming any other
+ * non-pack tool is "unavailable" and the loop never picks it, so this must
+ * cover every platform tool a task can use (task.tools.spec.ts checks it
+ * against the tool factories). task.choose is left out: the loop uses it to
+ * pick a task, not to do one.
+ */
 export const PLATFORM_TASK_TOOL_NAMES = [
   'store.read',
   'profile.read',
   'profile.write',
+  'run.report',
+  'changes.list',
+  'views.write',
+  'git.propose',
+  'approvals.request',
+  'browser.open',
+  'browser.read',
+  'browser.click',
+  'browser.type',
+  'browser.screenshot',
+  'browser.download',
+  'browser.waitFor',
+  'mail.send',
 ] as const;

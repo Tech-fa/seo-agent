@@ -6,8 +6,8 @@ Pack code: `api/src/agents/seo/newpage/`.
 
 | Tool | Purpose |
 |---|---|
-| `seo.newpage.gaps` | Cluster queries from stored Search Console rows (90 days, ≥100 impressions) where the best page ranks beyond 10 or title/headings miss main terms. Never adds outside volume. |
-| `seo.newpage.intentCheck` | Refuses when an existing page already covers the cluster; names `coveringPage`. |
+| `seo.newpage_gaps` | Cluster queries from stored Search Console rows (90 days, ≥100 impressions) where the best page ranks beyond 10 or title/headings miss main terms. Never adds outside volume. |
+| `seo.newpage_intent_check` | Refuses when an existing page already covers the cluster; names `coveringPage`. |
 
 Clustering joins queries that share a significant token and at least one ranking page.
 
@@ -17,7 +17,7 @@ Pack rule `newpage-quality-gate` applies to `git.propose` with change kind `newP
 
 ## Eligibility
 
-Rule `newpage-weekly-slot` blocks `write-new-page` when a pending new-page approval or a new-page change exists in the last seven days. Task limits use budget key `newPage` (one per week by default).
+Rule `newpage-weekly-slot` blocks `write_new_page` when a pending new-page approval or a new-page change exists in the last seven days. Task limits use budget key `newPage` (one per week by default).
 
 ## Live check
 
@@ -25,7 +25,7 @@ Rule `newpage-weekly-slot` blocks `write-new-page` when a pending new-page appro
 
 ## Tasks
 
-Seed tasks `find-gap-cluster` and `write-new-page` call the tools above, then `git.propose` with kind `newPage`.
+Seed tasks `find_gap_cluster` and `write_new_page` call the tools above, then `git.propose` with kind `newPage`.
 
 ## Verification
 

@@ -15,7 +15,7 @@ Pack implementation lives under `api/src/agents/seo/crawl/`.
 - Guard-forbidden fix areas (`canonical`, `redirect`, `noindex`, `robots`, `status-code`) are stored as **recommendations** (`recommendation: true`).
 - Each crawl is diffed with the previous crawl: fixed (resolved) and new findings by stable `fingerprint`.
 - Collections: `seo_crawls`, `seo_pages`, `seo_findings`.
-- Tools: `seo.crawl.run`, `seo.crawl.diff`, `seo.findings.list` (read-only, shareable).
+- Tools: `seo.crawl_run`, `seo.crawl_diff`, `seo.findings_list` (read-only, shareable).
 
 ## Verification
 
