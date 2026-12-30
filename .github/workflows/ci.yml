@@ -29,6 +29,12 @@ jobs:
         env:
           PUPPETEER_SKIP_DOWNLOAD: "true"
 
+      # The tests make repositories and expect `main`, and one uses this checkout as a workspace on a branch.
+      - name: Prepare git for the tests
+        run: |
+          git config --global init.defaultBranch main
+          git switch -c ci
+
       - run: npm run build -w api
 
       - run: npm test -w api
