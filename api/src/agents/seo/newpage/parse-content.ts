@@ -1,17 +1,19 @@
 import { readFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import * as cheerio from 'cheerio';
 import type { SeoDiscoveryProfile } from '../profile.types';
 import { pageRankKey } from '../onpage/evidence';
+import { isMarkdownFile, markdownToHtml } from './markdown';
 import type { NewPageDraftContent } from './types';
 import { countWords, normalizeParagraph } from './tokens';
 
-function extractFromHtml(html: string): Omit<NewPageDraftContent, 'pagePath'> {
+function extractFromHtml(html: string): Omit<NewPageDraftContent, 'pagePath' | 'format'> {
   const $ = cheerio.load(html);
   const title = $('title').first().text().trim();
   const metaDescription =
     $('meta[name="description"]').attr('content')?.trim() ?? '';
-  const h1 = $('h1').first().text().trim();
+  const heading = $('h1').first();
+  const h1 = heading.text().trim() || (heading.find('img').attr('alt')?.trim() ?? '');
   const bodyText = $('body').text().replace(/\s+/g, ' ').trim();
   const paragraphs: string[] = [];
   $('p').each((_, el) => {
@@ -33,17 +35,35 @@ function extractFromHtml(html: string): Omit<NewPageDraftContent, 'pagePath'> {
   };
 }
 
+/** The file as HTML, so Markdown pages go through the same checks. */
+function readPageHtml(workspacePath: string, relativePath: string): string | null {
+  const full = join(workspacePath, relativePath);
+  if (!existsSync(full)) {
+    return null;
+  }
+  const source = readFileSync(full, 'utf8');
+  return isMarkdownFile(relativePath) ? markdownToHtml(source) : source;
+}
+
+function pageFormat(file: string, html: string): NewPageDraftContent['format'] {
+  if (isMarkdownFile(file)) {
+    return 'markdown';
+  }
+  const isTemplate = /^\s*---|\{\{|\{%/.test(html);
+  return /\.html?$/i.test(file) && !isTemplate ? 'html' : undefined;
+}
+
 export function parsePageContentFromFile(
   workspacePath: string,
   relativePath: string,
   pagePath: string,
 ): NewPageDraftContent | null {
-  const full = join(workspacePath, relativePath);
-  if (!existsSync(full)) {
+  const html = readPageHtml(workspacePath, relativePath);
+  if (html === null) {
     return null;
   }
-  const html = readFileSync(full, 'utf8');
-  return { pagePath, ...extractFromHtml(html) };
+  const format = pageFormat(relativePath, html);
+  return { pagePath, ...(format ? { format } : {}), ...extractFromHtml(html) };
 }
 
 export function loadExistingPageContents(
@@ -69,12 +89,45 @@ export function loadExistingPageContents(
   return out;
 }
 
+function withoutTrailingSlash(path: string): string {
+  return path.endsWith('/') ? path.slice(0, -1) : path;
+}
+
+/** Does this link, written in `file`, lead to the page? Markdown may link to its file. */
+function leadsTo(
+  href: string,
+  file: string,
+  target: { path: string; sourceFiles: string[] },
+): boolean {
+  const address = href.split(/[?#]/)[0]!;
+  if (!address) {
+    return false;
+  }
+  if (withoutTrailingSlash(pageRankKey(address)) === target.path) {
+    return true;
+  }
+  if (!isMarkdownFile(address)) {
+    return false;
+  }
+  if (address.startsWith('/')) {
+    // From the root of the content, which can be a folder of the repository.
+    return target.sourceFiles.some((source) => `/${source}`.endsWith(address));
+  }
+  return target.sourceFiles.includes(posix.join(posix.dirname(file), address));
+}
+
 export function countInboundLinksToPath(
   workspacePath: string,
   profile: SeoDiscoveryProfile,
   targetPath: string,
 ): number {
-  const target = pageRankKey(targetPath);
+  const path = withoutTrailingSlash(pageRankKey(targetPath));
+  const target = {
+    path,
+    sourceFiles: profile.pages
+      .filter((page) => withoutTrailingSlash(pageRankKey(page.path)) === path)
+      .flatMap((page) => page.sourceFiles),
+  };
   const files = new Set<string>([
     ...profile.sources.links,
     ...profile.sources.titles,
@@ -82,16 +135,15 @@ export function countInboundLinksToPath(
   ]);
   let count = 0;
   for (const rel of files) {
-    const full = join(workspacePath, rel);
-    if (!existsSync(full)) {
+    const html = readPageHtml(workspacePath, rel);
+    if (html === null) {
       continue;
     }
-    const html = readFileSync(full, 'utf8');
     const hrefRe = /href=["']([^"']+)["']/gi;
     let match: RegExpExecArray | null;
     while ((match = hrefRe.exec(html)) !== null) {
       const href = match[1] ?? '';
-      if (pageRankKey(href) === target) {
+      if (leadsTo(href, rel, target)) {
         count += 1;
         break;
       }
