@@ -331,8 +331,15 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Fixtures:** `api/test/fixtures/sites/static` and `spa` (small git repos for manual discovery in `docs/verification/WI-3022.md`).
 - **Tests:** `api/src/agents/seo/*.spec.ts` (pack, guard, safety, discovery, headline).
 
+## Declining pages (SE-139)
+
+- **Code:** `api/src/agents/seo/declines/` (`find-declines.ts` decides, `tools.ts` has `seo.rankings_declines`). Seed task `review_declining_page` reviews one page and does not edit.
+- **Rule:** the tool is no evidence for an edit. The guard still needs a `seo.onpage_*` call for the page.
+- **Spec:** `docs/agents/seo/declines-spec.md`. **Tests:** `declines/find-declines.spec.ts`, `api/test/rankings-declines.int-spec.ts`.
+
 ## Changelog
 
+- SE-139: `seo.rankings_declines` finds pages that lose search traffic beyond the rest of the site, and the task `review_declining_page` reviews one.
 - WI-3030: SEO authority module (links snapshot/diff, directory qualify, mentions, outreach and directory approval drafts, directory Chrome executor) and authority spec plus WI-3030 verification checklist.
 - WI-3029: New-page gap clustering, intent check tools, quality gate guard, weekly write_new_page eligibility, and new-page spec plus verification checklist.
 - WI-3028: On-page evidence tools, CTR gap and ranking helpers, `onpage-missing-evidence` guard with run tool evidence, and updated on-page seed task instructions.

@@ -137,6 +137,18 @@ const SECTION_3_META: Record<
     tools: ['seo.onpage_important_urls', 'seo.onpage_review'],
     seedVersion: 2,
   },
+  'review_declining_page': {
+    name: 'Review a declining page',
+    group: 'on-page',
+    instructions:
+      'Call seo.rankings_declines and pick one page. If it finds none, call it once more with compareWith last_year, and stop if there is still none. Check that a season does not explain the drop. Then review the page: seo.onpage_review for its content, seo.onpage_ctr_gap when clicks fell but position did not, seo.onpage_link_candidates when position fell. Record the page, the numbers, the periods, the queries behind the drop and what you would improve. Do not edit in this task.',
+    tools: [
+      'seo.rankings_declines',
+      'seo.onpage_review',
+      'seo.onpage_ctr_gap',
+      'seo.onpage_link_candidates',
+    ],
+  },
   'rewrite_title_meta': {
     name: 'Rewrite weak title or meta',
     group: 'on-page',

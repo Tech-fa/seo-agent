@@ -24,6 +24,7 @@ import {
   runSitemapStaleSubmitJob,
   summarizeIndexCoverage,
 } from './index-coverage';
+import { declineTools } from './declines/tools';
 import { onpageTools } from './onpage';
 import { newPageTools } from './newpage';
 import { writeNewPageTaskEligibility } from './newpage/budget-slot';
@@ -220,6 +221,7 @@ const seoPack = defineAgentPack({
   discoveryTask: { taskSlug: SEO_DISCOVERY_TASK_SLUG },
   tools: [
     ...searchConsoleTools,
+    ...declineTools,
     ...seoCrawlTools,
     ...experienceTools,
     ...analyticsTools,

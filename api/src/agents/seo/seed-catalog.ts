@@ -11,6 +11,7 @@ export const SEO_SECTION_3_TASK_SLUGS = [
   'submit_stale_sitemap',
   'request_confirm_indexing',
   'review_important_url',
+  'review_declining_page',
   'rewrite_title_meta',
   'add_missing_schema',
   'add_internal_links',
