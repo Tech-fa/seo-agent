@@ -298,10 +298,11 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 ## SEO new pages (WI-3029)
 
 - **Code:** `api/src/agents/seo/newpage/` — gap clustering from `seo_rankings` (90-day, ≥100 impressions), `intentCheck`, quality gate guard (`newpage-quality-gate`), weekly slot eligibility, tools `seo.newpage_gaps` and `seo.newpage_intent_check`.
+- **Proof (SE-131):** `seo.newpage_proof` (committed site content + owner answers), `seo.newpage_ask_owner` (approval `seo.newPageQuestion`), guard `newpage-missing-proof`, eligibility `newpage-open-question`, and `claimReviewer` that puts claim sources on the approval.
 - **Similarity:** 5-word shingled Jaccard ≤80% vs existing profile pages (D1).
 - **Live:** reuses WI-3027 `checkChangeLive` for `newPage` (200, indexable, `seo_sitemap_urls`).
 - **Spec:** `docs/agents/seo/newpage-spec.md`; manual `docs/verification/WI-3029.md`.
-- **Tests:** `newpage.spec.ts`, `quality-gate.spec.ts`, `newpage-flow.spec.ts`, `newpage-live.spec.ts`.
+- **Tests:** `newpage.spec.ts`, `quality-gate.spec.ts`, `newpage-flow.spec.ts`, `newpage-live.spec.ts`, `proof.spec.ts`, `claims.spec.ts`, `proof-flow.spec.ts`.
 
 ## SEO on-page evidence (WI-3028)
 
@@ -333,6 +334,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- SE-131: Real proof required before a new page, owner questions with answers in the approvals queue, claim sources on repo approvals, and SDK `claimReviewer`, `services.readCommittedFile` and `services.requestApproval`.
 - WI-3030: SEO authority module (links snapshot/diff, directory qualify, mentions, outreach and directory approval drafts, directory Chrome executor) and authority spec plus WI-3030 verification checklist.
 - WI-3029: New-page gap clustering, intent check tools, quality gate guard, weekly write_new_page eligibility, and new-page spec plus verification checklist.
 - WI-3028: On-page evidence tools, CTR gap and ranking helpers, `onpage-missing-evidence` guard with run tool evidence, and updated on-page seed task instructions.

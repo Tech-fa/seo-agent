@@ -25,7 +25,14 @@ import {
   summarizeIndexCoverage,
 } from './index-coverage';
 import { onpageTools } from './onpage';
-import { newPageTools } from './newpage';
+import {
+  newPageProofTools,
+  newPageQuestionEligibility,
+  newPageTools,
+  reviewNewPageClaims,
+  saveOwnerAnswers,
+  SEO_NEWPAGE_QUESTION_ACTION,
+} from './newpage';
 import { writeNewPageTaskEligibility } from './newpage/budget-slot';
 import { authorityTools, directorySubmissionExecutor } from './authority';
 import { SEO_DIRECTORY_SUBMISSION_ACTION } from './authority/types';
@@ -67,6 +74,10 @@ const seoPack = defineAgentPack({
     {
       actionTypeId: SEO_DIRECTORY_SUBMISSION_ACTION,
       execute: directorySubmissionExecutor,
+    },
+    {
+      actionTypeId: SEO_NEWPAGE_QUESTION_ACTION,
+      execute: saveOwnerAnswers,
     },
   ],
   settingsSchema: seoSettingsSchema,
@@ -180,6 +191,7 @@ const seoPack = defineAgentPack({
     },
   ],
   guardRules: seoGuardRules,
+  claimReviewer: reviewNewPageClaims,
   actionTypes: [
     {
       id: 'pageChange',
@@ -192,6 +204,11 @@ const seoPack = defineAgentPack({
       label: 'New page',
       defaultApproval: 'approve',
       budgetKey: 'newPage',
+    },
+    {
+      id: SEO_NEWPAGE_QUESTION_ACTION,
+      label: 'Question about a new page',
+      defaultApproval: 'approve',
     },
     {
       id: 'directorySubmission',
@@ -226,6 +243,7 @@ const seoPack = defineAgentPack({
     ...indexCoverageTools,
     ...onpageTools,
     ...newPageTools,
+    ...newPageProofTools,
     ...authorityTools,
   ],
   jobs: [
@@ -278,6 +296,12 @@ const seoPack = defineAgentPack({
       description:
         'Allow at most one new page draft or change per week (write_new_page task)',
       check: (ctx) => writeNewPageTaskEligibility(ctx),
+    },
+    {
+      id: 'newpage-open-question',
+      description:
+        'Wait for the owner before writing a new page while a question about one is open',
+      check: (ctx) => newPageQuestionEligibility(ctx),
     },
   ],
 });

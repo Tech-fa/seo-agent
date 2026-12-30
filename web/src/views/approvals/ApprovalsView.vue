@@ -12,10 +12,37 @@ interface ApprovalRow {
   draft: Record<string, unknown>;
 }
 
+interface ReviewedClaim {
+  text: string;
+  status: 'sourced' | 'no_source' | 'source_mismatch' | 'not_listed' | 'not_checked';
+  sourceKind?: string;
+  sourceFrom?: string;
+  sourceText?: string;
+}
+
+const SOURCE_LABELS: Record<string, string> = {
+  owner_answer: 'Your answer',
+  project: 'Project',
+  photo: 'Photo',
+  testimonial: 'Testimonial',
+  price: 'Price',
+  faq: 'FAQ',
+  fact: 'Fact',
+  site: 'Same words',
+};
+
+const UNPROVEN_LABELS: Record<string, string> = {
+  no_source: 'No source. Check that this is true.',
+  source_mismatch: 'The source does not say all of this.',
+  not_listed: 'No source. The agent did not mention this one.',
+  not_checked: 'Some text in this file could not be checked. Read it in the change below.',
+};
+
 const approvals = ref<ApprovalRow[]>([]);
 const loading = ref(true);
 const error = ref<string | null>(null);
 const rejectNotes = ref<Record<string, string>>({});
+const answers = ref<Record<string, string[]>>({});
 const mailEdits = ref<Record<string, { subject: string; body: string }>>({});
 
 async function load(): Promise<void> {
@@ -36,7 +63,9 @@ async function load(): Promise<void> {
         body: String(row.draft.body ?? ''),
       };
     }
-    rejectNotes.value[row.id] = '';
+    // Handling one approval reloads the list; keep what was typed in the others.
+    answers.value[row.id] ??= questionsOf(row).map(() => '');
+    rejectNotes.value[row.id] ??= '';
   }
   loading.value = false;
 }
@@ -51,9 +80,13 @@ const sorted = computed(() =>
 
 async function approve(id: string): Promise<void> {
   const row = approvals.value.find((r) => r.id === id);
-  const body: { draftPatch?: { subject: string; body: string } } = {};
+  const body: {
+    draftPatch?: { subject: string; body: string } | { answers: string[] };
+  } = {};
   if (row?.actionType === MAIL_SEND_ACTION_TYPE) {
     body.draftPatch = mailEdits.value[id];
+  } else if (row && questionsOf(row).length > 0) {
+    body.draftPatch = { answers: answers.value[id] ?? [] };
   }
   await fetch(`/api/approvals/${id}/approve`, {
     method: 'POST',
@@ -71,6 +104,39 @@ async function reject(id: string): Promise<void> {
     body: JSON.stringify({ note }),
   });
   await load();
+}
+
+function questionsOf(row: ApprovalRow): string[] {
+  return Array.isArray(row.draft.questions)
+    ? row.draft.questions.map(String)
+    : [];
+}
+
+function hasAnswer(row: ApprovalRow): boolean {
+  return (answers.value[row.id] ?? []).some((text) => text.trim() !== '');
+}
+
+/** Null when the claims of this change were not checked. Unproven claims come first. */
+function claimsOf(row: ApprovalRow): ReviewedClaim[] | null {
+  if (!Array.isArray(row.draft.claims)) {
+    return null;
+  }
+  const claims = row.draft.claims as ReviewedClaim[];
+  return [
+    ...claims.filter((claim) => claim.status !== 'sourced'),
+    ...claims.filter((claim) => claim.status === 'sourced'),
+  ];
+}
+
+function unprovenCount(claims: ReviewedClaim[]): number {
+  return claims.filter((claim) => claim.status !== 'sourced').length;
+}
+
+function sourceLine(claim: ReviewedClaim): string {
+  const label = SOURCE_LABELS[claim.sourceKind ?? ''] ?? 'Source';
+  return claim.sourceKind === 'owner_answer'
+    ? `${label} to “${claim.sourceFrom}”`
+    : `${label} on ${claim.sourceFrom}`;
 }
 
 function diffText(row: ApprovalRow): string {
@@ -118,11 +184,66 @@ function diffText(row: ApprovalRow): string {
         </label>
       </div>
 
-      <pre
-        v-else-if="row.actionType === REPO_CHANGE_ACTION_TYPE"
-        class="diff"
-        :data-testid="`diff-${row.id}`"
-      >{{ diffText(row) }}</pre>
+      <template v-else-if="row.actionType === REPO_CHANGE_ACTION_TYPE">
+        <section
+          v-if="claimsOf(row)"
+          class="claims"
+          :data-testid="`claims-${row.id}`"
+        >
+          <h2>Facts on this page</h2>
+          <p v-if="claimsOf(row)!.length === 0" class="muted">
+            This check found no facts. It can miss some, so read the page too.
+          </p>
+          <p v-else-if="unprovenCount(claimsOf(row)!) > 0" class="error">
+            {{ unprovenCount(claimsOf(row)!) }} of {{ claimsOf(row)!.length }}
+            have no confirmed source. Check them before you approve.
+          </p>
+          <p v-else class="muted">
+            Every fact this check found has a source. It can miss some, so read
+            the page too.
+          </p>
+          <ul>
+            <li
+              v-for="(claim, index) in claimsOf(row)!"
+              :key="index"
+              :class="{ unproven: claim.status !== 'sourced' }"
+            >
+              <span class="claim">{{ claim.text }}</span>
+              <span v-if="claim.status !== 'sourced'" class="warning">
+                {{ UNPROVEN_LABELS[claim.status] }}
+              </span>
+              <span v-if="claim.sourceFrom" class="meta">
+                {{ sourceLine(claim) }}: “{{ claim.sourceText }}”
+              </span>
+            </li>
+          </ul>
+        </section>
+        <pre class="diff" :data-testid="`diff-${row.id}`">{{ diffText(row) }}</pre>
+      </template>
+
+      <div
+        v-else-if="questionsOf(row).length > 0"
+        class="body"
+        :data-testid="`questions-${row.id}`"
+      >
+        <p>
+          The site does not show enough real proof for this page yet. Your
+          answers may be published, so write only what is true. Leave a box empty
+          if you have nothing for it, or reject to skip this topic.
+        </p>
+        <p v-if="row.draft.improvePage" class="muted">
+          If you have nothing to add, improving {{ row.draft.improvePage }} is the
+          better choice.
+        </p>
+        <label v-for="(question, index) in questionsOf(row)" :key="index">
+          {{ question }}
+          <textarea
+            v-model="answers[row.id][index]"
+            rows="3"
+            :data-testid="`answer-${row.id}-${index}`"
+          />
+        </label>
+      </div>
 
       <pre v-else class="diff">{{ JSON.stringify(row.draft, null, 2) }}</pre>
 
@@ -137,10 +258,11 @@ function diffText(row: ApprovalRow): string {
       <div class="actions">
         <button
           type="button"
+          :disabled="questionsOf(row).length > 0 && !hasAnswer(row)"
           :data-testid="`approve-${row.id}`"
           @click="approve(row.id)"
         >
-          Approve
+          {{ questionsOf(row).length > 0 ? 'Send answers' : 'Approve' }}
         </button>
         <button
           type="button"
@@ -171,6 +293,32 @@ function diffText(row: ApprovalRow): string {
 .meta {
   display: block;
   color: #64748b;
+  font-size: 0.875rem;
+}
+.claims h2 {
+  font-size: 1rem;
+  margin: 0.75rem 0 0.25rem;
+}
+.claims ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.claims li {
+  border-left: 3px solid #cbd5e1;
+  margin: 0.5rem 0;
+  padding-left: 0.75rem;
+}
+.claims li.unproven {
+  border-left-color: #b91c1c;
+}
+.claim,
+.warning {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.warning {
+  color: #b91c1c;
   font-size: 0.875rem;
 }
 .diff {

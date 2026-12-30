@@ -330,6 +330,10 @@ export class AgentsService
     return this.registry.getGuardRules(kindId);
   }
 
+  getClaimReviewer(kindId: string) {
+    return this.registry.getClaimReviewer(kindId);
+  }
+
   getActionTypes(kindId: string) {
     return this.registry.getActionTypes(kindId);
   }

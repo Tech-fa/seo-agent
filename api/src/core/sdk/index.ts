@@ -22,6 +22,8 @@ export type {
   PackBudget,
   PackCapability,
   PackChangeContext,
+  PackClaimReviewer,
+  PackClaimStatus,
   PackChangeEvidence,
   PackChangeSnapshot,
   PackChangeVerdict,
@@ -40,6 +42,8 @@ export type {
   PackJob,
   PackJobContext,
   PackManifest,
+  PackProposedClaim,
+  PackReviewedClaim,
   PackSeedTask,
   PackSeedTaskLimits,
   PackSeedView,
@@ -47,6 +51,7 @@ export type {
   PackSummaryProvider,
   PackToolContext,
   PackToolDefinition,
+  PackToolServices,
   PackViewableCollection,
 } from './pack-types';
 export type { PackEvaluator as ChangeEvaluator } from './evaluator';

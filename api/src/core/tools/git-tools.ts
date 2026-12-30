@@ -3,8 +3,27 @@ import type { IApprovalsService } from '../approvals/approvals.service.interface
 import { REPO_CHANGE_ACTION_TYPE } from '../approvals/platform-action-types';
 import type { RepoChangeDraft } from '../approvals/approval.types';
 import type { IGitService } from '../git/git.service.interface';
+import type { PackProposedClaim } from '../sdk/pack-types';
 import type { PassContextStore } from './pass-context.store';
 import type { RegisteredTool } from './tool.types';
+
+function readClaims(value: unknown): PackProposedClaim[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.flatMap((row: unknown) => {
+    const claim = row as { text?: unknown; source?: unknown } | null;
+    if (typeof claim?.text !== 'string' || !claim.text.trim()) {
+      return [];
+    }
+    return [
+      {
+        text: claim.text.trim(),
+        ...(typeof claim.source === 'string' ? { source: claim.source } : {}),
+      },
+    ];
+  });
+}
 
 export function createGitTools(deps: {
   git: IGitService;
@@ -15,7 +34,7 @@ export function createGitTools(deps: {
     {
       name: 'git.propose',
       description:
-        'Propose a repository change: guard, build, commit with Agent-Change trailer, and push.',
+        'Propose a repository change: guard, build, commit with Agent-Change trailer, and push. List factual statements in claims, each with the id of the proof behind it; leave source out when there is none.',
       readOnly: false,
       inputSchema: {
         type: 'object',
@@ -25,6 +44,17 @@ export function createGitTools(deps: {
           targets: {
             type: 'array',
             items: { type: 'string' },
+          },
+          claims: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                text: { type: 'string' },
+                source: { type: 'string' },
+              },
+              required: ['text'],
+            },
           },
         },
         required: ['summary', 'kind', 'targets'],
@@ -39,6 +69,7 @@ export function createGitTools(deps: {
         const targets = Array.isArray(input.targets)
           ? input.targets.map((t) => String(t))
           : [];
+        const claims = readClaims(input.claims);
         const mode = deps.approvals.resolveApprovalMode(
           ctx.instance.id,
           REPO_CHANGE_ACTION_TYPE,
@@ -56,51 +87,45 @@ export function createGitTools(deps: {
           summary,
           changeKind,
           targets,
+          claims,
           runId: pass.runId,
         };
 
-        if (mode === 'approve') {
-          const approvalId = ulid();
-          const result = await deps.git.propose({
-            ...proposeInput,
-            draftApprovalId: approvalId,
-          });
-          if (!result.ok) {
-            return result;
-          }
-          if (!result.draftBranch) {
-            return result;
-          }
-          const unifiedDiff = await deps.git.diffBetweenRefs(
-            pass.workspacePath,
-            pass.publishBranch,
-            result.draftBranch,
-          );
-          const draft: RepoChangeDraft = {
-            ...proposeInput,
-            changeId: result.changeId,
-            commitSha: result.commitSha,
-            draftBranch: result.draftBranch,
-            unifiedDiff,
-          };
-          deps.approvals.request({
-            id: approvalId,
-            workspaceId: ctx.instance.workspaceId,
-            instanceId: ctx.instance.id,
-            kindId: ctx.instance.kindId,
-            actionType: REPO_CHANGE_ACTION_TYPE,
-            summary,
-            draft,
-          });
-          deps.passContext.markNeedsApproval(ctx.instance.id);
-          return {
-            status: 'pending_approval',
-            approvalId,
-            draftBranch: result.draftBranch,
-          };
+        const result = await deps.git.propose({
+          ...proposeInput,
+          draftApprovalId: mode === 'approve' ? ulid() : undefined,
+        });
+        if (!result.ok || !result.draftBranch || !result.draftApprovalId) {
+          return result;
         }
-
-        return deps.git.propose(proposeInput);
+        const unifiedDiff = await deps.git.diffBetweenRefs(
+          pass.workspacePath,
+          pass.publishBranch,
+          result.draftBranch,
+        );
+        const draft: RepoChangeDraft = {
+          ...proposeInput,
+          changeId: result.changeId,
+          commitSha: result.commitSha,
+          draftBranch: result.draftBranch,
+          unifiedDiff,
+          claims: result.claims,
+        };
+        deps.approvals.request({
+          id: result.draftApprovalId,
+          workspaceId: ctx.instance.workspaceId,
+          instanceId: ctx.instance.id,
+          kindId: ctx.instance.kindId,
+          actionType: REPO_CHANGE_ACTION_TYPE,
+          summary,
+          draft,
+        });
+        deps.passContext.markNeedsApproval(ctx.instance.id);
+        return {
+          status: 'pending_approval',
+          approvalId: result.draftApprovalId,
+          draftBranch: result.draftBranch,
+        };
       },
     },
   ];

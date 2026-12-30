@@ -81,6 +81,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 | FR-SEO-NEW-03 | A new page follows the site's conventions, has unique, substantive content (at least 300 words of body copy, no paragraph shared with another page), a unique title and H1, a meta description, at least 2 internal links in, and a sitemap entry. Template pages that only swap a place or keyword are refused. | M |
 | FR-SEO-NEW-04 | New pages go through approvals by default and the weekly budget. | M |
 | FR-SEO-NEW-05 | A new page is live only when it returns 200, is indexable and is in the live sitemap. | M |
+| FR-SEO-NEW-06 | Before writing a new page, the agent collects real proof for the topic. With too little, it asks the owner and waits, or chooses another task. The approval shows the source of each factual claim and marks any without one; nothing is invented. | M |
 
 ### 2.7 Authority and outreach (OUT)
 

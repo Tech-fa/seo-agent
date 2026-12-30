@@ -1,7 +1,7 @@
 jest.setTimeout(120_000);
 
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { AgentsService } from '../../../core/agents/agents.service';
@@ -19,6 +19,7 @@ import { MailService } from '../../../core/mail/mail.service';
 import { createBareOriginFixture } from '../../../../test/fixtures/git/repo-harness';
 import { createGitServiceForTests } from '../../../../test/git-service-factory';
 import seoPack from '../index';
+import { SEO_NEWPAGE_PROOF_COLLECTION } from './proof';
 
 function writeCompliantNewPage(root: string): void {
   const body = Array.from({ length: 320 }, (_, i) => `unique${i}`).join(' ');
@@ -89,6 +90,13 @@ describe('newpage flow (AC-3)', () => {
 
     mkdirSync(join(fx.cloneDir, 'pages'), { recursive: true });
     mkdirSync(join(fx.cloneDir, 'public'), { recursive: true });
+    // The linking pages exist already, so only the gap page is new.
+    for (const file of ['about.html', 'guide.html']) {
+      writeFileSync(join(fx.cloneDir, file), '<html><body></body></html>');
+    }
+    for (const args of [['add', '.'], ['commit', '-m', 'site'], ['push']]) {
+      execFileSync('git', args, { cwd: fx.cloneDir, stdio: 'pipe' });
+    }
     writeCompliantNewPage(fx.cloneDir);
 
     const tool = createGitTools({ git, passContext, approvals }).find(
@@ -117,6 +125,17 @@ describe('newpage flow (AC-3)', () => {
     pass.buildCommand = 'true';
     pass.originUrl = fx.originUrl;
     pass.taskId = 'seo.write_new_page';
+
+    // What seo.newpage_proof stores when it finds enough. proof-flow.spec.ts tests the tool itself.
+    store.put(SEO_NEWPAGE_PROOF_COLLECTION, {
+      id: 'run-newpage:sizing widget',
+      runId: 'run-newpage',
+      instanceId: 'inst-seo',
+      topicKey: 'sizing widget',
+      queries: ['widget sizing'],
+      items: [],
+      enough: true,
+    });
 
     const pending = await tool.handler(ctx, {
       summary: 'Add widget sizing gap page',
