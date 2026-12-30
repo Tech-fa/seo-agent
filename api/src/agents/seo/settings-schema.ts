@@ -5,6 +5,14 @@ export const seoSettingsSchema = {
     searchConsoleProperty: { type: 'string', default: '' },
     searchConsoleForceRefresh: { type: 'boolean', default: false },
     ga4Property: { type: 'string', default: '' },
+    brandWords: {
+      type: 'array',
+      items: { type: 'string' },
+      default: [],
+      title: 'Brand words',
+      description:
+        'Names people search for when they already know the business, one in each field, such as Acme Roofing and a common misspelling. They split brand searches from the others.',
+    },
     budgets: {
       type: 'object',
       additionalProperties: false,
