@@ -1,11 +1,10 @@
 import type { PackSummaryContext } from '../../../core/sdk';
 import { addDays, formatIsoDate } from './dates';
 import { getPullState } from './rankings-store';
-import { aggregateRankingsRows } from '../evaluator/metrics';
+import { computeSeoHeadline } from '../headline';
 import {
   findPageRows,
   findQueryRows,
-  findSiteRows,
   hiddenShare,
   lastDays,
   totalsSource,
@@ -70,15 +69,16 @@ export async function summarizeSearchConsoleRankings(
         `${row.page} (${row.delta >= 0 ? '+' : ''}${row.delta} clicks vs prior 28d)`,
     );
 
-  // The same days as in clicksByPage, where the first day has already begun.
-  const last28 = lastDays(27, now);
-  const { clicks } = aggregateRankingsRows(
-    findSiteRows(ctx.store, ctx.instanceId, last28, source),
+  const clicks = computeSeoHeadline(ctx.store, ctx.instanceId, now).value;
+  const named = clicksByPage(
+    findQueryRows(ctx.store, ctx.instanceId, range) as RankingDoc[],
+    currentStart,
+    endMs,
   );
-  const visible = aggregateRankingsRows(findQueryRows(ctx.store, ctx.instanceId, last28));
+  const visibleClicks = [...named.values()].reduce((sum, value) => sum + value, 0);
   const hidden =
     source === 'totals'
-      ? `Clicks (28d): ${clicks}. Google does not name the query for ${Math.round(hiddenShare(clicks, visible.clicks) * 100)}% of them.`
+      ? `Clicks (28d): ${clicks}. Google does not name the query for ${Math.round(hiddenShare(clicks, visibleClicks) * 100)}% of them.`
       : 'These figures are too low: they leave out the queries Google does not name. The next pull adds full totals.';
 
   const pull = getPullState(ctx.store, ctx.instanceId);
