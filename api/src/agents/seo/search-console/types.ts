@@ -33,6 +33,8 @@ export interface SearchAnalyticsQueryRequest {
   endDate: string;
   startRow: number;
   rowLimit: number;
+  /** Page, query and date when left out. */
+  dimensions?: string[];
 }
 
 export interface SearchAnalyticsRow {

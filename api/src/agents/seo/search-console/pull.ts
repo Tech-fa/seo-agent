@@ -4,7 +4,9 @@ import type {
 } from '../../../core/sdk';
 import { computeDataThrough } from './dates';
 import { pullWindow, storeRankingRows } from './rankings-store';
+import { storeTotals, totalsStartDate } from './totals';
 import type {
+  SearchAnalyticsQueryRequest,
   SearchAnalyticsRow,
   SearchConsoleClient,
   SeoRankingRow,
@@ -30,6 +32,24 @@ export function mapAnalyticsRows(rows: SearchAnalyticsRow[]): SeoRankingRow[] {
   });
 }
 
+async function queryAll(
+  client: SearchConsoleClient,
+  request: Pick<SearchAnalyticsQueryRequest, 'siteUrl' | 'startDate' | 'endDate' | 'dimensions'>,
+): Promise<SearchAnalyticsRow[]> {
+  let all: SearchAnalyticsRow[] = [];
+  for (;;) {
+    const page = await client.querySearchAnalytics({
+      ...request,
+      startRow: all.length,
+      rowLimit: SCROLL_ROW_LIMIT,
+    });
+    all = all.concat(page);
+    if (page.length < SCROLL_ROW_LIMIT) {
+      return all;
+    }
+  }
+}
+
 export async function pullSearchAnalytics(
   client: SearchConsoleClient,
   store: IStoreService,
@@ -50,27 +70,28 @@ export async function pullSearchAnalytics(
   );
   const endDate = dataThrough;
 
-  let startRow = 0;
-  const allRows: SeoRankingRow[] = [];
-  for (;;) {
-    const page = await client.querySearchAnalytics({
-      siteUrl: input.siteUrl,
-      startDate,
-      endDate,
-      startRow,
-      rowLimit: SCROLL_ROW_LIMIT,
-    });
-    if (page.length === 0) {
-      break;
-    }
-    allRows.push(...mapAnalyticsRows(page));
-    if (page.length < SCROLL_ROW_LIMIT) {
-      break;
-    }
-    startRow += page.length;
-  }
+  const { siteUrl, instanceId, workspaceId } = input;
+  const allRows = mapAnalyticsRows(await queryAll(client, { siteUrl, startDate, endDate }));
+  const totals = {
+    siteUrl,
+    startDate: totalsStartDate(store, instanceId, siteUrl, now),
+    endDate,
+  };
+  const pageRows = await queryAll(client, { ...totals, dimensions: ['page', 'date'] });
+  const siteRows = await queryAll(client, { ...totals, dimensions: ['date'] });
 
-  storeRankingRows(store, input.instanceId, input.workspaceId, allRows, dataThrough);
+  // All or nothing, so the totals and the query rows always cover the same days.
+  store.transaction((tx) => {
+    storeRankingRows(tx, instanceId, workspaceId, allRows, dataThrough);
+    storeTotals(tx, {
+      instanceId,
+      workspaceId,
+      property: siteUrl,
+      startDate: totals.startDate,
+      pageRows,
+      siteRows,
+    });
+  });
   return { rowCount: allRows.length, dataThrough };
 }
 
@@ -104,7 +125,7 @@ async function createClientFromConnections(
           requestBody: {
             startDate: request.startDate,
             endDate: request.endDate,
-            dimensions: ['page', 'query', 'date'],
+            dimensions: request.dimensions ?? ['page', 'query', 'date'],
             searchType: 'web',
             rowLimit: request.rowLimit,
             startRow: request.startRow,

@@ -1,3 +1,5 @@
+import type { TotalsSource } from '../search-console/totals';
+
 export const SEO_CHANGE_LIVE_COLLECTION = 'seo_change_live' as const;
 export const SEO_LANDING_METRICS_COLLECTION = 'seo_landing_metrics' as const;
 
@@ -29,6 +31,8 @@ export interface SeoRankBaseline {
   baselineEnd: string;
   queries: QueryMetrics[];
   total: PeriodTotals;
+  /** Missing on baselines stored before there were totals. */
+  source?: TotalsSource;
   trackedQueryStrings: string[];
 }
 

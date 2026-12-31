@@ -3,7 +3,7 @@ import { StoreService } from '../../../core/store/store.service';
 import { AgentsService } from '../../../core/agents/agents.service';
 import { executeViewQuery } from '../../../core/views/query-executor';
 import { defineAgentPack } from '../../../core/sdk';
-import { storeRankingRows } from '../search-console/rankings-store';
+import { storeTotals } from '../search-console/totals';
 import { buildRankEvidence } from './evidence';
 import {
   changeMarkerDates,
@@ -31,38 +31,23 @@ describe('seo rank evidence and overview (AC-4)', () => {
           requires: {},
         },
         viewableCollections: [
-          { name: 'rankings', description: 'Rankings' },
+          { name: 'site_totals', description: 'Totals' },
           { name: 'analytics', description: 'Analytics' },
         ],
       }),
     );
 
-    storeRankingRows(
-      store,
-      'ins-1',
-      'ws-1',
-      [
-        {
-          page: 'https://www.example.com/',
-          query: 'brand',
-          date: '2026-01-01',
-          clicks: 5,
-          impressions: 50,
-          ctr: 0.1,
-          position: 4,
-        },
-        {
-          page: 'https://www.example.com/',
-          query: 'brand',
-          date: '2026-01-02',
-          clicks: 6,
-          impressions: 60,
-          ctr: 0.1,
-          position: 3.5,
-        },
+    storeTotals(store, {
+      instanceId: 'ins-1',
+      workspaceId: 'ws-1',
+      property: 'sc-domain:example.com',
+      startDate: '2026-01-01',
+      pageRows: [],
+      siteRows: [
+        { keys: ['2026-01-01'], clicks: 5, impressions: 50, ctr: 0.1, position: 4 },
+        { keys: ['2026-01-02'], clicks: 6, impressions: 60, ctr: 0.1, position: 3.5 },
       ],
-      '2026-01-03',
-    );
+    });
 
     store.put('seo_analytics', {
       id: 'm1',
@@ -130,6 +115,8 @@ describe('seo rank evidence and overview (AC-4)', () => {
         baseline: { clicks: 5, impressions: 50, position: 4 },
         window: { clicks: 6, impressions: 60, position: 3.5 },
       },
+      source: { page: 'totals', control: 'totals' },
+      hiddenClickShare: { baseline: 0.2, window: 0.25 },
       verdict: 'keep',
     });
 

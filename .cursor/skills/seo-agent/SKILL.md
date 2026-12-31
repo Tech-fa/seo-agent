@@ -272,6 +272,13 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Fixtures:** `api/src/agents/seo/search-console/fixtures/search-analytics.ts` for unit tests (no live Google).
 - **Tests:** `property-match.spec.ts`, `pull.spec.ts`, `tools.spec.ts`.
 
+## Search Console totals (SE-136)
+
+- **Code:** `api/src/agents/seo/search-console/totals.ts` — `seo_page_totals` (page × date) and `seo_site_totals` (date), pulled and stored in one transaction with `seo_rankings`. Spec: `docs/agents/seo/search-totals-spec.md`.
+- **Rule:** never add up `seo_rankings` for the clicks of a page or the site: Google leaves rare queries out. Use `totalsSource` once for a comparison, then `findPageRows` / `findSiteRows` with that source for both periods.
+- **Rule:** no `limit` on rows that are added up. `find` returns the oldest rows first, so a limit drops the newest days without a warning.
+- **Tests:** `api/test/search-totals.int-spec.ts`.
+
 ## SEO ranking evaluator (WI-3027)
 
 - **Code:** `api/src/agents/seo/evaluator/` — `page` and `newPage` pack evaluators (`seoPageRankEvaluator`, `seoNewPageRankEvaluator`): 28-day baseline (queries with ≥10 impressions, weighted position), live check every 15 minutes for 48 hours (`seo_change_live` expectations + fetch / `seo_pages` Chrome render), observation window from first post-live URL Inspection crawl or +7 days for 21 days, verdict vs site control (excluding pages touched by any change in baseline or window), thresholds from `settings.measurementThresholds`.
@@ -333,6 +340,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- SE-136: Search Console totals by page and property, used by the headline, overview, `rankings_query`, summary, important pages and verdicts; no 5,000-row limit on sums; share of clicks without a visible query.
 - WI-3030: SEO authority module (links snapshot/diff, directory qualify, mentions, outreach and directory approval drafts, directory Chrome executor) and authority spec plus WI-3030 verification checklist.
 - WI-3029: New-page gap clustering, intent check tools, quality gate guard, weekly write_new_page eligibility, and new-page spec plus verification checklist.
 - WI-3028: On-page evidence tools, CTR gap and ranking helpers, `onpage-missing-evidence` guard with run tool evidence, and updated on-page seed task instructions.

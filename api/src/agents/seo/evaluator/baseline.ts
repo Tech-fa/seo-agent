@@ -1,7 +1,7 @@
 import type { IStoreService, PackChangeSnapshot } from '../../../core/sdk';
 import { addDays, formatIsoDate, parseIsoDate } from '../search-console/dates';
-import { SEO_RANKINGS_COLLECTION } from '../search-console/types';
-import { aggregateByQuery, toQueryMetrics } from './metrics';
+import { findPageRows, findQueryRows, totalsSource } from '../search-console/totals';
+import { aggregateByQuery, aggregateRankingsRows, toQueryMetrics } from './metrics';
 import {
   BASELINE_DAYS,
   MIN_QUERY_IMPRESSIONS,
@@ -27,15 +27,7 @@ export function computeBaseline(params: {
   commitAt: string;
 }): SeoRankBaseline {
   const { start, end } = baselineDateRange(params.commitAt);
-  const rows = params.store.find(SEO_RANKINGS_COLLECTION, {
-    instanceId: params.instanceId,
-    filters: [
-      { path: 'page', op: 'eq', value: params.page },
-      { path: 'date', op: 'gte', value: start },
-      { path: 'date', op: 'lte', value: end },
-    ],
-    limit: 5000,
-  });
+  const rows = findQueryRows(params.store, params.instanceId, { start, end }, { page: params.page });
 
   const byQuery = aggregateByQuery(
     rows as Array<{
@@ -50,16 +42,13 @@ export function computeBaseline(params: {
     .map(([query, totals]) => toQueryMetrics(query, totals))
     .sort((a, b) => b.impressions - a.impressions);
 
-  let totalClicks = 0;
-  let totalImpressions = 0;
-  let positionSum = 0;
-  for (const q of queries) {
-    totalClicks += q.clicks;
-    totalImpressions += q.impressions;
-    positionSum += q.position * q.impressions;
-  }
-  const totalPosition =
-    totalImpressions > 0 ? positionSum / totalImpressions : 0;
+  const source = totalsSource(params.store, params.instanceId, start);
+  const total =
+    source === 'totals'
+      ? aggregateRankingsRows(
+          findPageRows(params.store, params.instanceId, { start, end }, source, params.page),
+        )
+      : aggregateRankingsRows(queries);
 
   return {
     page: params.page,
@@ -68,11 +57,8 @@ export function computeBaseline(params: {
     baselineStart: start,
     baselineEnd: end,
     queries,
-    total: {
-      clicks: totalClicks,
-      impressions: totalImpressions,
-      position: totalPosition,
-    },
+    total,
+    source,
     trackedQueryStrings: queries.map((q) => q.query),
   };
 }

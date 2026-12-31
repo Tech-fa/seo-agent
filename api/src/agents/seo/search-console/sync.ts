@@ -4,6 +4,7 @@ import { matchSearchConsoleProperty } from './property-match';
 import { pullSearchAnalytics, createGoogleSearchConsoleClient } from './pull';
 import { getPullState, putPullState, shouldPullToday } from './rankings-store';
 import { localDayKey } from './dates';
+import { getTotalsState } from './totals';
 
 const INSTANCES_COLLECTION = 'instances';
 
@@ -88,7 +89,9 @@ export async function runSearchConsoleJob(ctx: PackJobContext): Promise<void> {
     const state = getPullState(ctx.store, instanceId);
     const now = new Date();
     const force = settingsForceRefresh(settings);
-    if (!shouldPullToday(state, now, force)) {
+    // Without totals this is the first run after an update, which cannot wait a day.
+    const hasTotals = getTotalsState(ctx.store, instanceId) !== null;
+    if (hasTotals && !shouldPullToday(state, now, force)) {
       continue;
     }
 

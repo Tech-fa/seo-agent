@@ -1,4 +1,5 @@
 import type { PackChangeEvidence } from '../../../core/sdk';
+import type { TotalsSource } from '../search-console/totals';
 import type { DailySeriesPoint, QueryEvidence, SeoRankBaseline } from './types';
 
 export function buildRankEvidence(params: {
@@ -13,6 +14,9 @@ export function buildRankEvidence(params: {
     baseline: { clicks: number; impressions: number; position: number };
     window: { clicks: number; impressions: number; position: number };
   };
+  source: { page: TotalsSource; control: TotalsSource };
+  /** Clicks for which Google does not name the query. Unknown without totals. */
+  hiddenClickShare?: { baseline: number; window: number };
   verdict: string;
 }): PackChangeEvidence {
   const before = {
@@ -29,6 +33,8 @@ export function buildRankEvidence(params: {
     })),
     total: params.page.baseline,
     control: params.control.baseline,
+    source: params.source,
+    hiddenClickShare: params.hiddenClickShare?.baseline,
   };
   const after = {
     queries: params.perQuery.map((q) => ({
@@ -39,6 +45,8 @@ export function buildRankEvidence(params: {
     })),
     total: params.page.window,
     control: params.control.window,
+    source: params.source,
+    hiddenClickShare: params.hiddenClickShare?.window,
     dailySeries: params.dailySeries,
   };
   return {

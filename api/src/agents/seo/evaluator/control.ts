@@ -1,5 +1,5 @@
 import type { IStoreService } from '../../../core/sdk';
-import { SEO_RANKINGS_COLLECTION } from '../search-console/types';
+import { findPageRows, type TotalsSource } from '../search-console/totals';
 
 const CHANGES_COLLECTION = 'changes';
 import { aggregateRankingsRows } from './metrics';
@@ -50,15 +50,14 @@ export function controlTotalsForRange(params: {
   startDate: string;
   endDate: string;
   excludePages: Set<string>;
+  source: TotalsSource;
 }): ReturnType<typeof aggregateRankingsRows> {
-  const rows = params.store.find(SEO_RANKINGS_COLLECTION, {
-    instanceId: params.instanceId,
-    filters: [
-      { path: 'date', op: 'gte', value: params.startDate },
-      { path: 'date', op: 'lte', value: params.endDate },
-    ],
-    limit: 5000,
-  });
+  const rows = findPageRows(
+    params.store,
+    params.instanceId,
+    { start: params.startDate, end: params.endDate },
+    params.source,
+  );
   const filtered = rows.filter((row) => {
     const page = String(row.page ?? '');
     return page && !params.excludePages.has(page);

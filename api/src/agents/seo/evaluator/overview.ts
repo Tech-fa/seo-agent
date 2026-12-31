@@ -5,14 +5,14 @@ export const SEO_OVERVIEW_VIEW_SLUG = 'overview';
 export const seoOverviewSeedView: PackSeedView = {
   slug: SEO_OVERVIEW_VIEW_SLUG,
   title: 'SEO overview',
-  seedVersion: 1,
+  seedVersion: 2,
   body: {
     widgets: [
       {
         type: 'line',
         title: 'Clicks per day',
         query: {
-          collection: 'seo_rankings',
+          collection: 'seo_site_totals',
           groupBy: 'date',
           metrics: [{ op: 'sum', field: 'clicks', as: 'clicks' }],
           sort: [{ path: 'date', direction: 'asc' }],
@@ -26,7 +26,7 @@ export const seoOverviewSeedView: PackSeedView = {
         type: 'line',
         title: 'Impressions per day',
         query: {
-          collection: 'seo_rankings',
+          collection: 'seo_site_totals',
           groupBy: 'date',
           metrics: [{ op: 'sum', field: 'impressions', as: 'impressions' }],
           sort: [{ path: 'date', direction: 'asc' }],
@@ -40,7 +40,7 @@ export const seoOverviewSeedView: PackSeedView = {
         type: 'line',
         title: 'Weighted position per day',
         query: {
-          collection: 'seo_rankings',
+          collection: 'seo_site_totals',
           groupBy: 'date',
           metrics: [
             {
