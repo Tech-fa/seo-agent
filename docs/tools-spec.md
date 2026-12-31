@@ -17,6 +17,14 @@ Implements platform spec §3.6 (FR-TOOL-01 to FR-TOOL-04), FR-SES-02, and NFR-SE
 
 `agent acp` receives `mcpServers` with name `agent-platform`, spawning `mcp-bridge` with `AGENT_PLATFORM_API_BASE` and `AGENT_PLATFORM_TOOL_TOKEN`. Token rotates when the ACP client reconnects.
 
+## Platform services for pack tools
+
+A pack tool cannot write platform collections. `PackToolContext.services` offers:
+
+- `browser`
+- `requestApproval`: queues one of the pack's declared action types for this instance, also when its mode is `auto`, and ends the pass as `needs_approval`.
+- `checkOutboundMail`: throws when the platform would refuse to send this email.
+
 ## Allowlists
 
 - **Pass:** task `allowedTools` plus `run.report`

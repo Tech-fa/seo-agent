@@ -2,6 +2,7 @@ import type { IBrowserService } from '../browser/browser.service.interface';
 import type { IConnectionsService } from '../connections/connections.service.interface';
 import type { IEventsService } from '../store/events.service.interface';
 import type { IInstancesService } from '../instances/instances.service.interface';
+import type { OutboundMailDraft } from '../mail/mail.service.interface';
 import type { IStoreService } from '../store/store.service.interface';
 import type { PackEvaluator } from './evaluator';
 
@@ -57,6 +58,14 @@ export interface PackSeedTask {
 
 export interface PackToolServices {
   browser?: IBrowserService;
+  /** Throws when the platform would refuse to send this email. */
+  checkOutboundMail?: (draft: OutboundMailDraft) => void;
+  /** Queue a pack action type (local id) for the owner and end the pass as `needs_approval`. */
+  requestApproval?: (input: {
+    actionTypeId: string;
+    summary: string;
+    draft: Record<string, unknown>;
+  }) => { approvalId: string };
 }
 
 export interface PackToolContext {

@@ -62,7 +62,7 @@ export class ContactsService {
     if (!input.body.includes(settings.mailOptOutLine)) {
       throw new MailPolicyError(
         'contact_missing_opt_out',
-        'Email body must include the configured opt-out line',
+        `Email body must include the configured opt-out line: ${settings.mailOptOutLine}`,
       );
     }
 
