@@ -51,8 +51,9 @@ export function createGa4Client(connections: IConnectionsService): Ga4Client {
         let webStreamDefaultUri = row.webStreamDefaultUri;
         if (!webStreamDefaultUri && row.property) {
           try {
-            const streams = await connections.request(() =>
-              admin.properties.dataStreams.list({ parent: row.property }),
+            const streams = await connections.request(
+              () => admin.properties.dataStreams.list({ parent: row.property }),
+              { maxRetries: 1 },
             );
             const web = streams.data.dataStreams?.find((s) => s.webStreamData);
             webStreamDefaultUri = web?.webStreamData?.defaultUri ?? undefined;

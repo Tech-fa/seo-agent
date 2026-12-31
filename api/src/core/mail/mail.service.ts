@@ -66,6 +66,7 @@ export class MailService implements IMailService {
     const client = await this.gmail();
     const result = await this.connections.request(() => client.sendRaw(raw), {
       quotaKey: 'gmail.send',
+      onlyRetryRefused: true,
     });
     this.events.record(
       { workspaceId: undefined, instanceId: undefined },
