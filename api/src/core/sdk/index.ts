@@ -26,6 +26,7 @@ export type {
   PackChangeSnapshot,
   PackChangeVerdict,
   PackChangeVerdictOutcome,
+  PackChangeWindow,
   PackConnectionRequirement,
   PackDiscoveryTaskRef,
   PackEligibilityContext,

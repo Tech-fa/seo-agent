@@ -1,5 +1,13 @@
 import type { IStoreService } from '../store/store.service.interface';
 
+/** When the effect of a change is measured. */
+export interface PackChangeWindow {
+  startAt: string;
+  endAt: string;
+  /** Google's first crawl after the change went live. Once known, it stays. */
+  firstCrawlAt?: string;
+}
+
 /** Snapshot of a change record passed to pack evaluators. */
 export interface PackChangeSnapshot {
   changeId: string;
@@ -13,7 +21,7 @@ export interface PackChangeSnapshot {
   message: string;
   baseline?: Record<string, unknown>;
   liveAt?: string;
-  window?: { startAt: string; endAt: string };
+  window?: PackChangeWindow;
   pushed: boolean;
 }
 
@@ -53,8 +61,7 @@ export interface PackEvaluator {
   revertActionTypeId?: string;
   baseline: (ctx: PackChangeContext) => Promise<Record<string, unknown>>;
   isLive: (ctx: PackChangeContext) => Promise<boolean>;
-  window: (
-    ctx: PackChangeContext,
-  ) => Promise<{ startAt: string; endAt: string }>;
+  /** Asked again on every check until the window is over; `ctx.change.window` is the last answer. */
+  window: (ctx: PackChangeContext) => Promise<PackChangeWindow>;
   verdict: (ctx: PackChangeContext) => Promise<PackChangeVerdictOutcome>;
 }
