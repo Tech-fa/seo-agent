@@ -7,7 +7,7 @@ import { StoreService } from '../store/store.service';
 import { EventsService } from '../store/events.service';
 import { AgentsService } from '../agents/agents.service';
 import { ChangesService } from '../changes/changes.service';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { testPack } from '../../../test/packs/test-pack';

@@ -214,7 +214,6 @@ export function diffFindings(params: {
       .filter((f) => f.state === 'open')
       .map((f) => [f.fingerprint, f]),
   );
-  const currentMap = new Map(params.current.map((f) => [f.fingerprint, f]));
   const merged: SeoFindingDocument[] = [];
   const newFindings: SeoFindingDocument[] = [];
   const resolvedFindings: SeoFindingDocument[] = [];

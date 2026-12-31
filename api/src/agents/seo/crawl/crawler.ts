@@ -101,7 +101,6 @@ export async function runSeoCrawl(params: RunCrawlParams): Promise<CrawlResult> 
 
     const res = await fetchOne(url);
     let html = res.body;
-    let renderedInChrome = false;
 
     let titleProbe = parseHtmlPage({
       url,
@@ -117,7 +116,6 @@ export async function runSeoCrawl(params: RunCrawlParams): Promise<CrawlResult> 
 
     if (!titleProbe.title && params.deps.renderInChrome) {
       html = await params.deps.renderInChrome(res.finalUrl);
-      renderedInChrome = true;
       titleProbe = parseHtmlPage({
         url,
         finalUrl: res.finalUrl,

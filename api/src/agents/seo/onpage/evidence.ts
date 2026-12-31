@@ -214,15 +214,6 @@ function pageLinksTo(page: PageFactsRow, targetUrl: string): boolean {
   return false;
 }
 
-function tokenize(text: string): Set<string> {
-  return new Set(
-    text
-      .toLowerCase()
-      .split(/[^a-z0-9]+/)
-      .filter((t) => t.length > 2),
-  );
-}
-
 function sharedHeadingTokens(a: string[], b: string[]): string[] {
   const bt = new Set(b.map((h) => h.toLowerCase().trim()));
   return a.filter((h) => bt.has(h.toLowerCase().trim()));
