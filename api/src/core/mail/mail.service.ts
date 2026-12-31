@@ -55,7 +55,11 @@ export class MailService implements IMailService {
     return `=?UTF-8?B?${encoded}?= <${input.fromEmail}>`;
   }
 
-  async send(input: MailSendInput): Promise<{ messageId: string }> {
+  /** `beforeSend` runs when only the sending itself is left: an error before it means that nothing went out. */
+  async send(
+    input: MailSendInput,
+    beforeSend?: () => void,
+  ): Promise<{ messageId: string }> {
     const message = buildRfc5322PlainText({
       from: this.formatFrom(input),
       to: input.to,
@@ -64,6 +68,7 @@ export class MailService implements IMailService {
     });
     const raw = toGmailRaw(message);
     const client = await this.gmail();
+    beforeSend?.();
     const result = await this.connections.request(() => client.sendRaw(raw), {
       quotaKey: 'gmail.send',
     });
@@ -121,12 +126,7 @@ export class MailService implements IMailService {
     detail?: string;
     consoleUrl: string;
     whatToDo: string;
-  }): Promise<{ messageId: string } | null> {
-    const settings = readPlatformMailSettings(this.store);
-    const to = settings.alertEmail ?? (await this.resolveFromEmail());
-    if (!to) {
-      return null;
-    }
+  }): Promise<{ messageId: string }> {
     const subject = `[Agents] ${input.instanceLabel} needs you: ${input.reason}`;
     const lines = [
       `Instance: ${input.instanceLabel}`,
@@ -140,29 +140,28 @@ export class MailService implements IMailService {
       '',
       'Resume the instance in the console when you are done, or wait for the platform to detect the issue is resolved.',
     ].filter(Boolean);
-    const fromEmail = await this.resolveFromEmail();
-    return this.send({
-      to,
-      subject,
-      body: lines.join('\n'),
-      fromEmail,
-      fromName: 'Agent platform',
-    });
+    return this.sendToOwner({ subject, body: lines.join('\n') });
   }
 
   async sendTestAlert(): Promise<{ messageId: string }> {
-    const settings = readPlatformMailSettings(this.store);
-    const to = settings.alertEmail ?? (await this.resolveFromEmail());
-    if (!to) {
-      throw new Error('Connect Google and set alert email before testing alerts');
-    }
-    return this.send({
-      to,
+    return this.sendToOwner({
       subject: '[Agents] Test alert',
       body: 'This is a test alert from your Agent platform settings.',
-      fromEmail: await this.resolveFromEmail(),
-      fromName: 'Agent platform',
     });
+  }
+
+  async sendToOwner(
+    message: Pick<MailSendInput, 'subject' | 'body'>,
+    beforeSend?: () => void,
+  ): Promise<{ messageId: string }> {
+    const { alertEmail } = readPlatformMailSettings(this.store);
+    const fromEmail = await this.resolveFromEmail();
+    // The settings page saves an emptied field as ''.
+    const to = alertEmail || fromEmail;
+    return this.send(
+      { ...message, to, fromEmail, fromName: 'Agent platform' },
+      beforeSend,
+    );
   }
 
   private async resolveFromEmail(): Promise<string> {

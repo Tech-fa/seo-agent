@@ -29,6 +29,7 @@ export interface StoredChangeRecord extends CommittedChangeInput {
   recordedAt: string;
   state?: string;
   verdict?: string;
+  verdictAt?: string;
   baseline?: Record<string, unknown>;
   evidence?: Record<string, unknown>;
   evidenceViewId?: string;

@@ -48,6 +48,7 @@ export type {
   PackToolContext,
   PackToolDefinition,
   PackViewableCollection,
+  PackWeeklySummaryProvider,
 } from './pack-types';
 export type { PackEvaluator as ChangeEvaluator } from './evaluator';
 export type { PackSummaryProvider as SummaryProvider } from './pack-types';

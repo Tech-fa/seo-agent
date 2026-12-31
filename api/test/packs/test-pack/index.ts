@@ -76,6 +76,10 @@ export const testPack = defineAgentPack({
       trend: 'up' as const,
     }),
   },
+  weeklySummaryProvider: {
+    title: 'Test figures',
+    lines: async () => ['figures: 42'],
+  },
   guardRules: [
     {
       id: 'no-tmp',

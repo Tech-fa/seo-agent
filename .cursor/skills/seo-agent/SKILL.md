@@ -131,6 +131,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Settings:** `platform_config` fields `alertEmail`, `mailSenderName`, `mailOptOutLine` (default per D2); API `GET/PATCH /api/mail/settings`, `POST /api/mail/test-alert`.
 - **Human alerts:** one Gmail per wait episode (`waitEpisode` on instance); subject `[Agents] <instance> needs you: <reason>` (D1). `WaitAlertsService` hooks `InstancesService.transitionState`; `WaitMonitorService` checks every 5 minutes for cleared login walls.
 - **Resume:** `POST /api/instances/:id/resume`; console **Resume** on `InstanceView.vue` when waiting.
+- **Weekly summary:** optional, off by default. `WeeklySummaryService` (sending), `weekly-summary-schedule.ts` (when, once a week), `weekly-summary-content.ts` (text from stored data); packs add a part with `weeklySummaryProvider`.
 - **Tool:** platform `mail.send` → action type `mail.send` (default approve) → `approvals` collection → ledger check → send.
 - **Ledger:** `contacts` collection; pack `contactLedgerRule` (default D3: one first contact per domain, one follow-up after 7 days). Refuses do-not-contact, missing opt-out line, and missing sender name.
 - **Specs:** `docs/mail-spec.md`; manual `docs/verification/WI-3015.md`.

@@ -12,6 +12,7 @@ import type {
   PackSeedTask,
   PackSeedView,
   PackSummaryProvider,
+  PackWeeklySummaryProvider,
   PackToolDefinition,
   PackViewableCollection,
 } from '../sdk/pack-types';
@@ -31,6 +32,7 @@ export interface RegisteredPackContributions {
   tools: (PackToolDefinition & { namespacedName: string; shareable?: boolean })[];
   summaryProviders: (PackSummaryProvider & { namespacedId: string })[];
   headlineProvider?: PackHeadlineProvider;
+  weeklySummaryProvider?: PackWeeklySummaryProvider;
   guardRules: (PackGuardRule & { namespacedId: string })[];
   actionTypes: (PackActionType & { namespacedId: string; namespacedBudgetKey?: string })[];
   actionExecutors: (PackActionExecutor & { namespacedActionTypeId: string })[];
