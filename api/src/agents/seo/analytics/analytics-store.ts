@@ -5,7 +5,7 @@ import {
   parseIsoDate,
   addDays,
 } from '../search-console/dates';
-import { pullWindow } from '../search-console/rankings-store';
+import { getPullState, pullWindow } from '../search-console/rankings-store';
 import type { Ga4ReportRow } from './types';
 import {
   ANALYTICS_FIRST_RUN_MONTHS,
@@ -77,6 +77,7 @@ export function analyticsPullWindow(
     const { startDate } = pullWindow(
       store,
       instanceId,
+      getPullState(store, instanceId).property ?? '',
       now,
       ANALYTICS_FIRST_RUN_MONTHS,
     );

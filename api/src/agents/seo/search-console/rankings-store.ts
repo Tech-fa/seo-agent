@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { IStoreService } from '../../../core/sdk';
 import {
   INCREMENTAL_OVERLAP_DAYS,
+  SEO_INDEX_STATE_COLLECTION,
   SEO_PULL_STATE_COLLECTION,
   SEO_RANKINGS_COLLECTION,
   type SeoPullState,
@@ -10,11 +11,12 @@ import {
 import { addDays, formatIsoDate, localDayKey, parseIsoDate } from './dates';
 
 export function rankingDocumentId(
+  instanceId: string,
   page: string,
   query: string,
   date: string,
 ): string {
-  const raw = `${page}\n${query}\n${date}`;
+  const raw = `${instanceId}\n${page}\n${query}\n${date}`;
   return createHash('sha256').update(raw).digest('hex');
 }
 
@@ -34,6 +36,8 @@ export function getPullState(
   }
   return {
     property: typeof doc.property === 'string' ? doc.property : undefined,
+    propertyChangedAt:
+      typeof doc.propertyChangedAt === 'string' ? doc.propertyChangedAt : undefined,
     dataThrough:
       typeof doc.dataThrough === 'string' ? doc.dataThrough : undefined,
     lastPullAt:
@@ -62,9 +66,11 @@ export function putPullState(
 export function maxStoredRankingDate(
   store: IStoreService,
   instanceId: string,
+  property: string,
 ): string | null {
   const rows = store.find(SEO_RANKINGS_COLLECTION, {
     instanceId,
+    filters: [{ path: 'property', op: 'eq', value: property }],
     sort: [{ path: 'date', direction: 'desc' }],
     limit: 1,
   });
@@ -74,36 +80,50 @@ export function maxStoredRankingDate(
 
 export function storeRankingRows(
   store: IStoreService,
-  instanceId: string,
-  workspaceId: string,
-  rows: SeoRankingRow[],
-  dataThrough: string,
+  input: {
+    instanceId: string;
+    workspaceId: string;
+    property: string;
+    dataThrough: string;
+    isFirstRun: boolean;
+    rows: SeoRankingRow[];
+  },
 ): void {
+  const { instanceId, workspaceId, property, dataThrough, isFirstRun, rows } = input;
   ensureRankingIndexes(store);
-  for (const row of rows) {
-    store.put(SEO_RANKINGS_COLLECTION, {
-      id: rankingDocumentId(row.page, row.query, row.date),
-      workspaceId,
-      instanceId,
-      page: row.page,
-      query: row.query,
-      date: row.date,
-      clicks: row.clicks,
-      impressions: row.impressions,
-      ctr: row.ctr,
-      position: row.position,
-      dataThrough,
-    });
-  }
+  store.transaction((tx) => {
+    if (isFirstRun) {
+      // Rows of another property, or from before rows named one: those may also be incomplete.
+      for (const row of tx.find(SEO_RANKINGS_COLLECTION, { instanceId })) {
+        tx.delete(SEO_RANKINGS_COLLECTION, row.id);
+      }
+    }
+    for (const row of tx.find(SEO_INDEX_STATE_COLLECTION, { instanceId })) {
+      if (row.siteUrl !== property) {
+        tx.delete(SEO_INDEX_STATE_COLLECTION, row.id);
+      }
+    }
+    for (const row of rows) {
+      tx.put(SEO_RANKINGS_COLLECTION, {
+        id: rankingDocumentId(instanceId, row.page, row.query, row.date),
+        workspaceId,
+        instanceId,
+        property,
+        ...row,
+        dataThrough,
+      });
+    }
+  });
 }
 
 export function pullWindow(
   store: IStoreService,
   instanceId: string,
+  property: string,
   now: Date,
   firstRunMonths: number,
 ): { startDate: string; isFirstRun: boolean } {
-  const maxDate = maxStoredRankingDate(store, instanceId);
+  const maxDate = maxStoredRankingDate(store, instanceId, property);
   if (!maxDate) {
     const start = subtractMonthsSafe(now, firstRunMonths);
     return { startDate: formatIsoDate(start), isFirstRun: true };

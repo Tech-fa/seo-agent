@@ -28,7 +28,14 @@ describe('seo rank baseline (AC-1)', () => {
         position: 3 + index,
       },
     ]);
-    storeRankingRows(store, 'ins-1', 'ws-1', rows, '2026-01-08');
+    storeRankingRows(store, {
+      instanceId: 'ins-1',
+      workspaceId: 'ws-1',
+      property: 'sc-domain:example.com',
+      dataThrough: '2026-01-08',
+      isFirstRun: true,
+      rows,
+    });
 
     const baseline = computeBaseline({
       store,

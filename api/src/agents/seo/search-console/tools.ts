@@ -3,6 +3,7 @@ import type {
   PackToolContext,
   PackToolDefinition,
 } from '../../../core/sdk';
+import { storeInspection } from './index-state';
 import {
   canInspectUrl,
   recordInspectCall,
@@ -11,7 +12,6 @@ import { createGoogleSearchConsoleClient } from './pull';
 import { getPullState } from './rankings-store';
 import {
   MAX_URL_INSPECTIONS_PER_DAY,
-  SEO_INDEX_STATE_COLLECTION,
   SEO_RANKINGS_COLLECTION,
 } from './types';
 
@@ -174,15 +174,11 @@ export const searchConsoleTools: PackToolDefinition[] = [
       const client = await createGoogleSearchConsoleClient(connections);
       const inspection = await client.inspectUrl(siteUrl, url);
       recordInspectCall(ctx.store, ctx.instanceId, ctx.workspaceId);
-      const inspectedAt = new Date().toISOString();
-      const id = Buffer.from(url).toString('base64url');
-      ctx.store.put(SEO_INDEX_STATE_COLLECTION, {
-        id,
+      const inspectedAt = storeInspection(ctx.store, {
         workspaceId: ctx.workspaceId,
         instanceId: ctx.instanceId,
         url,
         siteUrl,
-        inspectedAt,
         inspection,
       });
       const state = getPullState(ctx.store, ctx.instanceId);

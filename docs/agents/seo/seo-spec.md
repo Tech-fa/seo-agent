@@ -33,7 +33,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 
 | ID | Requirement | P |
 |---|---|---|
-| FR-SEO-DATA-01 | The pack shall pull Search Console search analytics daily (page × query × date: clicks, impressions, CTR, position) for 16 months on first run, then incrementally from 3 days before the last stored date. | M |
+| FR-SEO-DATA-01 | The pack shall pull Search Console search analytics daily (page × query × date: clicks, impressions, CTR, position) for 16 months on first run, then incrementally from 3 days before the last stored date. Rows belong to one agent and one property: a change of property starts with a first run again, which removes the rows of the old one. | M |
 | FR-SEO-DATA-02 | The pack shall list and submit sitemaps through the Search Console API. | M |
 | FR-SEO-DATA-03 | The pack shall read a URL's index state with the URL Inspection API within its quota (2,000 a day per property; the pack keeps under 1,800). | M |
 | FR-SEO-DATA-04 | The pack shall read Core Web Vitals field data (CrUX) and lab data from the PageSpeed Insights API. | S |

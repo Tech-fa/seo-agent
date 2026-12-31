@@ -88,7 +88,7 @@ export async function runSearchConsoleJob(ctx: PackJobContext): Promise<void> {
     const state = getPullState(ctx.store, instanceId);
     const now = new Date();
     const force = settingsForceRefresh(settings);
-    if (!shouldPullToday(state, now, force)) {
+    if (state.property === property && !shouldPullToday(state, now, force)) {
       continue;
     }
 
@@ -101,6 +101,10 @@ export async function runSearchConsoleJob(ctx: PackJobContext): Promise<void> {
 
     putPullState(ctx.store, instanceId, workspaceId, {
       property,
+      propertyChangedAt:
+        state.property && state.property !== property
+          ? now.toISOString()
+          : state.propertyChangedAt,
       dataThrough,
       lastPullAt: now.toISOString(),
       lastPullLocalDay: localDayKey(now),

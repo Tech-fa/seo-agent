@@ -37,11 +37,13 @@ describe('seo rank evidence and overview (AC-4)', () => {
       }),
     );
 
-    storeRankingRows(
-      store,
-      'ins-1',
-      'ws-1',
-      [
+    storeRankingRows(store, {
+      instanceId: 'ins-1',
+      workspaceId: 'ws-1',
+      property: 'sc-domain:example.com',
+      dataThrough: '2026-01-03',
+      isFirstRun: true,
+      rows: [
         {
           page: 'https://www.example.com/',
           query: 'brand',
@@ -61,8 +63,7 @@ describe('seo rank evidence and overview (AC-4)', () => {
           position: 3.5,
         },
       ],
-      '2026-01-03',
-    );
+    });
 
     store.put('seo_analytics', {
       id: 'm1',

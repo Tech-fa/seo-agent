@@ -3,6 +3,7 @@ import type {
   PackChangeVerdictOutcome,
   PackEvaluator,
 } from '../../../core/sdk';
+import { getPullState } from '../search-console/rankings-store';
 import { SEO_RANKINGS_COLLECTION } from '../search-console/types';
 import {
   computeBaseline,
@@ -92,6 +93,11 @@ async function buildVerdict(
 ): Promise<PackChangeVerdictOutcome> {
   const baseline = baselineFromChange(ctx.change);
   if (!ctx.change.window || !baseline) {
+    return 'inconclusive';
+  }
+  const { propertyChangedAt } = getPullState(ctx.store, ctx.instanceId);
+  if (propertyChangedAt && propertyChangedAt > baseline.commitAt) {
+    // The days before the change were measured on another property, which cannot be compared.
     return 'inconclusive';
   }
   const { start: windowStart, end: windowEnd } = windowDateRange(

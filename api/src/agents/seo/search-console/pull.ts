@@ -42,9 +42,10 @@ export async function pullSearchAnalytics(
 ): Promise<{ rowCount: number; dataThrough: string }> {
   const now = input.now ?? new Date();
   const dataThrough = computeDataThrough(now);
-  const { startDate } = pullWindow(
+  const { startDate, isFirstRun } = pullWindow(
     store,
     input.instanceId,
+    input.siteUrl,
     now,
     FIRST_RUN_MONTHS,
   );
@@ -70,7 +71,20 @@ export async function pullSearchAnalytics(
     startRow += page.length;
   }
 
-  storeRankingRows(store, input.instanceId, input.workspaceId, allRows, dataThrough);
+  const settings = store.get('instances', input.instanceId)?.settings as
+    | { searchConsoleProperty?: string }
+    | undefined;
+  if (settings && settings.searchConsoleProperty !== input.siteUrl) {
+    throw new Error('The Search Console property was changed during the pull');
+  }
+  storeRankingRows(store, {
+    instanceId: input.instanceId,
+    workspaceId: input.workspaceId,
+    property: input.siteUrl,
+    dataThrough,
+    isFirstRun,
+    rows: allRows,
+  });
   return { rowCount: allRows.length, dataThrough };
 }
 
