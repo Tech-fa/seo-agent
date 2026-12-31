@@ -2,7 +2,9 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runSeoCrawl } from '../src/agents/seo/crawl/crawler';
-import { persistCrawlResult, loadPreviousFindings } from '../src/agents/seo/crawl/persist';
+import { persistCrawlResult, loadCrawlFindings } from '../src/agents/seo/crawl/persist';
+import { seoCrawlTools } from '../src/agents/seo/crawl/tools';
+import type { PackToolContext } from '../src/core/sdk';
 import { SqliteStore } from '../src/core/store/sqlite-store';
 import { StoreService } from '../src/core/store/store.service';
 jest.setTimeout(120_000);
@@ -178,7 +180,7 @@ describe('SEO crawl integration (AC-1, AC-2, AC-3)', () => {
         disallowPaths: ['/private'],
       });
       const fetchV2 = createFixtureFetch();
-      const previousFindings = loadPreviousFindings(store);
+      const previousFindings = loadCrawlFindings(store);
       const second = await runSeoCrawl({
         domain: server2.origin,
         deps: { fetch: fetchV2 },
@@ -206,5 +208,100 @@ describe('SEO crawl integration (AC-1, AC-2, AC-3)', () => {
     } finally {
       await server.close().catch(() => undefined);
     }
+  });
+
+  describe('findings of other checks', () => {
+    const pages = [
+      { path: '/', title: 'Home', description: 'Home', links: [{ href: '/gone/', text: 'Gone' }] },
+    ];
+    const finding = (category: string, state = 'open') => ({
+      id: `id-${category}`,
+      crawlId: 'other-check',
+      category,
+      severity: 'medium',
+      url: 'https://www.example.com/',
+      evidence: { from: 'other check' },
+      state,
+      recommendation: true,
+      fingerprint: `${category}|x`,
+      firstSeenCrawlId: 'first-check',
+      lastSeenCrawlId: 'other-check',
+    });
+    let store: StoreService;
+    let server: Awaited<ReturnType<typeof startCrawlFixtureServer>>;
+
+    const call = (name: string) =>
+      seoCrawlTools.find((tool) => tool.name === name)!.handler(
+        { store, profile: { domain: { value: server.origin } } } as unknown as PackToolContext,
+        {},
+      );
+
+    beforeEach(async () => {
+      store = new StoreService();
+      store.attachForTests(new SqliteStore(':memory:'));
+      server = await startCrawlFixtureServer({ pages });
+    });
+    afterEach(() => server.close());
+
+    it.each([
+      ['cwv-lcp', 'open'],
+      ['mobile-tiny-text', 'open'],
+      ['index-exclude', 'open'],
+      ['index-exclude', 'accepted'],
+      ['cwv-lcp', 'fixed'],
+    ])('leaves a %s finding that is %s exactly as it was', async (category, state) => {
+      const before = store.put('seo_findings', finding(category, state));
+
+      const result = await call('crawl_run');
+
+      expect(store.get('seo_findings', before.id)).toEqual(before);
+      expect(result).toMatchObject({ newFindings: 1, resolvedFindings: 0 });
+    });
+
+    it.each([
+      'duplicate-title',
+      'missing-description',
+      'broken-internal-link',
+      'redirect-chain',
+      'canonical-non-200',
+      'invalid-jsonld',
+    ])('still marks a %s finding that is gone as fixed', async (category) => {
+      store.put('seo_findings', finding('cwv-lcp'));
+      store.put('seo_findings', finding(category));
+
+      const result = await call('crawl_run');
+
+      expect(result).toMatchObject({ resolvedFindings: 1 });
+      expect(store.get('seo_findings', `id-${category}`)).toMatchObject({
+        state: 'fixed',
+        firstSeenCrawlId: 'first-check',
+      });
+      expect(store.get('seo_findings', 'id-cwv-lcp')).toMatchObject({ state: 'open' });
+    });
+
+    it('shows only crawl findings in the crawl summary', async () => {
+      store.put('seo_findings', finding('index-exclude'));
+      store.put('seo_findings', finding('cwv-lcp', 'fixed'));
+      store.put('seo_findings', finding('invalid-jsonld'));
+      await call('crawl_run');
+
+      expect(await call('crawl_diff')).toMatchObject({
+        open: 1,
+        resolved: 1,
+        findings: [{ category: 'broken-internal-link' }],
+      });
+    });
+
+    it('keeps one record of a crawl finding that is still there', async () => {
+      await call('crawl_run');
+      const [first] = store.find('seo_findings', {});
+
+      const result = await call('crawl_run');
+
+      const rows = store.find('seo_findings', {});
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ id: first!.id, state: 'open', firstSeenCrawlId: first!.firstSeenCrawlId });
+      expect(result).toMatchObject({ newFindings: 0, resolvedFindings: 0 });
+    });
   });
 });

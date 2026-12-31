@@ -1,5 +1,6 @@
 import { validateJsonLdParsed } from './schema-rules';
 import type {
+  CrawlFindingCategory,
   FindingCategory,
   FindingSeverity,
   PageFacts,
@@ -26,7 +27,7 @@ export function findingFingerprint(
 
 function makeFinding(params: {
   crawlId: string;
-  category: FindingCategory;
+  category: CrawlFindingCategory;
   severity: FindingSeverity;
   url: string;
   evidence: Record<string, unknown>;

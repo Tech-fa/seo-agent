@@ -1,5 +1,5 @@
 import { ulid } from 'ulid';
-import type { IStoreService } from '../../../core/sdk';
+import type { IStoreService, StoreDocument } from '../../../core/sdk';
 import { SEO_FINDINGS_COLLECTION } from '../crawl/persist';
 import type { SeoFindingDocument } from '../crawl/types';
 import { SEO_INDEX_COVERAGE_COLLECTION, SEO_INDEX_DECISIONS_COLLECTION } from './types';
@@ -52,12 +52,25 @@ function latestCoverageReport(
   return (rows[0] as unknown as IndexCoverageReport | undefined) ?? null;
 }
 
+function excludeFingerprint(url: string): string {
+  return `index-exclude:${url}`;
+}
+
+function openExcludeFindings(store: IStoreService, url: string): StoreDocument[] {
+  return store.find(SEO_FINDINGS_COLLECTION, {
+    filters: [
+      { path: 'fingerprint', op: 'eq', value: excludeFingerprint(url) },
+      { path: 'state', op: 'eq', value: 'open' },
+    ],
+  });
+}
+
 function createExcludeFinding(
   crawlId: string | null,
   url: string,
   reason: string,
 ): SeoFindingDocument {
-  const fingerprint = `index-exclude:${url}`;
+  const fingerprint = excludeFingerprint(url);
   return {
     id: ulid(),
     crawlId: crawlId ?? 'index-coverage',
@@ -118,11 +131,17 @@ export function decideIndexForUrl(
     decidedAt,
   });
 
+  // No other check settles these findings, so the latest decision has to.
+  const open = openExcludeFindings(store, normalized);
   let findingId: string | undefined;
   if (input.decision === 'exclude') {
     const finding = createExcludeFinding(null, normalized, reason);
-    store.put(SEO_FINDINGS_COLLECTION, { ...finding });
-    findingId = finding.id;
+    findingId = open[0]?.id ?? finding.id;
+    store.put(SEO_FINDINGS_COLLECTION, { ...finding, id: findingId });
+  } else {
+    for (const finding of open) {
+      store.put(SEO_FINDINGS_COLLECTION, { ...finding, state: 'fixed', resolvedAt: decidedAt });
+    }
   }
 
   return { ok: true, decisionId: id, findingId };
