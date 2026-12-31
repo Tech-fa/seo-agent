@@ -29,7 +29,7 @@ import { TranscriptService } from './transcript.service';
 import { createConnectionsStub } from '../connections/test-connections-stub';
 import { createGitServiceForTests } from '../../../test/git-service-factory';
 
-const fakeAgentPath = join(__dirname, '../../../test/fake-acp-agent.js');
+const fakeAgentPath = join(__dirname, '../../../test/fake-acp-agent.mjs');
 
 function initGitRepo(dir: string): void {
   execFileSync('git', ['init'], { cwd: dir });

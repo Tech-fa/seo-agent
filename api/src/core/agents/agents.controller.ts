@@ -9,6 +9,7 @@ import {
   Post,
 } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
+import { ToolsService } from '../tools/tools.service';
 import { toAgentHttpException } from './agent.errors.mapper';
 import { PatchAgentKindDto } from './agents.dtos';
 import { AgentsService } from './agents.service';
@@ -50,11 +51,7 @@ export class AgentsController {
   ) {}
 
   private refreshTools(): void {
-    // Loaded here, because the two modules import each other.
-    const { ToolsService: ToolsServiceClass } =
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      require('../tools/tools.service') as typeof import('../tools/tools.service');
-    this.moduleRef.get(ToolsServiceClass, { strict: false }).reloadPackTools();
+    this.moduleRef.get(ToolsService, { strict: false }).reloadPackTools();
   }
 
   @Get()

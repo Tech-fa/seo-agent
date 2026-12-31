@@ -10,8 +10,8 @@
  *   ]
  * }
  */
-const fs = require('node:fs');
-const readline = require('node:readline');
+import fs from 'node:fs';
+import readline from 'node:readline';
 
 const scriptPath = process.env.FAKE_ACP_SCRIPT;
 if (!scriptPath) {

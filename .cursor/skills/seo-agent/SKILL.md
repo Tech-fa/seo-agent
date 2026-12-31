@@ -55,7 +55,7 @@ Core modules (spec §7): `store`, `workspaces`, `agents`, `instances`, `tasks`, 
 - `PermissionPolicy` allows in-workspace edits; denies git commit/push/reset/rebase/checkout/switch/branch delete/clean, rm of tracked paths, and paths outside the workspace. Decisions → `session.permission_decision` events.
 - Restarts: backoff 10 s / 60 s / 300 s; fourth failure in an hour → instance `waiting` / `session_unstable`. Failed pass → `run.failed` / `session_exited`.
 - Transcripts: `transcripts` collection via `TranscriptService` (per update, `instanceId`, `runId`, `recordedAt`).
-- Tests: `api/test/fake-acp-agent.js` + `session-manager.spec.ts`, `permission-policy.spec.ts`, `transcript.spec.ts`.
+- Tests: `api/test/fake-acp-agent.mjs` + `session-manager.spec.ts`, `permission-policy.spec.ts`, `transcript.spec.ts`.
 - Spike: `api/scripts/acp-spike.ts`; notes `docs/acp-notes.md`; spec `docs/agent-session-spec.md`; manual `docs/verification/WI-3006.md`.
 - **Conversation (WI-3008):** `GET /api/instances/:id/stream` (SSE + `Last-Event-ID`), `GET .../transcript`, `POST .../messages` (`cancelPass`, queue max 20). `InstanceStreamHub`, `messages.service.ts`, `stream.controller.ts`. Console `web/src/components/ConversationPanel.vue` (DOMPurify markdown, queue). Tests: `stream.controller.spec.ts`, `messages.service.spec.ts`, `ConversationPanel.spec.ts`.
 
