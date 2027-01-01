@@ -31,6 +31,7 @@ export function makeFinding(params: {
   url: string;
   evidence: Record<string, unknown>;
   detail: string;
+  recommendation?: boolean;
 }): SeoFindingDocument {
   const fingerprint = findingFingerprint(
     params.category,
@@ -45,7 +46,7 @@ export function makeFinding(params: {
     url: params.url,
     evidence: params.evidence,
     state: 'open',
-    recommendation: RECOMMENDATION_CATEGORIES.has(params.category),
+    recommendation: params.recommendation ?? RECOMMENDATION_CATEGORIES.has(params.category),
     fingerprint,
     firstSeenCrawlId: params.crawlId,
     lastSeenCrawlId: params.crawlId,
@@ -100,7 +101,10 @@ export function computeFindings(params: {
 
     if (page.canonical && !unreadable.has(page.canonical)) {
       const canonStatus = statusByUrl.get(page.canonical);
-      if (canonStatus === undefined || canonStatus !== 200) {
+      // The crawl does not fetch other hosts; those are `wrong-domain` findings.
+      const isElsewhere =
+        new URL(page.canonical).hostname !== new URL(page.finalUrl).hostname;
+      if (canonStatus !== 200 && !(canonStatus === undefined && isElsewhere)) {
         findings.push(
           makeFinding({
             crawlId,
@@ -207,7 +211,6 @@ export function diffFindings(params: {
       .filter((f) => f.state === 'open')
       .map((f) => [f.fingerprint, f]),
   );
-  const currentMap = new Map(params.current.map((f) => [f.fingerprint, f]));
   const merged: SeoFindingDocument[] = [];
   const newFindings: SeoFindingDocument[] = [];
   const resolvedFindings: SeoFindingDocument[] = [];

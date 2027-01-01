@@ -15,7 +15,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 | ID | Requirement | P |
 |---|---|---|
 | FR-SEO-PACK-01 | The pack manifest shall require a git workspace with an origin, the Google connection with Search Console and Analytics read-only scopes, and the platform's browser, mail and git capabilities. | M |
-| FR-SEO-PACK-02 | The settings schema shall hold: Search Console property, GA4 property, budgets (page changes per day, new pages per week, outreach per day, indexing requests per day), measurement thresholds, and approval defaults (page change auto; new page, directory submission and outreach approve; request indexing auto). | M |
+| FR-SEO-PACK-02 | The settings schema shall hold: Search Console property, GA4 property, brand words, accepted hosts, budgets (page changes per day, new pages per week, outreach per day, indexing requests per day), measurement thresholds, and approval defaults (page change auto; new page, directory submission and outreach approve; request indexing auto). | M |
 | FR-SEO-PACK-03 | The pack shall seed the task catalog of section 3 and register summary providers for rankings, findings, index state, changes under observation and the contact ledger. | M |
 | FR-SEO-PACK-04 | The pack's headline metric for the home screen is 28-day organic clicks with the trend against the previous 28 days. | S |
 
@@ -40,6 +40,8 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 | FR-SEO-DATA-05 | When a GA4 property is linked, the pack shall pull organic and total sessions and key events by landing page daily. | S |
 | FR-SEO-DATA-11 | When a GA4 property is linked, the pack shall pull sessions and key events from known AI assistants by landing page daily, and say that these undercount AI visits. | S |
 | FR-SEO-DATA-06 | Data shown to the agent and to you states its freshness (Search Console lags about 2 to 3 days). | M |
+| FR-SEO-DATA-07 | After the main pull, the pack shall pull daily totals by page and device, by country, by search appearance, and by page for image search. A breakdown that fails does not stop the main pull or the other breakdowns. | M |
+| FR-SEO-DATA-08 | Read-only tools shall report pages that do clearly worse on mobile than the rest of the site does, clicks by country, rich features, image search, brand and non-brand queries, queries at positions 4 to 10, and pages for which Google chose another canonical. Small numbers are not reported as findings. | M |
 
 ### 2.3 Technical health (TECH)
 
@@ -52,6 +54,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 | FR-SEO-TECH-09 | Each crawl checks which documented AI crawlers `robots.txt` allows, search and answer crawlers apart from model training crawlers. The pack never changes `robots.txt` for this. | S |
 | FR-SEO-TECH-05 | Findings have severity, URL, evidence and state (open, fixed, accepted); findings the guard forbids fixing (canonical, redirect, noindex, robots, server status) are recommendations to you. | M |
 | FR-SEO-TECH-06 | Page experience checks mobile rendering (screenshot at 390 × 844, overflow and tiny text) and Core Web Vitals for the important URLs. | S |
+| FR-SEO-TECH-08 | The crawl compares the addresses the site gives for itself (canonical, Open Graph, Twitter, JSON-LD, sitemap, `robots.txt`) with the profile's domain, and checks that the other `www` form redirects to it in one step. It reports one finding per wrong host, higher when the host does not exist; the owner can accept a host in the settings. | M |
 
 ### 2.4 Index coverage (IDX)
 
@@ -116,7 +119,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 
 - **Technical health:** crawl the site; flag duplicates and missing tags; find broken internal links; validate schema; check page experience; diff against the last crawl.
 - **Index coverage:** compare sitemap with index state; decide indexing for a missing URL; submit a stale sitemap; request and confirm indexing.
-- **On-page:** review an important URL; rewrite a weak title or meta description; add missing schema; add internal links; resolve cannibalization.
+- **On-page:** review an important URL; rewrite a weak title or meta description; add missing schema; add internal links; resolve cannibalization; review the search data.
 - **New pages:** find a gap cluster; write one new page and link it.
 - **Authority:** snapshot links and diff; find a qualifying directory; find unlinked mentions; draft outreach; follow up once.
 - **Measurement:** recheck changes under observation (verdicts and reverts run through the platform); write the before-and-after.

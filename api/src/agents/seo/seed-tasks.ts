@@ -68,8 +68,9 @@ const SECTION_3_META: Record<
     name: 'Crawl the site',
     group: 'technical',
     instructions:
-      'Run a full technical crawl of the production domain and store page facts.',
-    tools: ['seo.crawl_run'],
+      'Run a full technical crawl of the production domain and store page facts. Report every entry of domainProblems to the owner. seo.findings_list with the category wrong-domain or www-redirect gives the places, and in next who has to correct them. Do not edit anything in this task.',
+    tools: ['seo.crawl_run', 'seo.findings_list'],
+    seedVersion: 2,
   },
   'flag_duplicate_missing_tags': {
     name: 'Flag duplicate and missing tags',
@@ -172,6 +173,21 @@ const SECTION_3_META: Record<
     tools: ['seo.onpage_cannibalization', 'git.propose'],
     limits: { budgetKey: 'pageChange', actionType: 'pageChange' },
     seedVersion: 2,
+  },
+  'review_search_data': {
+    name: 'Review the search data',
+    group: 'on-page',
+    instructions:
+      'Call seo.search_close_to_top and pick the queries whose page needs little work, then seo.search_devices and note the pages in weakOnMobile. Tell the owner how non-brand clicks changed (seo.search_brand_split), whether the clicks come from the countries the business serves (seo.search_countries), which rich features show (seo.search_appearance), what image search brings (seo.search_images), and where Google chose another canonical (seo.search_canonicals). Every answer has its own dataThrough: give it with the figures. When an answer says there is too little data or none, say that and draw no conclusion. Change nothing in this task.',
+    tools: [
+      'seo.search_close_to_top',
+      'seo.search_devices',
+      'seo.search_brand_split',
+      'seo.search_countries',
+      'seo.search_appearance',
+      'seo.search_images',
+      'seo.search_canonicals',
+    ],
   },
   'find_gap_cluster': {
     name: 'Find a gap cluster',

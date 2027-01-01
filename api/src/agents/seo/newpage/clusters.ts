@@ -30,7 +30,6 @@ function aggregateQueries(
       impressions: 0,
       position: 0,
     };
-    const weight = pageRow.impressions + row.impressions;
     const weightedPos =
       pageRow.position * pageRow.impressions + row.position * row.impressions;
     pageRow.impressions += row.impressions;

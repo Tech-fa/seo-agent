@@ -50,7 +50,9 @@ export class AgentsController {
   ) {}
 
   private refreshTools(): void {
+    // Loaded here, because the two modules import each other.
     const { ToolsService: ToolsServiceClass } =
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
       require('../tools/tools.service') as typeof import('../tools/tools.service');
     this.moduleRef.get(ToolsServiceClass, { strict: false }).reloadPackTools();
   }

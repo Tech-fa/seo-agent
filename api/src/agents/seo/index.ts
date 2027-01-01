@@ -2,6 +2,7 @@ import { defineAgentPack } from '../../core/sdk';
 import {
   runSearchConsoleJob,
   searchConsoleTools,
+  searchReportTools,
   summarizeSearchConsoleRankings,
 } from './search-console';
 import { rediscoveryEligibilityRule } from './discovery';
@@ -222,6 +223,7 @@ const seoPack = defineAgentPack({
   discoveryTask: { taskSlug: SEO_DISCOVERY_TASK_SLUG },
   tools: [
     ...searchConsoleTools,
+    ...searchReportTools,
     ...seoCrawlTools,
     ...experienceTools,
     ...analyticsTools,
