@@ -1,3 +1,5 @@
+import type { PackProposedClaim, PackReviewedClaim } from '../sdk/pack-types';
+
 export type GitWaitingReason =
   | 'wrong_branch'
   | 'dirty_tree'
@@ -52,6 +54,8 @@ export interface ProposeInput {
   draftApprovalId?: string;
   /** Revert flow: skip deletion limits and allow revert commits. */
   isRevert?: boolean;
+  /** Factual claims in the change, each with the evidence the agent has for it. */
+  claims?: PackProposedClaim[];
   /** Active pass run id — pack guard may read tool evidence from the run. */
   runId?: string;
 }
@@ -63,6 +67,10 @@ export type ProposeOutcome =
       commitSha: string;
       pushed: boolean;
       draftBranch?: string;
+      /** Approval id behind the draft branch; set by the caller, or because the claims were reviewed. */
+      draftApprovalId?: string;
+      /** Set when the pack checked the claims of this change. */
+      claims?: PackReviewedClaim[];
     }
   | {
       ok: false;

@@ -21,6 +21,9 @@ export interface IMailService {
 
   send(input: MailSendInput): Promise<{ messageId: string }>;
 
+  /** Throws when `sendOutboundDraft` would refuse this draft. */
+  checkOutboundDraft(input: { kindId: string; draft: OutboundMailDraft }): void;
+
   sendOutboundDraft(input: {
     workspaceId: string;
     instanceId: string;

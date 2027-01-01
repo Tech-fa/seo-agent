@@ -2,6 +2,7 @@ import {
   MAX_PAGE_SIMILARITY,
   MIN_BODY_WORDS,
   MIN_INBOUND_LINKS,
+  type NewPageDraftContent,
   type NewPageQualityInput,
 } from './types';
 import { maxSimilarityToExisting } from './similarity';
@@ -16,13 +17,27 @@ export type QualityRefusalReason =
   | 'duplicate_h1'
   | 'template_similarity';
 
+/**
+ * Many Markdown sites print the title as the H1, so their files have none. A new
+ * page may do the same when most Markdown pages of the site are written that way.
+ */
+function titleIsHeading(existingPages: NewPageDraftContent[]): boolean {
+  const titled = existingPages.filter((page) => page.format === 'markdown' && page.title);
+  return titled.filter((page) => !page.h1).length > titled.length / 2;
+}
+
 export function evaluateNewPageQuality(
   input: NewPageQualityInput,
 ): { ok: true } | { ok: false; reason: QualityRefusalReason } {
   if (input.draft.bodyWordCount < MIN_BODY_WORDS) {
     return { ok: false, reason: 'word_count' };
   }
-  if (!input.draft.metaDescription.trim()) {
+  const usesTitle = titleIsHeading(input.existingPages);
+  const headingOf = (page: NewPageDraftContent): string =>
+    page.h1 || (page.format === 'markdown' && usesTitle ? page.title : '');
+  const h1 = headingOf(input.draft);
+  const lacksHeading = input.draft.format !== undefined && !(input.draft.title && h1);
+  if (!input.draft.metaDescription.trim() || lacksHeading) {
     return { ok: false, reason: 'word_count' };
   }
   if (!input.sitemapIncludesPage) {
@@ -42,7 +57,7 @@ export function evaluateNewPageQuality(
     if (existing.title && existing.title === input.draft.title) {
       return { ok: false, reason: 'duplicate_title' };
     }
-    if (existing.h1 && existing.h1 === input.draft.h1) {
+    if (h1 && headingOf(existing) === h1) {
       return { ok: false, reason: 'duplicate_h1' };
     }
   }

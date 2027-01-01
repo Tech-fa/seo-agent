@@ -272,6 +272,14 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Fixtures:** `api/src/agents/seo/search-console/fixtures/search-analytics.ts` for unit tests (no live Google).
 - **Tests:** `property-match.spec.ts`, `pull.spec.ts`, `tools.spec.ts`.
 
+## Search Console breakdowns and reports (SE-135)
+
+- **Code:** `api/src/agents/seo/search-console/` — `breakdowns.ts` (pull and store `seo_search_breakdowns`, one document per day and kind, state per kind in `seo_pull_state`), `search-reports.ts` (pure calculations and all thresholds), `brand.ts`, `canonical-choice.ts`, `report-tools.ts` (`seo.search_*`, all read-only). Spec: `docs/agents/seo/search-reports-spec.md`.
+- **Gotcha:** the agent sees the first 2,000 characters of an answer, so lists are cut to fit and give `nextOffset`.
+- **Gotcha:** Google does not allow `searchAppearance` together with another dimension; the pages of a type need a request filtered by that type.
+- **Gotcha:** `evaluator/window.ts` cannot read `lastCrawlTime` from stored inspections (they hold the whole HTTP answer). Do not fix only that: `seo_index_state` keeps the latest crawl, not the first one after a change, so the observation window would move on with each crawl.
+- **Tests:** `brand.spec.ts`, `search-reports.spec.ts`, `api/test/search-reports.int-spec.ts`.
+
 ## SEO ranking evaluator (WI-3027)
 
 - **Code:** `api/src/agents/seo/evaluator/` — `page` and `newPage` pack evaluators (`seoPageRankEvaluator`, `seoNewPageRankEvaluator`): 28-day baseline (queries with ≥10 impressions, weighted position), live check every 15 minutes for 48 hours (`seo_change_live` expectations + fetch / `seo_pages` Chrome render), observation window from first post-live URL Inspection crawl or +7 days for 21 days, verdict vs site control (excluding pages touched by any change in baseline or window), thresholds from `settings.measurementThresholds`.
@@ -298,10 +306,11 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 ## SEO new pages (WI-3029)
 
 - **Code:** `api/src/agents/seo/newpage/` — gap clustering from `seo_rankings` (90-day, ≥100 impressions), `intentCheck`, quality gate guard (`newpage-quality-gate`), weekly slot eligibility, tools `seo.newpage_gaps` and `seo.newpage_intent_check`.
+- **Proof (SE-131):** `seo.newpage_proof` (committed site content + owner answers), `seo.newpage_ask_owner` (approval `seo.newPageQuestion`), guard `newpage-missing-proof`, eligibility `newpage-open-question`, and `claimReviewer` that puts claim sources on the approval.
 - **Similarity:** 5-word shingled Jaccard ≤80% vs existing profile pages (D1).
 - **Live:** reuses WI-3027 `checkChangeLive` for `newPage` (200, indexable, `seo_sitemap_urls`).
 - **Spec:** `docs/agents/seo/newpage-spec.md`; manual `docs/verification/WI-3029.md`.
-- **Tests:** `newpage.spec.ts`, `quality-gate.spec.ts`, `newpage-flow.spec.ts`, `newpage-live.spec.ts`.
+- **Tests:** `newpage.spec.ts`, `quality-gate.spec.ts`, `newpage-flow.spec.ts`, `newpage-live.spec.ts`, `proof.spec.ts`, `claims.spec.ts`, `proof-flow.spec.ts`.
 
 ## SEO on-page evidence (WI-3028)
 
@@ -323,6 +332,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 - **Code:** `api/src/agents/seo/crawl/` — cheerio HTML parse, `schema-rules.ts` (JSON-LD), robots + sitemap discovery, polite fetch (4 concurrent, 5 rps, `AgentPlatform-SEO-Crawler/1.0`), optional Chrome render when HTML has no title (`PackToolContext.services.browser`).
 - **Store:** `seo_crawls`, `seo_pages`, `seo_findings` (fingerprints, diff new/resolved, `recommendation` for guard-forbidden categories).
+- **Wrong domain:** `addresses.ts` reads Open Graph, Twitter and JSON-LD addresses, `wrong-domain.ts` groups them by host and checks the `www` redirect, `resolve-host.ts` asks DNS. Tests pass `deps.resolveHost`; without it no host is reported as missing. The owner accepts hosts with the setting `acceptedHosts`.
 - **Tools:** `seo.crawl_run`, `seo.crawl_diff`, `seo.findings_list`; seed view `technical-findings` (table of open findings).
 - **SDK:** `PackToolContext` includes `profile` and optional `services.browser` (wired from `ToolsService`).
 - **Spec:** `docs/agents/seo/crawl-spec.md`; fixture site `api/test/fixtures/crawl/fixture-server.ts`; tests `api/test/crawl.int-spec.ts`, `api/src/agents/seo/crawl/findings.spec.ts`.
@@ -331,8 +341,26 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Fixtures:** `api/test/fixtures/sites/static` and `spa` (small git repos for manual discovery in `docs/verification/WI-3022.md`).
 - **Tests:** `api/src/agents/seo/*.spec.ts` (pack, guard, safety, discovery, headline).
 
+## Declining pages (SE-139)
+
+- **Code:** `api/src/agents/seo/declines/` (`find-declines.ts` decides, `tools.ts` has `seo.rankings_declines`). Seed task `review_declining_page` reviews one page and does not edit.
+- **Rule:** the tool is no evidence for an edit. The guard still needs a `seo.onpage_*` call for the page.
+- **Spec:** `docs/agents/seo/declines-spec.md`. **Tests:** `declines/find-declines.spec.ts`, `api/test/rankings-declines.int-spec.ts`.
+
+## AI assistants (SE-138)
+
+- **Code:** `crawl/ai-crawlers.ts` (list of AI crawlers with the page each name comes from, access per crawl into `seo_ai_crawlers`), `analytics/ai-assistants.ts` (which GA4 source is which assistant), `analytics/ai-visits.ts` (`seo_ai_visit_days`, and `seo_ai_visit_sources` and `seo_ai_visit_pages` for the view), `ai-visibility-view.ts` (seed view `ai-visibility`), all under `api/src/agents/seo/`.
+- **Rule:** add a crawler only from its provider's own documentation, and keep search and answers apart from model training.
+- **Tables:** `options.columns` of a table widget chooses its columns.
+- **Spec:** `docs/agents/seo/ai-visibility-spec.md`. **Tests:** `api/test/ai-visibility.int-spec.ts`, `crawl/robots.spec.ts`.
+
 ## Changelog
 
+- SE-131: Real proof required before a new page, owner questions with answers in the approvals queue, claim sources on repo approvals, and SDK `claimReviewer`, `services.readCommittedFile` and `services.requestApproval`.
+- SE-139: `seo.rankings_declines` finds pages that lose search traffic beyond the rest of the site, and the task `review_declining_page` reviews one.
+- SE-138: AI crawler access from `robots.txt` and visits from AI assistants, both in the `ai-visibility` view; `robots.txt` groups and wildcards follow Google's documentation.
+- SE-135: Search Console by device, country, search appearance and image search, brand words, `seo.search_*` report tools and the `review_search_data` task. Stored URL inspections (the whole HTTP answer) are now read correctly by the index report.
+- SE-134: Crawl findings `wrong-domain` and `www-redirect`, setting `acceptedHosts`, worst findings first in `seo.findings_list`, and a crawl that survives a sitemap on a dead host.
 - WI-3030: SEO authority module (links snapshot/diff, directory qualify, mentions, outreach and directory approval drafts, directory Chrome executor) and authority spec plus WI-3030 verification checklist.
 - WI-3029: New-page gap clustering, intent check tools, quality gate guard, weekly write_new_page eligibility, and new-page spec plus verification checklist.
 - WI-3028: On-page evidence tools, CTR gap and ranking helpers, `onpage-missing-evidence` guard with run tool evidence, and updated on-page seed task instructions.

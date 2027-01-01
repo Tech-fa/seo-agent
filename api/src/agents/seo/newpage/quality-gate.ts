@@ -1,4 +1,6 @@
 import type { PackGuardContext } from '../../../core/sdk';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { SeoDiscoveryProfile } from '../profile.types';
 import { pageRankKey } from '../onpage/evidence';
 import {
@@ -8,6 +10,7 @@ import {
   sitemapDiffListsPath,
   sitemapListsPath,
 } from './parse-content';
+import { isPageFile } from './page-files';
 import { evaluateNewPageQuality, type QualityRefusalReason } from './quality';
 import { SEO_NEWPAGE_QUALITY_RULE_ID, type NewPageDraftContent } from './types';
 
@@ -22,7 +25,7 @@ export function isNewPageChangeKind(changeKind: string | undefined): boolean {
   return NEW_PAGE_CHANGE_KINDS.has(changeKind);
 }
 
-function readProfile(ctx: PackGuardContext): SeoDiscoveryProfile | null {
+export function readProfile(ctx: PackGuardContext): SeoDiscoveryProfile | null {
   const raw = ctx.instanceProfile?.seoDiscovery?.value;
   if (!raw || typeof raw !== 'object') {
     return null;
@@ -30,12 +33,23 @@ function readProfile(ctx: PackGuardContext): SeoDiscoveryProfile | null {
   return raw as SeoDiscoveryProfile;
 }
 
-function targetPagePath(ctx: PackGuardContext): string | null {
+export function targetPagePath(ctx: PackGuardContext): string | null {
   const targets = ctx.guardSupplement?.proposeTargets;
-  if (Array.isArray(targets) && typeof targets[0] === 'string') {
-    return pageRankKey(targets[0]);
-  }
   const added = ctx.entries?.find((e) => e.change === 'added');
+  if (Array.isArray(targets) && typeof targets[0] === 'string') {
+    const paths = targets.map((target) => pageRankKey(String(target)));
+    const pages = readProfile(ctx)?.pages ?? [];
+    const existing = (path: string) =>
+      pages.some(
+        (page) =>
+          page.path === path &&
+          !ctx.entries?.some(
+            (e) => e.change === 'added' && page.sourceFiles.includes(e.path),
+          ),
+      );
+    // Links added to existing pages may be listed too; the new page is the one to check.
+    return (added && paths.find((path) => !existing(path))) ?? paths[0]!;
+  }
   if (added) {
     const profile = readProfile(ctx);
     const match = profile?.pages.find((p) =>
@@ -46,6 +60,40 @@ function targetPagePath(ctx: PackGuardContext): string | null {
     }
   }
   return null;
+}
+
+function isPage(
+  ctx: PackGuardContext,
+  profile: SeoDiscoveryProfile,
+  file: string,
+): boolean {
+  try {
+    const source = readFileSync(join(ctx.workspacePath, file), 'utf8');
+    return isPageFile(file, source, profile);
+  } catch {
+    return false;
+  }
+}
+
+/** Workspace path of the file that holds the new page. */
+export function newPageSourcePath(
+  ctx: PackGuardContext,
+  profile: SeoDiscoveryProfile,
+  pagePath: string,
+): string | null {
+  const added = (ctx.entries ?? []).filter((e) => e.change === 'added');
+  const entry =
+    added.find((e) => isPage(ctx, profile, e.path)) ??
+    added[0] ??
+    ctx.entries?.find((e) => e.change === 'modified');
+  if (!entry) {
+    return null;
+  }
+  const inventory = profile.pages.find((p) => p.path === pagePath);
+  return (
+    inventory?.sourceFiles[0] ??
+    (entry.change === 'added' ? entry.path : null)
+  );
 }
 
 function draftFromSupplement(
@@ -74,14 +122,7 @@ export function checkNewPageQualityGate(ctx: PackGuardContext): boolean {
   const newPage =
     injected ??
     (() => {
-      const entry = ctx.entries?.find((e) => e.change === 'added' || e.change === 'modified');
-      if (!entry) {
-        return null;
-      }
-      const inventory = profile.pages.find((p) => p.path === pagePath);
-      const source =
-        inventory?.sourceFiles[0] ??
-        (entry.change === 'added' ? entry.path : undefined);
+      const source = newPageSourcePath(ctx, profile, pagePath);
       if (!source) {
         return null;
       }
