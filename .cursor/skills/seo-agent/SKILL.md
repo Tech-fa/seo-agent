@@ -344,6 +344,13 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Tests:** `authority/links-diff.spec.ts`, `qualify.spec.ts`, `outreach-flow.spec.ts`.
 - **Platform:** `PackActionExecutorContext.services` (mail/browser/instances) and `seo.outreach` approval execution route through `MailService`.
 
+## Local business check (SE-133)
+
+- **Code:** `api/src/agents/seo/local-business/` — type lists (`schema-types.ts`), matching of phones, addresses and names (`normalize.ts`), what a page shows (`page-details.ts`), the site's own business (`businesses.ts`), the four findings (`checks.ts`, called from `computeFindings`).
+- **Guard:** `business-details-source` refuses contact details that are not on the site, in the crawl or in an owner message. `GitService` passes `siteContactDetails` and `ownerMessages`.
+- **Gotcha:** read `@type` with `typesOf`, never directly: it can be a list or a full URL.
+- **Spec:** `docs/agents/seo/local-business-spec.md`.
+
 ## SEO technical crawl (WI-3024)
 
 - **Code:** `api/src/agents/seo/crawl/` — cheerio HTML parse, `schema-rules.ts` (JSON-LD), robots + sitemap discovery, polite fetch (4 concurrent, 5 rps, `AgentPlatform-SEO-Crawler/1.0`), optional Chrome render when HTML has no title (`PackToolContext.services.browser`).
@@ -374,6 +381,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 ## Changelog
 
 - SE-136: Search Console totals by page and property, used by the headline, overview, weekly email, `rankings_query`, summary, important pages and verdicts; no 5,000-row limit on sums; share of clicks without a visible query.
+- SE-133: Local business check (schema.org subtypes, type lists, recommended details, differences between pages, Google Business Profile link, reviews of itself) and a guard against invented contact details.
 - SE-132: Lead tracking check (lead actions against GA4 key events), "not measured" instead of zero in tools, views and charts, and a guard against adding tracking code.
 - SE-144: A crawl settles only the findings a crawl raises, and an index decision settles its own.
 - SE-152: Short failures at Google (408, 429, 5xx) are retried, a used-up daily limit is not, and an email is only repeated after a 429.

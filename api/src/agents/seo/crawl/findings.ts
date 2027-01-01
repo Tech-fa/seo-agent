@@ -1,3 +1,4 @@
+import { checkLocalBusiness } from '../local-business/checks';
 import { validateJsonLdParsed } from './schema-rules';
 import type {
   CrawlFindingCategory,
@@ -15,6 +16,10 @@ const RECOMMENDATION_CATEGORIES = new Set<FindingCategory>([
   'status-code',
   'redirect-chain',
   'canonical-non-200',
+  'recommended-business-details',
+  'business-details-mismatch',
+  'google-business-profile-link',
+  'self-serving-reviews',
 ]);
 
 export function findingFingerprint(
@@ -184,6 +189,10 @@ export function computeFindings(params: {
         }),
       );
     }
+  }
+
+  for (const finding of checkLocalBusiness(pages)) {
+    findings.push(makeFinding({ crawlId, ...finding }));
   }
 
   return dedupeFindings(findings);
