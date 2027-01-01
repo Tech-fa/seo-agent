@@ -34,7 +34,7 @@ describe('daily Search Console pull for each agent and property', () => {
     listSites: async () => Object.keys(google),
     querySearchAnalytics: async ({ siteUrl, startDate, dimensions }) => {
       if (dimensions) {
-        // Only the breakdowns name their dimensions. These tests are about the main pull.
+        // The totals and the breakdowns name their dimensions. These tests are about the query rows.
         return [];
       }
       requests.push({ siteUrl, startDate });

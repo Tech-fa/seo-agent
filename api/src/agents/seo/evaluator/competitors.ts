@@ -1,5 +1,5 @@
 import type { IStoreService } from '../../../core/sdk';
-import { SEO_RANKINGS_COLLECTION } from '../search-console/types';
+import { findQueryRows } from '../search-console/totals';
 import { aggregateByQuery } from './metrics';
 
 /** Best other page for a query in baseline by impressions. */
@@ -11,15 +11,12 @@ export function topCompetingPage(params: {
   start: string;
   end: string;
 }): string | null {
-  const rows = params.store.find(SEO_RANKINGS_COLLECTION, {
-    instanceId: params.instanceId,
-    filters: [
-      { path: 'query', op: 'eq', value: params.query },
-      { path: 'date', op: 'gte', value: params.start },
-      { path: 'date', op: 'lte', value: params.end },
-    ],
-    limit: 5000,
-  });
+  const rows = findQueryRows(
+    params.store,
+    params.instanceId,
+    { start: params.start, end: params.end },
+    { query: params.query },
+  );
   const impressionsByPage = new Map<string, number>();
   for (const row of rows) {
     const page = String(row.page ?? '');
@@ -50,16 +47,12 @@ export function clicksForPageQuery(params: {
   start: string;
   end: string;
 }): number {
-  const rows = params.store.find(SEO_RANKINGS_COLLECTION, {
-    instanceId: params.instanceId,
-    filters: [
-      { path: 'page', op: 'eq', value: params.page },
-      { path: 'query', op: 'eq', value: params.query },
-      { path: 'date', op: 'gte', value: params.start },
-      { path: 'date', op: 'lte', value: params.end },
-    ],
-    limit: 5000,
-  });
+  const rows = findQueryRows(
+    params.store,
+    params.instanceId,
+    { start: params.start, end: params.end },
+    { page: params.page, query: params.query },
+  );
   const byQuery = aggregateByQuery(
     rows as Array<{
       query?: unknown;

@@ -1,16 +1,13 @@
 import type { PackToolContext, PackToolDefinition } from '../../../core/sdk';
 import { SEO_PAGES_COLLECTION } from '../crawl/persist';
-import { SEO_RANKINGS_COLLECTION } from '../search-console/types';
+import { findQueryRows, lastDays } from '../search-console/totals';
 import type { PageFactsRow } from '../onpage/types';
 import { findGapClusters } from './gaps';
 import { intentCheck } from './intent-check';
-import type { RankingInputRow } from './types';
+import { GAP_WINDOW_DAYS, type RankingInputRow } from './types';
 
 function loadRankings(ctx: PackToolContext): RankingInputRow[] {
-  const docs = ctx.store.find(SEO_RANKINGS_COLLECTION, {
-    filters: [{ path: 'instanceId', op: 'eq', value: ctx.instanceId }],
-    limit: 100_000,
-  });
+  const docs = findQueryRows(ctx.store, ctx.instanceId, lastDays(GAP_WINDOW_DAYS));
   return docs.map((doc) => ({
     page: String(doc.page ?? ''),
     query: String(doc.query ?? ''),

@@ -4,7 +4,7 @@ Pack implementation lives under `api/src/agents/seo/search-console/`.
 
 ## Pull
 
-- The `search-console-pull` job first does the main pull (page × query × date) of every agent, then the breakdowns of each.
+- The `search-console-pull` job first does the main pull (page × query × date, and the totals in `search-totals-spec.md`) of every agent, then the breakdowns of each.
 - One request asks for which days Google has data. When Google is up to three days later than usual, the periods end on its last day; after a longer gap the days count as days without traffic.
 - Four breakdowns, one request per day each: **device** (page × device), **country**, **appearance** (search appearance) and **image** (page, search type image). The others use search type web.
 - A first pull reads 56 days, enough to compare 28 days with the 28 before. Later pulls read the new days and the three before them. Days older than 90 are deleted.

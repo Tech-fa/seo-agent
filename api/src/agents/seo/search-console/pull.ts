@@ -4,7 +4,9 @@ import type {
 } from '../../../core/sdk';
 import { computeDataThrough } from './dates';
 import { pullWindow, storeRankingRows } from './rankings-store';
+import { storeTotals, totalsStartDate } from './totals';
 import type {
+  SearchAnalyticsQueryRequest,
   SearchAnalyticsRow,
   SearchConsoleClient,
   SeoRankingRow,
@@ -30,6 +32,24 @@ export function mapAnalyticsRows(rows: SearchAnalyticsRow[]): SeoRankingRow[] {
   });
 }
 
+async function queryAll(
+  client: SearchConsoleClient,
+  request: Pick<SearchAnalyticsQueryRequest, 'siteUrl' | 'startDate' | 'endDate' | 'dimensions'>,
+): Promise<SearchAnalyticsRow[]> {
+  let all: SearchAnalyticsRow[] = [];
+  for (;;) {
+    const page = await client.querySearchAnalytics({
+      ...request,
+      startRow: all.length,
+      rowLimit: SCROLL_ROW_LIMIT,
+    });
+    all = all.concat(page);
+    if (page.length < SCROLL_ROW_LIMIT) {
+      return all;
+    }
+  }
+}
+
 export async function pullSearchAnalytics(
   client: SearchConsoleClient,
   store: IStoreService,
@@ -51,39 +71,41 @@ export async function pullSearchAnalytics(
   );
   const endDate = dataThrough;
 
-  let startRow = 0;
-  const allRows: SeoRankingRow[] = [];
-  for (;;) {
-    const page = await client.querySearchAnalytics({
-      siteUrl: input.siteUrl,
-      startDate,
-      endDate,
-      startRow,
-      rowLimit: SCROLL_ROW_LIMIT,
-    });
-    if (page.length === 0) {
-      break;
-    }
-    allRows.push(...mapAnalyticsRows(page));
-    if (page.length < SCROLL_ROW_LIMIT) {
-      break;
-    }
-    startRow += page.length;
-  }
+  const { siteUrl, instanceId, workspaceId } = input;
+  const allRows = mapAnalyticsRows(await queryAll(client, { siteUrl, startDate, endDate }));
+  const totals = {
+    siteUrl,
+    startDate: totalsStartDate(store, instanceId, siteUrl, now),
+    endDate,
+  };
+  const pageRows = await queryAll(client, { ...totals, dimensions: ['page', 'date'] });
+  const siteRows = await queryAll(client, { ...totals, dimensions: ['date'] });
 
-  const settings = store.get('instances', input.instanceId)?.settings as
+  const settings = store.get('instances', instanceId)?.settings as
     | { searchConsoleProperty?: string }
     | undefined;
-  if (settings && settings.searchConsoleProperty !== input.siteUrl) {
+  // An empty setting names no other property: the next pull matches one again.
+  if (settings?.searchConsoleProperty && settings.searchConsoleProperty !== siteUrl) {
     throw new Error('The Search Console property was changed during the pull');
   }
-  storeRankingRows(store, {
-    instanceId: input.instanceId,
-    workspaceId: input.workspaceId,
-    property: input.siteUrl,
-    dataThrough,
-    isFirstRun,
-    rows: allRows,
+  // All or nothing, so the totals and the query rows always cover the same days.
+  store.transaction((tx) => {
+    storeRankingRows(tx, {
+      instanceId,
+      workspaceId,
+      property: siteUrl,
+      dataThrough,
+      isFirstRun,
+      rows: allRows,
+    });
+    storeTotals(tx, {
+      instanceId,
+      workspaceId,
+      property: siteUrl,
+      startDate: totals.startDate,
+      pageRows,
+      siteRows,
+    });
   });
   return { rowCount: allRows.length, dataThrough };
 }

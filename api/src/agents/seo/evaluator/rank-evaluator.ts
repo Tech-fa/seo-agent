@@ -4,7 +4,14 @@ import type {
   PackEvaluator,
 } from '../../../core/sdk';
 import { getPullState } from '../search-console/rankings-store';
-import { SEO_RANKINGS_COLLECTION } from '../search-console/types';
+import {
+  findPageRows,
+  findQueryRows,
+  hiddenShare,
+  totalsSource,
+  type DateRange,
+  type TotalsSource,
+} from '../search-console/totals';
 import {
   computeBaseline,
   pageUrlFromChange,
@@ -16,6 +23,7 @@ import {
 import { buildRankEvidence } from './evidence';
 import {
   aggregateByQuery,
+  aggregateRankingsRows,
   dailySeriesFromRows,
   toQueryMetrics,
 } from './metrics';
@@ -34,56 +42,27 @@ function baselineFromChange(change: PackChangeContext['change']): SeoRankBaselin
   return change.baseline as unknown as SeoRankBaseline;
 }
 
+/** One source for baseline and window alike, so that the two can be compared. */
 function pagePeriodTotals(params: {
   store: PackChangeContext['store'];
   instanceId: string;
   page: string;
-  start: string;
-  end: string;
-  queryFilter?: string[];
-}): { total: PeriodTotals; byQuery: Map<string, PeriodTotals> } {
-  const rows = params.store.find(SEO_RANKINGS_COLLECTION, {
-    instanceId: params.instanceId,
-    filters: [
-      { path: 'page', op: 'eq', value: params.page },
-      { path: 'date', op: 'gte', value: params.start },
-      { path: 'date', op: 'lte', value: params.end },
-    ],
-    limit: 5000,
-  });
+  range: DateRange;
+  source: TotalsSource;
+  queryFilter: string[];
+}): { total: PeriodTotals; byQuery: Map<string, PeriodTotals>; visibleClicks: number } {
+  const { store, instanceId, page, range, source, queryFilter } = params;
+  const queryRows = findQueryRows(store, instanceId, range, { page });
   const scoped =
-    params.queryFilter && params.queryFilter.length > 0
-      ? rows.filter((r) => params.queryFilter!.includes(String(r.query ?? '')))
-      : rows;
-  const byAgg = aggregateByQuery(
-    scoped as Array<{
-      query?: unknown;
-      clicks?: unknown;
-      impressions?: unknown;
-      position?: unknown;
-    }>,
-  );
-  const byQuery = new Map<string, PeriodTotals>();
-  let clicks = 0;
-  let impressions = 0;
-  let positionSum = 0;
-  for (const [query, totals] of byAgg) {
-    byQuery.set(query, {
-      clicks: totals.clicks,
-      impressions: totals.impressions,
-      position: totals.position,
-    });
-    clicks += totals.clicks;
-    impressions += totals.impressions;
-    positionSum += totals.position * totals.impressions;
-  }
+    queryFilter.length > 0
+      ? queryRows.filter((r) => queryFilter.includes(String(r.query ?? '')))
+      : queryRows;
   return {
-    total: {
-      clicks,
-      impressions,
-      position: impressions > 0 ? positionSum / impressions : 0,
-    },
-    byQuery,
+    total: aggregateRankingsRows(
+      source === 'totals' ? findPageRows(store, instanceId, range, source, page) : scoped,
+    ),
+    byQuery: aggregateByQuery(scoped),
+    visibleClicks: aggregateRankingsRows(queryRows).clicks,
   };
 }
 
@@ -118,37 +97,33 @@ async function buildVerdict(
   });
   excluded.add(baseline.page);
 
-  const controlBaseline = controlTotalsForRange({
-    store: ctx.store,
-    instanceId: ctx.instanceId,
-    startDate: baselineStart,
-    endDate: baselineEnd,
-    excludePages: excluded,
-  });
-  const controlWindow = controlTotalsForRange({
-    store: ctx.store,
-    instanceId: ctx.instanceId,
-    startDate: windowStart,
-    endDate: windowEnd,
-    excludePages: excluded,
-  });
+  const source = totalsSource(ctx.store, ctx.instanceId, baselineStart);
+  // A new page is judged by the clicks other pages lose on its queries, so its
+  // control has to come from query rows too.
+  const controlSource = kind === 'newPage' ? 'queries' : source;
+  const baselineRange = { start: baselineStart, end: baselineEnd };
+  const windowRange = { start: windowStart, end: windowEnd };
+  const controlTotals = (range: DateRange): PeriodTotals =>
+    controlTotalsForRange({
+      store: ctx.store,
+      instanceId: ctx.instanceId,
+      startDate: range.start,
+      endDate: range.end,
+      excludePages: excluded,
+      source: controlSource,
+    });
+  const controlBaseline = controlTotals(baselineRange);
+  const controlWindow = controlTotals(windowRange);
 
-  const pageBaseline = pagePeriodTotals({
+  const page = {
     store: ctx.store,
     instanceId: ctx.instanceId,
     page: baseline.page,
-    start: baselineStart,
-    end: baselineEnd,
+    source,
     queryFilter: baseline.trackedQueryStrings,
-  });
-  const pageWindow = pagePeriodTotals({
-    store: ctx.store,
-    instanceId: ctx.instanceId,
-    page: baseline.page,
-    start: windowStart,
-    end: windowEnd,
-    queryFilter: baseline.trackedQueryStrings,
-  });
+  };
+  const pageBaseline = pagePeriodTotals({ ...page, range: baselineRange });
+  const pageWindow = pagePeriodTotals({ ...page, range: windowRange });
 
   const perQuery: QueryEvidence[] = baseline.queries.map((q) => {
     const windowMetrics = pageWindow.byQuery.get(q.query) ?? {
@@ -171,22 +146,14 @@ async function buildVerdict(
     };
   });
 
-  const seriesRows = ctx.store.find(SEO_RANKINGS_COLLECTION, {
-    instanceId: ctx.instanceId,
-    filters: [
-      { path: 'page', op: 'eq', value: baseline.page },
-      { path: 'date', op: 'gte', value: baselineStart },
-      { path: 'date', op: 'lte', value: windowEnd },
-    ],
-    limit: 5000,
-  });
   const dailySeries = dailySeriesFromRows(
-    seriesRows as Array<{
-      date?: unknown;
-      clicks?: unknown;
-      impressions?: unknown;
-      position?: unknown;
-    }>,
+    findPageRows(
+      ctx.store,
+      ctx.instanceId,
+      { start: baselineStart, end: windowEnd },
+      source,
+      baseline.page,
+    ),
   );
 
   const existingPages =
@@ -254,6 +221,14 @@ async function buildVerdict(
     dailySeries,
     control: { baseline: controlBaseline, window: controlWindow },
     page: { baseline: pageBaseline.total, window: pageWindow.total },
+    source: { page: source, control: controlSource },
+    hiddenClickShare:
+      source === 'totals'
+        ? {
+            baseline: hiddenShare(pageBaseline.total.clicks, pageBaseline.visibleClicks),
+            window: hiddenShare(pageWindow.total.clicks, pageWindow.visibleClicks),
+          }
+        : undefined,
     verdict,
   });
 

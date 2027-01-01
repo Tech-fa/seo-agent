@@ -1,5 +1,4 @@
 import type {
-  JsonPathFilter,
   PackToolContext,
   PackToolDefinition,
 } from '../../../core/sdk';
@@ -9,10 +8,17 @@ import {
   recordInspectCall,
 } from './inspect-quota';
 import { createGoogleSearchConsoleClient } from './pull';
+import { aggregateRankingsRows } from '../evaluator/metrics';
 import { getPullState } from './rankings-store';
 import {
+  findPageRows,
+  findQueryRows,
+  findSiteRows,
+  hiddenShare,
+  totalsSource,
+} from './totals';
+import {
   MAX_URL_INSPECTIONS_PER_DAY,
-  SEO_RANKINGS_COLLECTION,
 } from './types';
 
 function requireConnections(ctx: PackToolContext) {
@@ -38,11 +44,18 @@ async function resolveProperty(
   throw new Error('Search Console property is not set for this instance');
 }
 
+const SOURCE_NOTES = {
+  totals: 'Full totals from Google. Page totals do not add up to the property total.',
+  query: 'Google leaves out days on which few people searched this.',
+  queries:
+    'Too low: no totals are stored for the whole period, so this adds up the queries Google names.',
+};
+
 export const searchConsoleTools: PackToolDefinition[] = [
   {
     name: 'rankings_query',
     description:
-      'Aggregate Search Console rankings (clicks, impressions, CTR, position) for a page and/or query in a date range. Results include data freshness.',
+      'Aggregate Search Console rankings (clicks, impressions, CTR, position) for a page and/or query in a date range. Without a query these are the full totals of the page or the property, and hiddenClickShare is the part of the clicks for which Google does not name the query. Results include data freshness.',
     readOnly: true,
     shareable: true,
     inputSchema: {
@@ -63,33 +76,20 @@ export const searchConsoleTools: PackToolDefinition[] = [
         startDate: string;
         endDate: string;
       };
-      const filters: JsonPathFilter[] = [
-        { path: 'date', op: 'gte', value: params.startDate },
-        { path: 'date', op: 'lte', value: params.endDate },
-      ];
-      if (params.page) {
-        filters.push({ path: 'page', op: 'eq', value: params.page });
-      }
-      if (params.query) {
-        filters.push({ path: 'query', op: 'eq', value: params.query });
-      }
-      const rows = ctx.store.find(SEO_RANKINGS_COLLECTION, {
-        instanceId: ctx.instanceId,
-        filters,
-        limit: 5000,
-      });
-      let clicks = 0;
-      let impressions = 0;
-      let weightedPosition = 0;
-      for (const row of rows) {
-        const c = Number(row.clicks ?? 0);
-        const imp = Number(row.impressions ?? 0);
-        clicks += c;
-        impressions += imp;
-        weightedPosition += Number(row.position ?? 0) * imp;
-      }
+      const range = { start: params.startDate, end: params.endDate };
+      const source = params.query
+        ? 'queries'
+        : totalsSource(ctx.store, ctx.instanceId, params.startDate);
+      const visibleRows = findQueryRows(ctx.store, ctx.instanceId, range, params);
+      const rows =
+        source === 'queries'
+          ? visibleRows
+          : params.page
+            ? findPageRows(ctx.store, ctx.instanceId, range, source, params.page)
+            : findSiteRows(ctx.store, ctx.instanceId, range, source);
+      const { clicks, impressions, position } = aggregateRankingsRows(rows);
       const ctr = impressions > 0 ? clicks / impressions : 0;
-      const position = impressions > 0 ? weightedPosition / impressions : 0;
+      const visibleClicks = aggregateRankingsRows(visibleRows).clicks;
       const state = getPullState(ctx.store, ctx.instanceId);
       const dataThrough =
         state.dataThrough ??
@@ -105,6 +105,11 @@ export const searchConsoleTools: PackToolDefinition[] = [
         ctr,
         position,
         rowCount: rows.length,
+        source,
+        ...(source === 'totals'
+          ? { visibleQueryClicks: visibleClicks, hiddenClickShare: hiddenShare(clicks, visibleClicks) }
+          : {}),
+        sourceNote: SOURCE_NOTES[params.query ? 'query' : source],
         dataThrough,
         freshnessNote:
           dataThrough != null

@@ -89,7 +89,8 @@ export function executeViewQuery(
     workspaceId,
     instanceId,
     filters,
-    limit: query.groupBy ? MAX_QUERY_ROWS : fetchLimit,
+    // A sum over a part of the rows would be wrong without anyone noticing.
+    limit: query.groupBy ? undefined : fetchLimit,
   });
 
   if (!query.groupBy) {

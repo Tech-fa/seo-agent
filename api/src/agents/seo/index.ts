@@ -302,7 +302,18 @@ const seoPack = defineAgentPack({
     },
   ],
   viewableCollections: [
-    { name: 'rankings', description: 'Search Console page × query × date' },
+    {
+      name: 'rankings',
+      description: 'Search Console page × query × date, without the queries Google hides',
+    },
+    {
+      name: 'site_totals',
+      description: 'Search Console totals of the property by date, hidden queries included',
+    },
+    {
+      name: 'page_totals',
+      description: 'Search Console page × date, hidden queries included',
+    },
     { name: 'findings', description: 'Technical SEO findings' },
     { name: 'index_state', description: 'URL index inspection snapshots' },
     { name: 'index_coverage', description: 'Index coverage reports' },

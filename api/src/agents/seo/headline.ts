@@ -1,4 +1,5 @@
 import type { IStoreService } from '../../core/sdk';
+import { findSiteRows, lastDays, totalsSource } from './search-console/totals';
 
 export interface SeoHeadlineMetric {
   label: string;
@@ -56,10 +57,10 @@ export function computeSeoHeadline(
   instanceId: string,
   now = new Date(),
 ): SeoHeadlineMetric {
-  const docs = store.find('seo_rankings', {
-    filters: [{ path: 'instanceId', op: 'eq', value: instanceId }],
-    limit: 100_000,
-  });
-  const rows = docs.map((doc) => doc as RankingDoc);
-  return computeSeoHeadlineFromRows(rows, now);
+  const range = lastDays(57, now);
+  const source = totalsSource(store, instanceId, range.start);
+  return computeSeoHeadlineFromRows(
+    findSiteRows(store, instanceId, range, source) as RankingDoc[],
+    now,
+  );
 }
