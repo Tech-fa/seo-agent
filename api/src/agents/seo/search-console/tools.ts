@@ -73,7 +73,11 @@ export const searchConsoleTools: PackToolDefinition[] = [
       if (params.query) {
         filters.push({ path: 'query', op: 'eq', value: params.query });
       }
-      const rows = ctx.store.find(SEO_RANKINGS_COLLECTION, { filters, limit: 5000 });
+      const rows = ctx.store.find(SEO_RANKINGS_COLLECTION, {
+        instanceId: ctx.instanceId,
+        filters,
+        limit: 5000,
+      });
       let clicks = 0;
       let impressions = 0;
       let weightedPosition = 0;
