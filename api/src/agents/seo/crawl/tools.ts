@@ -7,7 +7,7 @@ import type { CrawlDeps, FetchResponse, SeoFindingDocument } from './types';
 import { SEO_CRAWL_USER_AGENT } from './types';
 import {
   loadCurrentCrawlId,
-  loadPreviousFindings,
+  loadCrawlFindings,
   persistCrawlResult,
   SEO_FINDINGS_COLLECTION,
 } from './persist';
@@ -111,7 +111,7 @@ export const seoCrawlTools: PackToolDefinition[] = [
     handler: async (ctx) => {
       const domain = readDomain(ctx);
       const previousCrawlId = loadCurrentCrawlId(ctx.store);
-      const previousFindings = loadPreviousFindings(ctx.store);
+      const previousFindings = loadCrawlFindings(ctx.store);
       const deps = createCrawlDepsFromContext(ctx);
       const result = await runSeoCrawl({
         domain,
@@ -141,10 +141,10 @@ export const seoCrawlTools: PackToolDefinition[] = [
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     readOnly: true,
     handler: async (ctx) => {
-      const findings = ctx.store.find(SEO_FINDINGS_COLLECTION, { limit: 5000 });
-      const open = findings.filter((f) => (f as { state?: string }).state === 'open');
-      const fixed = findings.filter((f) => (f as { state?: string }).state === 'fixed');
-      return { open: open.length, resolved: fixed.length, findings: leadTrackingFindingLast(open).slice(0, 50) };
+      const findings = loadCrawlFindings(ctx.store);
+      const open = findings.filter((f) => f.state === 'open');
+      const fixed = findings.filter((f) => f.state === 'fixed');
+      return { open: open.length, resolved: fixed.length, findings: open.slice(0, 50) };
     },
   },
   {

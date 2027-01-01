@@ -20,21 +20,29 @@ export type RecommendationCategory =
   | 'robots'
   | 'status-code';
 
+/** What a crawl checks. It settles only these; other checks own the rest. */
+export const CRAWL_FINDING_CATEGORIES = [
+  'duplicate-title',
+  'missing-description',
+  'broken-internal-link',
+  'redirect-chain',
+  'canonical-non-200',
+  'invalid-jsonld',
+  'robots',
+  'wrong-domain',
+  'www-redirect',
+] as const;
+
+export type CrawlFindingCategory = (typeof CRAWL_FINDING_CATEGORIES)[number];
+
 export type FindingCategory =
-  | 'duplicate-title'
-  | 'missing-description'
-  | 'broken-internal-link'
-  | 'redirect-chain'
-  | 'canonical-non-200'
-  | 'invalid-jsonld'
+  | CrawlFindingCategory
   | 'index-exclude'
   | 'mobile-horizontal-overflow'
   | 'mobile-tiny-text'
   | 'cwv-lcp'
   | 'cwv-inp'
   | 'cwv-cls'
-  | 'wrong-domain'
-  | 'www-redirect'
   | typeof LEAD_TRACKING_FINDING_CATEGORY
   | RecommendationCategory;
 

@@ -24,7 +24,7 @@ The comparison runs after either one changes and is stored in `seo_lead_tracking
 
 One `lead-tracking-missing` finding per site, medium, always a recommendation. Its evidence lists each action with its pages (at most 20 actions and 20 pages each, with the full `leadActionCount` and `pageCount`) and how to fix it. When GA4 already receives an event such as `form_submit`, the fix is to mark it as a key event, with no code.
 
-A crawl alone cannot settle this finding, so `seo.crawl_run` does not count it as new or resolved. `seo.crawl_diff` and `seo.findings_list` put it last and in brief: tool answers are cut at 2,000 characters.
+A crawl alone cannot settle this finding, so `seo.crawl_run` does not count it as new or resolved and `seo.crawl_diff` does not list it. `seo.findings_list` puts it last and in brief: tool answers are cut at 2,000 characters.
 
 ## The agent does not add tracking code
 

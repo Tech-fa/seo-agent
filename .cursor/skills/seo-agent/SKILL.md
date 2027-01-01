@@ -300,7 +300,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Code:** `api/src/agents/seo/lead-tracking/` — `leadActions` on crawled pages, daily GA4 event report (`analytics/key-event-check.ts`), one `lead-tracking-missing` recommendation per site, `seo_lead_tracking` record, tool `seo.lead_tracking_report`.
 - **Not measured:** never show a zero key-event count raw; use `shownKeyEvents` in tools and `unmeasuredFields` on viewable collections for views.
 - **Guard:** `tracking-code-add` refuses adding tracking code to an existing file.
-- **Gotcha:** `loadPreviousFindings` leaves this finding out, so a crawl neither resolves nor deletes it.
+- **Gotcha:** this finding is not in `CRAWL_FINDING_CATEGORIES`, so a crawl neither resolves nor deletes it.
 - **Spec:** `docs/agents/seo/lead-tracking-spec.md`.
 
 ## Index coverage (WI-3026)
@@ -341,6 +341,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 - **Code:** `api/src/agents/seo/crawl/` — cheerio HTML parse, `schema-rules.ts` (JSON-LD), robots + sitemap discovery, polite fetch (4 concurrent, 5 rps, `AgentPlatform-SEO-Crawler/1.0`), optional Chrome render when HTML has no title (`PackToolContext.services.browser`).
 - **Store:** `seo_crawls`, `seo_pages`, `seo_findings` (fingerprints, diff new/resolved, `recommendation` for guard-forbidden categories).
+- **Rule:** a new category that the crawl raises goes in `CRAWL_FINDING_CATEGORIES` (`crawl/types.ts`). A crawl loads, settles and replaces only those; every other check settles its own findings.
 - **Wrong domain:** `addresses.ts` reads Open Graph, Twitter and JSON-LD addresses, `wrong-domain.ts` groups them by host and checks the `www` redirect, `resolve-host.ts` asks DNS. Tests pass `deps.resolveHost`; without it no host is reported as missing. The owner accepts hosts with the setting `acceptedHosts`.
 - **Tools:** `seo.crawl_run`, `seo.crawl_diff`, `seo.findings_list`; seed view `technical-findings` (table of open findings).
 - **SDK:** `PackToolContext` includes `profile` and optional `services.browser` (wired from `ToolsService`).
@@ -366,6 +367,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 ## Changelog
 
 - SE-132: Lead tracking check (lead actions against GA4 key events), "not measured" instead of zero in tools, views and charts, and a guard against adding tracking code.
+- SE-144: A crawl settles only the findings a crawl raises, and an index decision settles its own.
 - SE-152: Short failures at Google (408, 429, 5xx) are retried, a used-up daily limit is not, and an email is only repeated after a 429.
 - SE-131: Real proof required before a new page, owner questions with answers in the approvals queue, claim sources on repo approvals, and SDK `claimReviewer`, `services.readCommittedFile` and `services.requestApproval`.
 - SE-139: `seo.rankings_declines` finds pages that lose search traffic beyond the rest of the site, and the task `review_declining_page` reviews one.

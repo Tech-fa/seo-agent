@@ -13,7 +13,7 @@ Pack implementation lives under `api/src/agents/seo/crawl/`.
 - Per URL stores: status, redirect chain, canonical, meta robots, `X-Robots-Tag`, title, meta description, H1, headings, internal links (with anchor text), JSON-LD blocks, and lead actions (`tel:` and `mailto:` links, forms; see `lead-tracking-spec.md`).
 - Raises findings for duplicate/missing descriptions (200 pages), broken internal links, redirect chains over one hop, canonicals targeting non-200 URLs on the same host, and invalid JSON-LD (parse errors or missing required fields for common types in `schema-rules.ts`).
 - Guard-forbidden fix areas (`canonical`, `redirect`, `noindex`, `robots`, `status-code`) are stored as **recommendations** (`recommendation: true`).
-- Each crawl is diffed with the previous crawl: fixed (resolved) and new findings by stable `fingerprint`.
+- Each crawl is diffed with the previous crawl: fixed (resolved) and new findings by stable `fingerprint`. Only the categories a crawl raises (`CRAWL_FINDING_CATEGORIES`) are compared. Findings of other checks, such as Core Web Vitals, mobile layout and index decisions, stay as they are, and `seo.crawl_diff` does not list them. An index decision settles the `index-exclude` finding of its URL itself.
 - `robots.txt` is read as Google documents it: groups for the same crawler count together, `*` and `$` work in rules, the longest rule wins and allow wins a tie.
 - Links and canonicals to pages that `robots.txt` keeps the crawl out of are not reported as broken, because nothing is known about them.
 - Checks which AI crawlers may read the site: see `ai-visibility-spec.md`.

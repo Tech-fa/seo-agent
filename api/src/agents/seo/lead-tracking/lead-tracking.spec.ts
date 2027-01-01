@@ -377,19 +377,17 @@ describe('lead tracking', () => {
         url: 'https://example.com/a',
         evidence: {},
       });
-      for (const name of ['crawl_diff', 'findings_list']) {
-        const found = (await tool(name)).findings as SeoFindingDocument[];
-        expect(found.map((f) => f.category)).toEqual([
-          'broken-internal-link',
-          'lead-tracking-missing',
-        ]);
-        expect(found[1]!.evidence.leadActions).toEqual([
-          { ...FORM, pageCount: 60, pages: expect.arrayContaining([]) },
-          { ...PHONE, pageCount: 60, pages: expect.arrayContaining([]) },
-        ]);
-        for (const action of found[1]!.evidence.leadActions as { pages: string[] }[]) {
-          expect(action.pages).toHaveLength(3);
-        }
+      const found = (await tool('findings_list')).findings as SeoFindingDocument[];
+      expect(found.map((f) => f.category)).toEqual([
+        'broken-internal-link',
+        'lead-tracking-missing',
+      ]);
+      expect(found[1]!.evidence.leadActions).toEqual([
+        { ...FORM, pageCount: 60, pages: expect.arrayContaining([]) },
+        { ...PHONE, pageCount: 60, pages: expect.arrayContaining([]) },
+      ]);
+      for (const action of found[1]!.evidence.leadActions as { pages: string[] }[]) {
+        expect(action.pages).toHaveLength(3);
       }
       expect(
         (findings().find((f) => f.category === 'lead-tracking-missing')!.evidence
