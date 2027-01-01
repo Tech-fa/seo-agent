@@ -1,3 +1,4 @@
+import type { AiCrawlerAccess } from './ai-crawlers';
 import type { HostStatus } from './wrong-domain';
 
 export const SEO_CRAWL_USER_AGENT = 'AgentPlatform-SEO-Crawler/1.0';
@@ -145,6 +146,7 @@ export interface CrawlResult {
   crawl: SeoCrawlRecord;
   pages: PageFacts[];
   findings: SeoFindingDocument[];
+  aiCrawlers: AiCrawlerAccess[];
   diff: FindingDiffResult;
 }
 

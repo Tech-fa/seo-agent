@@ -1,4 +1,5 @@
 import type { IStoreService } from '../../../core/sdk';
+import { SEO_AI_CRAWLERS_COLLECTION } from './ai-crawlers';
 import type { CrawlResult, SeoFindingDocument, SeoPageDocument } from './types';
 
 export const SEO_CRAWLS_COLLECTION = 'seo_crawls';
@@ -40,6 +41,13 @@ export function persistCrawlResult(
     store.put(SEO_PAGES_COLLECTION, { ...doc, id } as Record<string, unknown> & {
       id: string;
     });
+  }
+
+  for (const doc of store.find(SEO_AI_CRAWLERS_COLLECTION, {})) {
+    store.delete(SEO_AI_CRAWLERS_COLLECTION, doc.id);
+  }
+  for (const row of result.aiCrawlers) {
+    store.put(SEO_AI_CRAWLERS_COLLECTION, { ...row, id: `${result.crawl.id}:${row.crawler}` });
   }
 
   const existing = store.find(SEO_FINDINGS_COLLECTION, { limit: 5000 });

@@ -340,8 +340,16 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Fixtures:** `api/test/fixtures/sites/static` and `spa` (small git repos for manual discovery in `docs/verification/WI-3022.md`).
 - **Tests:** `api/src/agents/seo/*.spec.ts` (pack, guard, safety, discovery, headline).
 
+## AI assistants (SE-138)
+
+- **Code:** `crawl/ai-crawlers.ts` (list of AI crawlers with the page each name comes from, access per crawl into `seo_ai_crawlers`), `analytics/ai-assistants.ts` (which GA4 source is which assistant), `analytics/ai-visits.ts` (`seo_ai_visit_days`, and `seo_ai_visit_sources` and `seo_ai_visit_pages` for the view), `ai-visibility-view.ts` (seed view `ai-visibility`), all under `api/src/agents/seo/`.
+- **Rule:** add a crawler only from its provider's own documentation, and keep search and answers apart from model training.
+- **Tables:** `options.columns` of a table widget chooses its columns.
+- **Spec:** `docs/agents/seo/ai-visibility-spec.md`. **Tests:** `api/test/ai-visibility.int-spec.ts`, `crawl/robots.spec.ts`.
+
 ## Changelog
 
+- SE-138: AI crawler access from `robots.txt` and visits from AI assistants, both in the `ai-visibility` view; `robots.txt` groups and wildcards follow Google's documentation.
 - SE-135: Search Console by device, country, search appearance and image search, brand words, `seo.search_*` report tools and the `review_search_data` task. Stored URL inspections (the whole HTTP answer) are now read correctly by the index report.
 - SE-134: Crawl findings `wrong-domain` and `www-redirect`, setting `acceptedHosts`, worst findings first in `seo.findings_list`, and a crawl that survives a sitemap on a dead host.
 - WI-3030: SEO authority module (links snapshot/diff, directory qualify, mentions, outreach and directory approval drafts, directory Chrome executor) and authority spec plus WI-3030 verification checklist.
