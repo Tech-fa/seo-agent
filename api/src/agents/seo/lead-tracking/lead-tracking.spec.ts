@@ -709,7 +709,7 @@ describe('lead tracking', () => {
       expect(asked.map((a) => a.property)).toEqual(['properties/1', 'properties/2']);
     });
 
-    it('keeps the last answer and still pulls sessions when the event report fails', async () => {
+    it('keeps the last answer and still pulls sessions when the event report fails, and reports it', async () => {
       events = [{ name: 'generate_lead', count: 1, keyEvents: 1 }];
       await sync();
       client.runEventReport = async () => {
@@ -717,7 +717,7 @@ describe('lead tracking', () => {
       };
       const pull = jest.spyOn(client, 'runLandingPageReport');
       jest.setSystemTime(TOMORROW);
-      await sync();
+      await expect(sync()).rejects.toThrow('quota');
       expect(status()).toBe('tracked');
       expect(pull).toHaveBeenCalled();
     });
@@ -740,7 +740,7 @@ describe('lead tracking', () => {
       store.patch('instances', scope.instanceId, {
         settings: { ga4Property: 'properties/2' },
       });
-      await sync();
+      await expect(sync()).rejects.toThrow('forbidden');
       expect(status()).toBe('not_checked');
       const { rows } = await tool('analytics_query');
       expect(rows).toEqual([

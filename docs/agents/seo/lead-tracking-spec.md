@@ -5,7 +5,7 @@ Many sites record page views only. Zero key events then reads as "this page brin
 ## What is compared
 
 1. **Lead actions on the site.** Every crawled page stores `leadActions`: `tel:` links, `mailto:` links (also those Cloudflare hides) and forms. A number or address written in several ways is one action. A form counts when a visitor writes about themselves in it. Search, sign-in, password reset and comment forms do not count, nor do forms with only drop-downs, tick boxes, amounts, price filters or coupon codes.
-2. **Key events in GA4.** Job `ga4-analytics-pull` asks once a day for every event name with its count and its key events, over 28 days, today included. When GA4 fails, the last answer for the same property stays for 7 days.
+2. **Key events in GA4.** Job `ga4-analytics-pull` asks once a day for every event name with its count and its key events, over 28 days, today included. When GA4 fails, the last answer for the same property stays for 7 days. The sessions pull still runs, and the job reports the failure at the end.
 
 When a crawl cannot read a page that carried a lead action (403, 429 or 5xx), what was known stays, so an outage does not settle the finding.
 

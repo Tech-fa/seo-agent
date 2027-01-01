@@ -81,7 +81,11 @@ export async function syncGa4Analytics(
 
     const now = new Date();
     const input = { instanceId, workspaceId, property, domainValue: domain, now };
-    await checkKeyEvents(client, store, input);
+    try {
+      await checkKeyEvents(client, store, input);
+    } catch (error) {
+      failure ??= error instanceof Error ? error : new Error(String(error));
+    }
 
     if (areAiVisitsDue(store, instanceId, property, now)) {
       try {

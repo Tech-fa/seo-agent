@@ -20,7 +20,8 @@ function counts(
 
 /**
  * Asks GA4, once a day, which events it received in the last 28 days, today
- * included. When GA4 fails, the last answer for the same property stays.
+ * included. When GA4 fails this throws, the last answer for the same property
+ * stays, and the next run asks again.
  */
 export async function checkKeyEvents(
   client: Pick<Ga4Client, 'runEventReport'>,
@@ -38,17 +39,11 @@ export async function checkKeyEvents(
 
   const windowStart = formatIsoDate(addDays(now, 1 - LEAD_TRACKING_WINDOW_DAYS));
   const windowEnd = formatIsoDate(now);
-  let rows: Ga4EventRow[];
-  try {
-    rows = await client.runEventReport({
-      property,
-      startDate: windowStart,
-      endDate: windowEnd,
-    });
-  } catch {
-    // The sessions pull must still run; this is asked again on the next run.
-    return;
-  }
+  const rows = await client.runEventReport({
+    property,
+    startDate: windowStart,
+    endDate: windowEnd,
+  });
   refreshLeadTracking(
     store,
     { workspaceId, instanceId },
