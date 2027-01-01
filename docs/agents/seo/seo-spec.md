@@ -15,7 +15,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 | ID | Requirement | P |
 |---|---|---|
 | FR-SEO-PACK-01 | The pack manifest shall require a git workspace with an origin, the Google connection with Search Console and Analytics read-only scopes, and the platform's browser, mail and git capabilities. | M |
-| FR-SEO-PACK-02 | The settings schema shall hold: Search Console property, GA4 property, brand words, budgets (page changes per day, new pages per week, outreach per day, indexing requests per day), measurement thresholds, and approval defaults (page change auto; new page, directory submission and outreach approve; request indexing auto). | M |
+| FR-SEO-PACK-02 | The settings schema shall hold: Search Console property, GA4 property, brand words, accepted hosts, budgets (page changes per day, new pages per week, outreach per day, indexing requests per day), measurement thresholds, and approval defaults (page change auto; new page, directory submission and outreach approve; request indexing auto). | M |
 | FR-SEO-PACK-03 | The pack shall seed the task catalog of section 3 and register summary providers for rankings, findings, index state, changes under observation and the contact ledger. | M |
 | FR-SEO-PACK-04 | The pack's headline metric for the home screen is 28-day organic clicks with the trend against the previous 28 days. | S |
 
@@ -52,6 +52,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 | FR-SEO-TECH-04 | Each crawl is diffed against the previous one into new and resolved findings. | M |
 | FR-SEO-TECH-05 | Findings have severity, URL, evidence and state (open, fixed, accepted); findings the guard forbids fixing (canonical, redirect, noindex, robots, server status) are recommendations to you. | M |
 | FR-SEO-TECH-06 | Page experience checks mobile rendering (screenshot at 390 × 844, overflow and tiny text) and Core Web Vitals for the important URLs. | S |
+| FR-SEO-TECH-08 | The crawl compares the addresses the site gives for itself (canonical, Open Graph, Twitter, JSON-LD, sitemap, `robots.txt`) with the profile's domain, and checks that the other `www` form redirects to it in one step. It reports one finding per wrong host, higher when the host does not exist; the owner can accept a host in the settings. | M |
 
 ### 2.4 Index coverage (IDX)
 

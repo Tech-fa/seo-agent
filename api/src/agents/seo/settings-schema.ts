@@ -13,6 +13,14 @@ export const seoSettingsSchema = {
       description:
         'Names people search for when they already know the business, one in each field, such as Acme Roofing and a common misspelling. They split brand searches from the others.',
     },
+    acceptedHosts: {
+      type: 'array',
+      items: { type: 'string' },
+      default: [],
+      title: 'Accepted hosts',
+      description:
+        'Other hosts this site may name as its own address, such as shop.example.com, one in each field. The next crawl no longer reports them as a wrong domain.',
+    },
     budgets: {
       type: 'object',
       additionalProperties: false,
