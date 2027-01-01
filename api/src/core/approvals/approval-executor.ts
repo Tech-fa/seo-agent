@@ -8,6 +8,7 @@ import {
   REPO_CHANGE_ACTION_TYPE,
 } from './platform-action-types';
 import type { ChangeRevertDraft } from './approval.types';
+import { MailPolicyError } from '../mail/mail.errors';
 import type { MailService } from '../mail/mail.service';
 import type { OutboundMailDraft } from '../mail/mail.service.interface';
 import type { BrowserService } from '../browser/browser.service';
@@ -229,11 +230,22 @@ async function executeMailSend(
   deps: ApprovalExecutorDeps,
 ): Promise<ApprovalExecutionResult> {
   const kindId = resolveKindId(approval, deps.store);
-  const { messageId } = await deps.mail.sendOutboundDraft({
-    workspaceId: approval.workspaceId,
-    instanceId: approval.instanceId,
-    kindId,
-    draft: approval.draft as OutboundMailDraft,
-  });
-  return { ok: true, patch: { status: 'executed', messageId } };
+  try {
+    const { messageId } = await deps.mail.sendOutboundDraft({
+      workspaceId: approval.workspaceId,
+      instanceId: approval.instanceId,
+      kindId,
+      draft: approval.draft as OutboundMailDraft,
+    });
+    return { ok: true, patch: { status: 'executed', messageId } };
+  } catch (error) {
+    // Trying again cannot help, and a throw here would stop every later pass.
+    if (error instanceof MailPolicyError) {
+      return {
+        ok: false,
+        patch: { status: 'failed', executionDetail: error.message },
+      };
+    }
+    throw error;
+  }
 }

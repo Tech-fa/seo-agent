@@ -9,7 +9,9 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 
 export function indexStatusResult(inspection: unknown): Record<string, unknown> | null {
   const root = asRecord(inspection);
-  const data = asRecord(root?.inspectionResult) ?? root;
+  // The Search Console client returns the whole HTTP answer, with the result in `data`.
+  const body = asRecord(root?.data) ?? root;
+  const data = asRecord(body?.inspectionResult) ?? body;
   return asRecord(data?.indexStatusResult);
 }
 
@@ -29,6 +31,12 @@ export function pageFetchState(inspection: unknown): string | null {
   const status = indexStatusResult(inspection);
   const state = status?.pageFetchState;
   return typeof state === 'string' ? state : null;
+}
+
+export function lastCrawlTime(inspection: unknown): string | null {
+  const status = indexStatusResult(inspection);
+  const time = status?.lastCrawlTime;
+  return typeof time === 'string' ? time : null;
 }
 
 export function isIndexedByGoogle(inspection: unknown): boolean {

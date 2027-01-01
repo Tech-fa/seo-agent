@@ -265,6 +265,9 @@ describe('SEO crawl integration (AC-1, AC-2, AC-3)', () => {
       'redirect-chain',
       'canonical-non-200',
       'invalid-jsonld',
+      'robots',
+      'wrong-domain',
+      'www-redirect',
     ])('still marks a %s finding that is gone as fixed', async (category) => {
       store.put('seo_findings', finding('cwv-lcp'));
       store.put('seo_findings', finding(category));

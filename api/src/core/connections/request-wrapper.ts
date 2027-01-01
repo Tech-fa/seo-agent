@@ -3,12 +3,26 @@ export const BACKOFF_MS = [1_000, 2_000, 4_000, 8_000, 16_000] as const;
 
 export const MAX_RETRIES = BACKOFF_MS.length;
 
-export type RetryableHttpError = {
-  statusCode: number;
-};
+interface HttpErrorLike {
+  statusCode?: unknown;
+  /** Where the Google client library puts it. */
+  status?: unknown;
+  response?: { status?: unknown; data?: unknown };
+}
+
+function httpStatus(error: HttpErrorLike | null | undefined): number | null {
+  const status = error?.statusCode ?? error?.status ?? error?.response?.status;
+  return typeof status === 'number' ? status : null;
+}
+
+/** Google uses 429 for short limits and for the daily one; only the text of the answer tells which. */
+function isDailyLimitUsedUp(error: HttpErrorLike): boolean {
+  // "Mail sending" is how Gmail names its daily limit for sent emails.
+  return /daily|per[\s_-]?day|mail sending/i.test(JSON.stringify(error.response?.data ?? ''));
+}
 
 export function isRetryableStatus(statusCode: number): boolean {
-  return statusCode === 429 || statusCode >= 500;
+  return statusCode === 408 || statusCode === 429 || statusCode >= 500;
 }
 
 export function jitteredDelayMs(baseMs: number): number {
@@ -57,6 +71,10 @@ export interface RequestWithRetryOptions {
   quotaKey?: string;
   quotaPerDay?: number;
   quotaLimiter?: DailyQuotaLimiter;
+  /** For requests that must not happen twice, such as sending an email: only a 429 says that nothing was done. */
+  onlyRetryRefused?: boolean;
+  /** Fewer attempts for requests that can be missed, such as one of many lookups. */
+  maxRetries?: number;
   sleepFn?: (ms: number) => Promise<void>;
 }
 
@@ -70,19 +88,20 @@ export async function requestWithRetry<T>(
     limiter.consume(options.quotaKey, options.quotaPerDay);
   }
 
+  const maxRetries = options.maxRetries ?? MAX_RETRIES;
   let attempt = 0;
   for (;;) {
     try {
       return await fn();
     } catch (error) {
-      const status =
-        typeof error === 'object' &&
-        error !== null &&
-        'statusCode' in error &&
-        typeof (error as RetryableHttpError).statusCode === 'number'
-          ? (error as RetryableHttpError).statusCode
-          : null;
-      if (status === null || !isRetryableStatus(status) || attempt >= MAX_RETRIES) {
+      const status = httpStatus(error as HttpErrorLike);
+      if (status === null || !isRetryableStatus(status) || attempt >= maxRetries) {
+        throw error;
+      }
+      if (status === 429 && isDailyLimitUsedUp(error as HttpErrorLike)) {
+        throw error;
+      }
+      if (status !== 429 && options.onlyRetryRefused) {
         throw error;
       }
       const delay = jitteredDelayMs(BACKOFF_MS[attempt] ?? BACKOFF_MS.at(-1)!);

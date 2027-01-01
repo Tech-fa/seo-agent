@@ -34,6 +34,8 @@ export function writePlatformLoopConfig(
   const current = readPlatformLoopConfig(store);
   const next = { ...current, ...config };
   store.put(PLATFORM_CONFIG_COLLECTION, {
+    // Mail and operations settings live in the same document.
+    ...store.get(PLATFORM_CONFIG_COLLECTION, PLATFORM_CONFIG_ID),
     id: PLATFORM_CONFIG_ID,
     ...next,
   });

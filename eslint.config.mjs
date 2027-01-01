@@ -42,11 +42,6 @@ export default tseslint.config(
     },
   },
   {
-    // Plain scripts that the tests start with node.
-    files: ['**/test/**/*.js'],
-    rules: { '@typescript-eslint/no-require-imports': 'off' },
-  },
-  {
     files: [
       'api/src/agents/**/*.{ts,tsx}',
       'api/test/fixtures/lint-boundary/**/*.{ts,tsx}',

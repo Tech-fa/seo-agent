@@ -1,6 +1,7 @@
 import type { IBrowserService, PackToolDefinition, PackToolContext } from '../../../core/sdk';
 import { runSeoCrawl } from './crawler';
-import type { CrawlDeps, FetchResponse } from './types';
+import { resolveHost } from './resolve-host';
+import type { CrawlDeps, FetchResponse, SeoFindingDocument } from './types';
 import { SEO_CRAWL_USER_AGENT } from './types';
 import {
   loadCurrentCrawlId,
@@ -63,7 +64,7 @@ export function createCrawlDepsFromContext(ctx: PackToolContext): CrawlDeps {
       }
     : undefined;
 
-  return { fetch, renderInChrome };
+  return { fetch, renderInChrome, resolveHost };
 }
 
 function readDomain(ctx: PackToolContext): string {
@@ -72,6 +73,32 @@ function readDomain(ctx: PackToolContext): string {
     throw new Error('profile_domain_missing');
   }
   return domain;
+}
+
+function readAcceptedHostsSetting(ctx: PackToolContext): unknown {
+  const settings = ctx.store.get('instances', ctx.instanceId)?.settings;
+  return (settings as { acceptedHosts?: unknown } | undefined)?.acceptedHosts;
+}
+
+const MAX_PROBLEMS_SHOWN = 8;
+
+/** One line per open problem with the site's domain, worst first, for the owner. */
+function summarizeDomainProblems(findings: SeoFindingDocument[]): string[] {
+  const lines = findings
+    .filter(
+      ({ category, state }) =>
+        state === 'open' && (category === 'wrong-domain' || category === 'www-redirect'),
+    )
+    .sort((a, b) => rank(a) - rank(b))
+    .map(({ severity, evidence }) => `${severity}: ${String(evidence.summary)}`);
+  const more = lines.length - MAX_PROBLEMS_SHOWN;
+  return more > 0 ? [...lines.slice(0, MAX_PROBLEMS_SHOWN), `and ${more} more`] : lines;
+}
+
+const SEVERITIES = ['high', 'medium', 'low'];
+
+function rank(finding: object): number {
+  return SEVERITIES.indexOf(String((finding as { severity?: unknown }).severity));
 }
 
 export const seoCrawlTools: PackToolDefinition[] = [
@@ -89,6 +116,7 @@ export const seoCrawlTools: PackToolDefinition[] = [
         deps,
         previousCrawlId,
         previousFindings,
+        acceptedHosts: readAcceptedHostsSetting(ctx),
       });
       persistCrawlResult(ctx.store, result);
       return {
@@ -96,6 +124,7 @@ export const seoCrawlTools: PackToolDefinition[] = [
         urlCount: result.crawl.urlCount,
         newFindings: result.diff.newFindings.length,
         resolvedFindings: result.diff.resolvedFindings.length,
+        domainProblems: summarizeDomainProblems(result.findings),
       };
     },
   },
@@ -136,10 +165,11 @@ export const seoCrawlTools: PackToolDefinition[] = [
       }
       const rows = ctx.store.find(SEO_FINDINGS_COLLECTION, {
         filters,
-        sort: [{ path: 'severity', direction: 'desc' }],
-        limit: 500,
+        limit: 5000,
       });
-      return { findings: rows };
+      // Worst first: the agent sees only the start of a long answer.
+      rows.sort((a, b) => rank(a) - rank(b));
+      return { findings: rows.slice(0, 500) };
     },
   },
 ];

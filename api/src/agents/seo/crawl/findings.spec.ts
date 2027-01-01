@@ -93,11 +93,38 @@ describe('computeFindings recommendation flags', () => {
       },
     ];
     const status = new Map<string, number>([['https://x/r', 200], ['https://x/missing', 404]]);
-    const findings = computeFindings({ crawlId: 'c', pages, statusByUrl: status });
+    const findings = computeFindings({ crawlId: 'c', pages, statusByUrl: status, unreadable: new Set() });
     const redirect = findings.find((f) => f.category === 'redirect-chain');
     const canonical = findings.find((f) => f.category === 'canonical-non-200');
     expect(redirect?.recommendation).toBe(true);
     expect(canonical?.recommendation).toBe(true);
     expect(dedupeFindings(findings)).toHaveLength(findings.length);
+  });
+});
+
+describe('canonical-non-200', () => {
+  const categories = (canonical: string): string[] =>
+    computeFindings({
+      crawlId: 'c',
+      pages: [
+        {
+          url: 'https://x.example/',
+          finalUrl: 'https://x.example/',
+          status: 200,
+          redirectChain: ['https://x.example/'],
+          title: 'T',
+          description: 'd',
+          canonical,
+          internalLinks: [],
+          jsonLd: [],
+        } as unknown as PageFacts,
+      ],
+      statusByUrl: new Map(),
+      unreadable: new Set(),
+    }).map(({ category }) => category);
+
+  it('leaves a canonical on another host to the wrong-domain check', () => {
+    expect(categories('https://x.example/unseen')).toEqual(['canonical-non-200']);
+    expect(categories('https://other.example/')).toEqual([]);
   });
 });

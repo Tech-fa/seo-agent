@@ -5,6 +5,7 @@ import {
   type SeoFindingDocument,
   type SeoPageDocument,
 } from './types';
+import { SEO_AI_CRAWLERS_COLLECTION } from './ai-crawlers';
 
 export const SEO_CRAWLS_COLLECTION = 'seo_crawls';
 export const SEO_PAGES_COLLECTION = 'seo_pages';
@@ -49,6 +50,13 @@ export function persistCrawlResult(
     store.put(SEO_PAGES_COLLECTION, { ...doc, id } as Record<string, unknown> & {
       id: string;
     });
+  }
+
+  for (const doc of store.find(SEO_AI_CRAWLERS_COLLECTION, {})) {
+    store.delete(SEO_AI_CRAWLERS_COLLECTION, doc.id);
+  }
+  for (const row of result.aiCrawlers) {
+    store.put(SEO_AI_CRAWLERS_COLLECTION, { ...row, id: `${result.crawl.id}:${row.crawler}` });
   }
 
   for (const finding of loadCrawlFindings(store)) {

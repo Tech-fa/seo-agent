@@ -2,9 +2,10 @@ import { Body, Controller, Get, Patch, Post } from '@nestjs/common';
 import { StoreService } from '../store/store.service';
 import { MailService } from './mail.service';
 import {
-  patchPlatformMailSettings,
   readPlatformMailSettings,
+  type PlatformMailSettings,
 } from './platform-mail-settings';
+import { saveMailSettings } from './weekly-summary-schedule';
 
 @Controller('mail')
 export class MailController {
@@ -19,15 +20,8 @@ export class MailController {
   }
 
   @Patch('settings')
-  patchSettings(
-    @Body()
-    body: {
-      alertEmail?: string;
-      mailSenderName?: string;
-      mailOptOutLine?: string;
-    },
-  ) {
-    return patchPlatformMailSettings(this.store, body);
+  patchSettings(@Body() body: Partial<PlatformMailSettings>) {
+    return saveMailSettings(this.store, body, new Date());
   }
 
   @Post('test-alert')

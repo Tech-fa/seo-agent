@@ -84,6 +84,26 @@ describe('guard (AC-2)', () => {
     }
   });
 
+  it('keeps an unchanged file that a refused change only named', async () => {
+    const fx = createBareOriginFixture();
+    const h = createGitHarness();
+    try {
+      const [tracked] = execFileSync('git', ['ls-files'], { cwd: fx.cloneDir, encoding: 'utf8' }).split('\n');
+      writeFileSync(join(fx.cloneDir, '.env'), 'SECRET=1\n');
+      const result = await h.gitService.propose({
+        ...basePropose,
+        workspacePath: fx.cloneDir,
+        originUrl: fx.originUrl,
+        targets: [tracked!],
+      });
+      expect(result.ok).toBe(false);
+      expect(isClean(fx.cloneDir)).toBe(true);
+    } finally {
+      fx.dispose();
+      h.dispose();
+    }
+  });
+
   it('refuses .git/hooks edits', async () => {
     const fx = createBareOriginFixture();
     const h = createGitHarness();

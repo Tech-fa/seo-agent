@@ -1,5 +1,6 @@
 import type { PackToolContext, PackToolDefinition } from '../../../core/sdk';
 import { SEO_ANALYTICS_COLLECTION } from '../analytics/types';
+import { LANDING_PAGE_NOT_SET } from '../experience/path-normalize';
 import { SEO_PAGES_COLLECTION } from '../crawl/persist';
 import { SEO_RANKINGS_COLLECTION } from '../search-console/types';
 import {
@@ -29,7 +30,10 @@ function loadRankingRows(ctx: PackToolContext): import('./types').SeoRankingRow[
 
 function loadAnalyticsRows(ctx: PackToolContext) {
   const docs = ctx.store.find(SEO_ANALYTICS_COLLECTION, {
-    filters: [{ path: 'instanceId', op: 'eq', value: ctx.instanceId }],
+    filters: [
+      { path: 'instanceId', op: 'eq', value: ctx.instanceId },
+      { path: 'path', op: 'neq', value: LANDING_PAGE_NOT_SET },
+    ],
     limit: 100_000,
   });
   return docs.map((doc) => ({

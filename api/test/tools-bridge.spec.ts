@@ -28,7 +28,7 @@ import {
 } from './fixtures/mail-services-stub';
 import { testPack } from './packs/test-pack';
 
-const fakeAgentPath = join(__dirname, 'fake-acp-agent.js');
+const fakeAgentPath = join(__dirname, 'fake-acp-agent.mjs');
 
 @Module({
   imports: [StoreModule],

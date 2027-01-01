@@ -91,6 +91,7 @@ You should see your kind with `enabled: true`, the manifest fields, and an empty
 | Seed tasks | `seedTasks[]` | `slug`, `seedVersion`, instructions |
 | Tools | `tools[]` | `inputSchema` required; `handler` function |
 | Summary providers | `summaryProviders[]` | Pass prompt sections |
+| Weekly summary | `weeklySummaryProvider` | `title` and `lines(ctx)`: the pack's part of the weekly email, from stored data |
 | Guard rules | `guardRules[]` | Additive only (platform rules always apply) |
 | Action types | `actionTypes[]` | `defaultApproval`: `auto` or `approve` |
 | Budgets | `budgets[]` | `period`: `day` or `week` |
