@@ -392,6 +392,18 @@ describe('weekly summary email', () => {
   });
 
   describe('settings', () => {
+    it('does not bring back the address of an account that was disconnected', () => {
+      const controller = new MailController(mail, store);
+      const page = controller.getSettings();
+      patchPlatformMailSettings(store, { connectedGoogleEmail: undefined });
+
+      controller.patchSettings({ ...page, mailSenderName: 'New name' });
+
+      const saved = readPlatformMailSettings(store);
+      expect(saved.mailSenderName).toBe('New name');
+      expect(saved.connectedGoogleEmail).toBeUndefined();
+    });
+
     it('stores the day and time', () => {
       const saved = new MailController(mail, store).patchSettings({
         weeklySummaryEnabled: true,

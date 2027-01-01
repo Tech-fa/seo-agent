@@ -54,7 +54,11 @@ export function saveMailSettings(
 ): PlatformMailSettings {
   assertValidSchedule(patch);
   const before = readPlatformMailSettings(store);
-  const after = patchPlatformMailSettings(store, patch);
+  const after = patchPlatformMailSettings(store, {
+    ...patch,
+    // The settings page sends back all it read, and the account can have changed since.
+    connectedGoogleEmail: before.connectedGoogleEmail,
+  });
   if (
     before.weeklySummaryEnabled !== after.weeklySummaryEnabled ||
     before.weeklySummaryDay !== after.weeklySummaryDay ||
