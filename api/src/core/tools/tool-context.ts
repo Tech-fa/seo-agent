@@ -1,10 +1,9 @@
-import type { IBrowserService } from '../browser/browser.service.interface';
 import type { IConnectionsService } from '../connections/connections.service.interface';
 import type { IEventsService } from '../store/events.service.interface';
 import type { IInstancesService } from '../instances/instances.service.interface';
 import type { IStoreService } from '../store/store.service.interface';
 import type { InstanceRecord } from '../instances/instance.types';
-import type { PackToolContext } from '../sdk/pack-types';
+import type { PackToolContext, PackToolServices } from '../sdk/pack-types';
 import { createScopedStore } from './scoped-store';
 import type { RunRecord, ToolContext } from './tool.types';
 
@@ -14,7 +13,7 @@ export function buildToolContext(params: {
   events: IEventsService;
   run: RunRecord | null;
   workspaceWideReadOnly?: boolean;
-  browser?: IBrowserService;
+  services?: PackToolServices;
   connections?: IConnectionsService;
   instances?: IInstancesService;
 }): ToolContext {
@@ -31,7 +30,7 @@ export function buildToolContext(params: {
     workspaceId: params.instance.workspaceId,
     instanceId: params.instance.id,
     profile: params.instance.profile,
-    services: params.browser ? { browser: params.browser } : undefined,
+    services: params.services,
     connections: params.connections,
     instances: params.instances,
   };
