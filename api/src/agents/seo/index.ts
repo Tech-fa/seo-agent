@@ -26,6 +26,7 @@ import {
   runSitemapStaleSubmitJob,
   summarizeIndexCoverage,
 } from './index-coverage';
+import { declineTools } from './declines/tools';
 import { onpageTools } from './onpage';
 import { newPageTools } from './newpage';
 import { writeNewPageTaskEligibility } from './newpage/budget-slot';
@@ -224,6 +225,7 @@ const seoPack = defineAgentPack({
   tools: [
     ...searchConsoleTools,
     ...searchReportTools,
+    ...declineTools,
     ...seoCrawlTools,
     ...experienceTools,
     ...analyticsTools,

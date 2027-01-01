@@ -138,6 +138,20 @@ const SECTION_3_META: Record<
     tools: ['seo.onpage_important_urls', 'seo.onpage_review'],
     seedVersion: 2,
   },
+  'review_declining_page': {
+    name: 'Review a declining page',
+    group: 'on-page',
+    instructions:
+      'Call seo.rankings_declines twice: as it is, and with compareWith last_year, which finds slow losses. If site shows that the whole site lost clicks, record that first. Pick one declining page that you did not review recently; skip shows the next ones. If there is none, record that and stop. lastYear shows the clicks of the same weeks a year ago: a similar drop then means a season. Without it, say that the season is unknown. When the page has no impressions now, call seo.index_inspect: it may be removed, redirected or not indexed, so do not judge its content. Otherwise review it: seo.onpage_review for its content, seo.onpage_ctr_gap when clicks fell but position did not, seo.onpage_link_candidates when position fell. Record the page, the numbers, the periods, the queries behind the drop and what you would improve. Do not edit in this task.',
+    tools: [
+      'seo.rankings_declines',
+      'seo.index_inspect',
+      'seo.onpage_review',
+      'seo.onpage_ctr_gap',
+      'seo.onpage_link_candidates',
+    ],
+    limits: { cooldownHours: 72, requiresData: ['rankings'] },
+  },
   'rewrite_title_meta': {
     name: 'Rewrite weak title or meta',
     group: 'on-page',

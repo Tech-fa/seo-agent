@@ -59,6 +59,7 @@ describe('seo pack (AC-1)', () => {
         'index_report',
         'index_decide',
         'index_request',
+        'rankings_declines',
         'search_devices',
         'search_countries',
         'search_appearance',

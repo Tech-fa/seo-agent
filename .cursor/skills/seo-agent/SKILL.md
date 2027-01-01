@@ -340,6 +340,12 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Fixtures:** `api/test/fixtures/sites/static` and `spa` (small git repos for manual discovery in `docs/verification/WI-3022.md`).
 - **Tests:** `api/src/agents/seo/*.spec.ts` (pack, guard, safety, discovery, headline).
 
+## Declining pages (SE-139)
+
+- **Code:** `api/src/agents/seo/declines/` (`find-declines.ts` decides, `tools.ts` has `seo.rankings_declines`). Seed task `review_declining_page` reviews one page and does not edit.
+- **Rule:** the tool is no evidence for an edit. The guard still needs a `seo.onpage_*` call for the page.
+- **Spec:** `docs/agents/seo/declines-spec.md`. **Tests:** `declines/find-declines.spec.ts`, `api/test/rankings-declines.int-spec.ts`.
+
 ## AI assistants (SE-138)
 
 - **Code:** `crawl/ai-crawlers.ts` (list of AI crawlers with the page each name comes from, access per crawl into `seo_ai_crawlers`), `analytics/ai-assistants.ts` (which GA4 source is which assistant), `analytics/ai-visits.ts` (`seo_ai_visit_days`, and `seo_ai_visit_sources` and `seo_ai_visit_pages` for the view), `ai-visibility-view.ts` (seed view `ai-visibility`), all under `api/src/agents/seo/`.
@@ -349,6 +355,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- SE-139: `seo.rankings_declines` finds pages that lose search traffic beyond the rest of the site, and the task `review_declining_page` reviews one.
 - SE-138: AI crawler access from `robots.txt` and visits from AI assistants, both in the `ai-visibility` view; `robots.txt` groups and wildcards follow Google's documentation.
 - SE-135: Search Console by device, country, search appearance and image search, brand words, `seo.search_*` report tools and the `review_search_data` task. Stored URL inspections (the whole HTTP answer) are now read correctly by the index report.
 - SE-134: Crawl findings `wrong-domain` and `www-redirect`, setting `acceptedHosts`, worst findings first in `seo.findings_list`, and a crawl that survives a sitemap on a dead host.
