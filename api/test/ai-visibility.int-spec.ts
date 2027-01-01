@@ -14,7 +14,7 @@ import { createGa4Client } from '../src/agents/seo/analytics/ga4-client';
 import type { AiSourceClient } from '../src/agents/seo/analytics/types';
 import { AI_CRAWLERS, checkAiCrawlers, type AiCrawlerAccess } from '../src/agents/seo/crawl/ai-crawlers';
 import { runSeoCrawl } from '../src/agents/seo/crawl/crawler';
-import { loadPreviousFindings, persistCrawlResult } from '../src/agents/seo/crawl/persist';
+import { loadCrawlFindings, persistCrawlResult } from '../src/agents/seo/crawl/persist';
 import type { CrawlResult } from '../src/agents/seo/crawl/types';
 
 const google = { runReport: jest.fn() };
@@ -112,7 +112,7 @@ describe('AI visibility', () => {
       const html = '<title>Home</title><meta name="description" content="d"><a href="/blog/a">a</a><a href="https://else.example/">x</a><link rel="canonical" href="/blog/a">';
       const result = await runSeoCrawl({
         domain: SITE,
-        previousFindings: loadPreviousFindings(store),
+        previousFindings: loadCrawlFindings(store),
         politeness: { requestsPerSecond: 1000 },
         deps: {
           fetch: async (url) => {
@@ -130,7 +130,7 @@ describe('AI visibility', () => {
       return result;
     };
     const open = (): Record<string, unknown>[] =>
-      loadPreviousFindings(store).filter(({ category, state }) => category === 'robots' && state === 'open') as never;
+      loadCrawlFindings(store).filter(({ category, state }) => category === 'robots' && state === 'open') as never;
 
     it('stores the access of the last crawl, also for pages it may not read itself', async () => {
       await crawl('');
