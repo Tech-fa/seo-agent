@@ -224,6 +224,21 @@ describe('outreach drafts (AC-3)', () => {
     expect(app.sendRaw).toHaveBeenCalledTimes(1);
   });
 
+  it('fails an approved email whose address was edited into an invalid one', async () => {
+    await app.call('seo.outreach_draft', email);
+    await app.approvals.approve(app.approvals.listPending()[0]!.id, { to: 'editor' });
+
+    const executed = await app.approvals.executeApprovedForInstance(INSTANCE);
+
+    expect(executed).toEqual([
+      expect.objectContaining({
+        status: 'failed',
+        executionDetail: 'Invalid email address: editor',
+      }),
+    ]);
+    expect(app.sendRaw).not.toHaveBeenCalled();
+  });
+
   it('keeps an approved email for a later pass when Gmail cannot be reached', async () => {
     await app.call('seo.outreach_draft', email);
     app.sendRaw.mockRejectedValueOnce(new Error('network down'));
