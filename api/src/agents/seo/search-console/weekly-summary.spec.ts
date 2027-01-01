@@ -2,6 +2,7 @@ import { SqliteStore } from '../../../core/store/sqlite-store';
 import { StoreService } from '../../../core/store/store.service';
 import seoPack from '..';
 import { putPullState, storeRankingRows } from './rankings-store';
+import { storeTotals } from './totals';
 import { seoWeeklySummaryProvider } from './weekly-summary';
 
 describe('SEO part of the weekly summary', () => {
@@ -33,6 +34,24 @@ describe('SEO part of the weekly summary', () => {
       'Impressions: 400 (week before: 100)',
       'Average position: 7.0 (week before: 15.0)',
       expect.stringContaining('rare searches'),
+    ]);
+  });
+
+  it('uses the totals of the property for both weeks, hidden queries included', async () => {
+    const siteDay = (date: string, clicks: number, impressions: number, position: number) =>
+      ({ keys: [date], clicks, impressions, ctr: 0, position });
+    addDay('2026-06-12', 1, 10, 2);
+    addDay('2026-06-05', 1, 10, 2);
+    storeTotals(store, {
+      instanceId: 'i1', workspaceId: 'w1', property: 'sc-domain:a.example', startDate: '2026-02-14', pageRows: [],
+      siteRows: [siteDay('2026-06-07', 20, 200, 6), siteDay('2026-06-08', 10, 100, 5), siteDay('2026-06-14', 30, 300, 5)],
+    });
+
+    expect(await lines()).toEqual([
+      'Seven days up to 2026-06-14',
+      'Clicks: 40 (week before: 20)',
+      'Impressions: 400 (week before: 200)',
+      'Average position: 5.0 (week before: 6.0)',
     ]);
   });
 

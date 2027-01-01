@@ -5,6 +5,7 @@ import { pullSearchAnalytics, createGoogleSearchConsoleClient } from './pull';
 import { pullSearchBreakdowns, type BreakdownPullInput } from './breakdowns';
 import { getPullState, putPullState, shouldPullToday } from './rankings-store';
 import { localDayKey } from './dates';
+import { getTotalsState } from './totals';
 import type { SearchConsoleClient } from './types';
 
 const INSTANCES_COLLECTION = 'instances';
@@ -109,7 +110,9 @@ async function runMainPulls(
     const state = getPullState(ctx.store, instanceId);
     const now = new Date();
     const force = settingsForceRefresh(settings);
-    if (!shouldPullToday(state, now, force)) {
+    // Without totals this is the first run after an update, which cannot wait a day.
+    const hasTotals = getTotalsState(ctx.store, instanceId) !== null;
+    if (hasTotals && !shouldPullToday(state, now, force)) {
       continue;
     }
 

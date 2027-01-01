@@ -273,6 +273,13 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Fixtures:** `api/src/agents/seo/search-console/fixtures/search-analytics.ts` for unit tests (no live Google).
 - **Tests:** `property-match.spec.ts`, `pull.spec.ts`, `tools.spec.ts`.
 
+## Search Console totals (SE-136)
+
+- **Code:** `api/src/agents/seo/search-console/totals.ts` — `seo_page_totals` (page × date) and `seo_site_totals` (date), pulled and stored in one transaction with `seo_rankings`. Spec: `docs/agents/seo/search-totals-spec.md`.
+- **Rule:** never add up `seo_rankings` for the clicks of a page or the site: Google leaves rare queries out. Use `totalsSource` once for a comparison, then `findPageRows` / `findSiteRows` with that source for both periods.
+- **Rule:** no `limit` on rows that are added up. `find` returns the oldest rows first, so a limit drops the newest days without a warning.
+- **Tests:** `api/test/search-totals.int-spec.ts`.
+
 ## Search Console breakdowns and reports (SE-135)
 
 - **Code:** `api/src/agents/seo/search-console/` — `breakdowns.ts` (pull and store `seo_search_breakdowns`, one document per day and kind, state per kind in `seo_pull_state`), `search-reports.ts` (pure calculations and all thresholds), `brand.ts`, `canonical-choice.ts`, `report-tools.ts` (`seo.search_*`, all read-only). Spec: `docs/agents/seo/search-reports-spec.md`.
@@ -373,6 +380,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- SE-136: Search Console totals by page and property, used by the headline, overview, weekly email, `rankings_query`, summary, important pages and verdicts; no 5,000-row limit on sums; share of clicks without a visible query.
 - SE-133: Local business check (schema.org subtypes, type lists, recommended details, differences between pages, Google Business Profile link, reviews of itself) and a guard against invented contact details.
 - SE-132: Lead tracking check (lead actions against GA4 key events), "not measured" instead of zero in tools, views and charts, and a guard against adding tracking code.
 - SE-144: A crawl settles only the findings a crawl raises, and an index decision settles its own.

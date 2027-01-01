@@ -3,7 +3,13 @@ import { SEO_ANALYTICS_COLLECTION } from '../analytics/types';
 import { LANDING_PAGE_NOT_SET } from '../experience/path-normalize';
 import { getLeadTracking, shownKeyEvents } from '../lead-tracking/store';
 import { SEO_PAGES_COLLECTION } from '../crawl/persist';
-import { SEO_RANKINGS_COLLECTION } from '../search-console/types';
+import {
+  findPageRows,
+  findQueryRows,
+  lastDays,
+  totalsSource,
+  type StoredRow,
+} from '../search-console/totals';
 import {
   buildOnpageReview,
   computeCtrGap,
@@ -12,12 +18,20 @@ import {
   normalizePageUrl,
   rankImportantUrls,
 } from './evidence';
+import { ONPAGE_WINDOW_DAYS, type SeoRankingRow } from './types';
 
-function loadRankingRows(ctx: PackToolContext): import('./types').SeoRankingRow[] {
-  const docs = ctx.store.find(SEO_RANKINGS_COLLECTION, {
-    filters: [{ path: 'instanceId', op: 'eq', value: ctx.instanceId }],
-    limit: 100_000,
-  });
+function loadRankingRows(ctx: PackToolContext): SeoRankingRow[] {
+  return toRankingRows(findQueryRows(ctx.store, ctx.instanceId, lastDays(ONPAGE_WINDOW_DAYS)));
+}
+
+/** Hidden queries included, so for work about pages and not about queries. */
+function loadPageTotals(ctx: PackToolContext): SeoRankingRow[] {
+  const range = lastDays(ONPAGE_WINDOW_DAYS);
+  const source = totalsSource(ctx.store, ctx.instanceId, range.start);
+  return toRankingRows(findPageRows(ctx.store, ctx.instanceId, range, source));
+}
+
+function toRankingRows(docs: StoredRow[]): SeoRankingRow[] {
   return docs.map((doc) => ({
     page: String(doc.page ?? ''),
     query: String(doc.query ?? ''),
@@ -69,7 +83,7 @@ export const onpageTools: PackToolDefinition[] = [
     },
     handler: async (ctx, input) => {
       const limit = Number((input as { limit?: number }).limit ?? 20);
-      const urls = rankImportantUrls(loadRankingRows(ctx), loadAnalyticsRows(ctx)).slice(
+      const urls = rankImportantUrls(loadPageTotals(ctx), loadAnalyticsRows(ctx)).slice(
         0,
         limit,
       );

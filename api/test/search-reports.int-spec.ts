@@ -450,13 +450,20 @@ describe('Search Console breakdowns and reports', () => {
 
   describe('the daily job and Google', () => {
     const connections = { getClient: async () => ({}), request: (fn: () => unknown) => fn() };
+    interface RequestBody { dimensions: string[]; startDate: string; endDate: string }
+    /** A first main pull asks for 16 months, a breakdown for 90 days at most. */
+    const isMainPull = ({ startDate, endDate }: RequestBody): boolean =>
+      Date.parse(endDate) - Date.parse(startDate) > 90 * 86_400_000;
 
     it('stores the main pull even when every breakdown fails', async () => {
       store.patch('instances', 'i', { profile: { domain: { value: 'acme.example' } } });
       google.sites.mockResolvedValue({ data: { siteEntry: [{ siteUrl: SITE }] } });
-      google.analytics.mockImplementation(async ({ requestBody }: { requestBody: { dimensions: string[] } }) => {
+      google.analytics.mockImplementation(async ({ requestBody }: { requestBody: RequestBody }) => {
         if (requestBody.dimensions.includes('query')) {
           return { data: { rows: [{ keys: [HOME, 'roof', '2026-12-01'], clicks: 7 }] } };
+        }
+        if (isMainPull(requestBody)) {
+          return { data: {} };
         }
         throw new Error('down');
       });
@@ -478,8 +485,8 @@ describe('Search Console breakdowns and reports', () => {
       store.put('instances', { ...seo, id: 'k', settings: { searchConsoleProperty: 'https://three.example/' } });
       google.sites.mockResolvedValue({ data: { siteEntry: [{ siteUrl: SITE }] } });
       const order: string[] = [];
-      google.analytics.mockImplementation(async ({ siteUrl, requestBody }: { siteUrl: string; requestBody: { dimensions: string[] } }) => {
-        const main = requestBody.dimensions.includes('query');
+      google.analytics.mockImplementation(async ({ siteUrl, requestBody }: { siteUrl: string; requestBody: RequestBody }) => {
+        const main = isMainPull(requestBody);
         const step = `${main ? 'main' : 'breakdowns'} ${siteUrl}`;
         if (order[order.length - 1] !== step) {
           order.push(step);

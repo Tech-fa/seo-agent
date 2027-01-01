@@ -17,7 +17,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 | FR-SEO-PACK-01 | The pack manifest shall require a git workspace with an origin, the Google connection with Search Console and Analytics read-only scopes, and the platform's browser, mail and git capabilities. | M |
 | FR-SEO-PACK-02 | The settings schema shall hold: Search Console property, GA4 property, brand words, accepted hosts, budgets (page changes per day, new pages per week, outreach per day, indexing requests per day), measurement thresholds, and approval defaults (page change auto; new page, directory submission and outreach approve; request indexing auto). | M |
 | FR-SEO-PACK-03 | The pack shall seed the task catalog of section 3 and register summary providers for rankings, findings, index state, changes under observation and the contact ledger. | M |
-| FR-SEO-PACK-04 | The pack's headline metric for the home screen is 28-day organic clicks with the trend against the previous 28 days. | S |
+| FR-SEO-PACK-04 | The pack's headline metric for the home screen is 28-day organic clicks, from the property totals, with the trend against the previous 28 days. | S |
 
 ## 2. Requirements
 
@@ -34,6 +34,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 | ID | Requirement | P |
 |---|---|---|
 | FR-SEO-DATA-01 | The pack shall pull Search Console search analytics daily (page × query × date: clicks, impressions, CTR, position) for 16 months on first run, then incrementally from 3 days before the last stored date. | M |
+| FR-SEO-DATA-09 | With each pull the pack shall also store daily totals by page and for the whole property, without the query, because Google leaves rare queries out of query rows. Page and property figures, the headline and verdicts use these totals; query rows are for work about queries. One comparison uses one source. | M |
 | FR-SEO-DATA-02 | The pack shall list and submit sitemaps through the Search Console API. | M |
 | FR-SEO-DATA-03 | The pack shall read a URL's index state with the URL Inspection API within its quota (2,000 a day per property; the pack keeps under 1,800). | M |
 | FR-SEO-DATA-04 | The pack shall read Core Web Vitals field data (CrUX) and lab data from the PageSpeed Insights API. | S |
