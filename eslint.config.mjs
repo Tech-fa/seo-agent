@@ -1,18 +1,7 @@
 import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import globals from 'globals';
-
-const packImportPatterns = [
-  {
-    regex: String.raw`(^|/)(\.{1,2}/)*core/(?!sdk(?:/|$))`,
-    message:
-      'Packs may import from the platform only through api/src/core/sdk.',
-  },
-  {
-    regex: String.raw`(^|/)(\.{1,2}/)*agents/[^./]`,
-    message: 'Packs must not import from another pack.',
-  },
-];
+import { packBoundary } from './eslint-rules/pack-boundary.mjs';
 
 export default tseslint.config(
   eslint.configs.recommended,
@@ -23,6 +12,8 @@ export default tseslint.config(
       '**/coverage/**',
       '**/node_modules/**',
       'web/dist/**',
+      // Wrong on purpose: lint-boundary.spec.ts checks them.
+      '**/test/fixtures/lint-boundary/**',
     ],
   },
   {
@@ -42,28 +33,9 @@ export default tseslint.config(
     },
   },
   {
-    files: [
-      'api/src/agents/**/*.{ts,tsx}',
-      'api/test/fixtures/lint-boundary/**/*.{ts,tsx}',
-    ],
-    rules: {
-      'no-restricted-imports': ['error', { patterns: packImportPatterns }],
-    },
-  },
-  {
-    files: ['api/src/core/**/*.{ts,tsx}'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              regex: String.raw`(^|/)(\.{1,2}/)*agents/`,
-              message: 'Core code must not import agent packs.',
-            },
-          ],
-        },
-      ],
-    },
+    // Tests may import any code: pack tests run against the real store and services.
+    ignores: ['**/*.{spec,int-spec}.ts'],
+    plugins: { local: { rules: { 'pack-boundary': packBoundary } } },
+    rules: { 'local/pack-boundary': 'error' },
   },
 );

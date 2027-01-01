@@ -15,7 +15,7 @@ A private app on your laptop that runs AI **agent packs** on local **workspaces*
 
 - **Localhost only:** API and dev console bind `127.0.0.1` (API port `3100`, Vite `5173`).
 - **App data outside the repo:** `$APP_HOME` (default `~/.agent-platform`) holds store, logs, secrets, Chrome profiles — never inside a workspace or this repo.
-- **Pack boundary:** Packs import the platform only through `api/src/core/sdk`. ESLint enforces this; core never imports `api/src/agents/**`.
+- **Pack boundary:** Packs import the platform only through `api/src/core/sdk`. ESLint enforces this (`eslint-rules/pack-boundary.mjs`); core never imports `api/src/agents/**`, and a pack never imports another pack. Tests (`*.spec.ts`, `*.int-spec.ts`) may import any code.
 - **No secrets in repo, logs, prompts, or views.**
 
 ## Repository layout
@@ -380,6 +380,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- SE-168: `npm run lint` applies the pack boundary. The rule compares full paths, so it works from every folder and knows `core/agents` from a pack.
 - SE-136: Search Console totals by page and property, used by the headline, overview, weekly email, `rankings_query`, summary, important pages and verdicts; no 5,000-row limit on sums; share of clicks without a visible query.
 - SE-133: Local business check (schema.org subtypes, type lists, recommended details, differences between pages, Google Business Profile link, reviews of itself) and a guard against invented contact details.
 - SE-132: Lead tracking check (lead actions against GA4 key events), "not measured" instead of zero in tools, views and charts, and a guard against adding tracking code.
