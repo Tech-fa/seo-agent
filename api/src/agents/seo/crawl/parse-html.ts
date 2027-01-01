@@ -1,4 +1,5 @@
 import * as cheerio from 'cheerio';
+import { readAddresses } from './addresses';
 import type { InternalLinkFact, JsonLdBlock, PageFacts } from './types';
 
 function headerValue(headers: Record<string, string>, name: string): string | null {
@@ -116,6 +117,7 @@ export function parseHtmlPage(params: {
     headings,
     internalLinks,
     jsonLd,
+    addresses: readAddresses($, base, jsonLd),
     fetchedAt: params.fetchedAt,
     renderedInChrome: params.renderedInChrome,
   };

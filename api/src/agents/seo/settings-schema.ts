@@ -5,6 +5,14 @@ export const seoSettingsSchema = {
     searchConsoleProperty: { type: 'string', default: '' },
     searchConsoleForceRefresh: { type: 'boolean', default: false },
     ga4Property: { type: 'string', default: '' },
+    acceptedHosts: {
+      type: 'array',
+      items: { type: 'string' },
+      default: [],
+      title: 'Accepted hosts',
+      description:
+        'Other hosts this site may name as its own address, such as shop.example.com, one in each field. The next crawl no longer reports them as a wrong domain.',
+    },
     budgets: {
       type: 'object',
       additionalProperties: false,
