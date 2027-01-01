@@ -74,15 +74,7 @@ describe('seo guard (AC-2)', () => {
       )?.ruleId,
     ).toBe(SEO_GUARD_RULE_IDS.outsideSources);
 
-    const rankings = [
-      {
-        body: {
-          page: '/about',
-          date: new Date().toISOString().slice(0, 10),
-          impressions: 50,
-        },
-      },
-    ];
+    const rankingsOfPage = (page: string) => (page === '/about' ? [{ impressions: 50 }] : []);
     const urlProfile = exampleDiscoveryProfile();
     urlProfile.pages = [{ path: '/about', sourceFiles: ['src/main.ts'] }];
     urlProfile.sources.titles = ['src/main.ts'];
@@ -91,7 +83,7 @@ describe('seo guard (AC-2)', () => {
         ctx("--- a/src/main.ts\n+++ b/src/main.ts\n-  { path: '/about', component: About,\n+  { path: '/about-us', component: About,", {
           entries: [{ path: 'src/main.ts', change: 'modified' }],
           instanceProfile: { seoDiscovery: { value: urlProfile } },
-          guardSupplement: { rankings },
+          guardSupplement: { rankingsOfPage },
         }),
       )?.ruleId,
     ).toBe(SEO_GUARD_RULE_IDS.urlImpressions);

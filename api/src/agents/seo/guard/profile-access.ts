@@ -1,5 +1,6 @@
 import type { PackGuardContext } from '../../../core/sdk';
-import type { SeoDiscoveryProfile, SeoRankingRow } from '../profile.types';
+import type { SeoDiscoveryProfile } from '../profile.types';
+import { lastDays } from '../search-console/totals';
 
 export function readSeoDiscoveryProfile(
   ctx: Pick<PackGuardContext, 'instanceProfile'>,
@@ -11,60 +12,15 @@ export function readSeoDiscoveryProfile(
   return raw as SeoDiscoveryProfile;
 }
 
-export function readSeoRankings(
-  ctx: Pick<PackGuardContext, 'guardSupplement'>,
-): SeoRankingRow[] {
-  const rows = ctx.guardSupplement?.rankings;
-  if (!Array.isArray(rows)) {
-    return [];
-  }
-  const parsed: SeoRankingRow[] = [];
-  for (const row of rows) {
-    if (typeof row !== 'object' || row === null) {
-      continue;
-    }
-    const body =
-      'body' in row && typeof (row as { body?: unknown }).body === 'object'
-        ? ((row as { body: Record<string, unknown> }).body as Record<
-            string,
-            unknown
-          >)
-        : (row as Record<string, unknown>);
-    const page = body.page;
-    const date = body.date;
-    const impressions = body.impressions;
-    if (
-      typeof page !== 'string' ||
-      typeof date !== 'string' ||
-      typeof impressions !== 'number'
-    ) {
-      continue;
-    }
-    const entry: SeoRankingRow = { page, date, impressions };
-    if (typeof body.clicks === 'number') {
-      entry.clicks = body.clicks;
-    }
-    parsed.push(entry);
-  }
-  return parsed;
-}
-
 export function impressionsLast90Days(
+  ctx: Pick<PackGuardContext, 'guardSupplement'>,
   pagePath: string,
-  rankings: SeoRankingRow[],
-  now = new Date(),
 ): number {
-  const cutoff = now.getTime() - 90 * 86_400_000;
-  let total = 0;
-  for (const row of rankings) {
-    if (row.page !== pagePath) {
-      continue;
-    }
-    if (Date.parse(row.date) >= cutoff) {
-      total += row.impressions;
-    }
-  }
-  return total;
+  const { rankingsOfPage } = (ctx.guardSupplement ?? {}) as {
+    rankingsOfPage?: (page: string, since: string) => { impressions?: unknown }[];
+  };
+  const rows = rankingsOfPage?.(pagePath, lastDays(90).start) ?? [];
+  return rows.reduce((total, row) => total + Number(row.impressions ?? 0), 0);
 }
 
 export function collectAllowedSourcePaths(profile: SeoDiscoveryProfile): Set<string> {
