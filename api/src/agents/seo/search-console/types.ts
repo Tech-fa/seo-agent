@@ -33,6 +33,11 @@ export interface SearchAnalyticsQueryRequest {
   endDate: string;
   startRow: number;
   rowLimit: number;
+  /** Page, query and date when left out. */
+  dimensions?: string[];
+  searchType?: 'web' | 'image';
+  /** Only results shown with this rich feature. */
+  searchAppearance?: string;
 }
 
 export interface SearchAnalyticsRow {
