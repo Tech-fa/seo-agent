@@ -9,6 +9,7 @@ import {
   recordInspectCall,
 } from '../search-console/inspect-quota';
 import { createGoogleSearchConsoleClient } from '../search-console/pull';
+import { storeInspection } from '../search-console/index-state';
 import { getPullState } from '../search-console/rankings-store';
 import {
   MAX_URL_INSPECTIONS_PER_DAY,
@@ -27,7 +28,6 @@ import {
   runRequestIndexing,
 } from './request-indexing';
 import { resolveSitemapSeeds, fetchSitemapText } from './sitemap-submit';
-import { normalizeComparableUrl } from './url-normalize';
 
 async function resolveProperty(ctx: PackToolContext): Promise<string> {
   const instance = ctx.store.get('instances', ctx.instanceId);
@@ -95,15 +95,11 @@ export const indexCoverageTools: PackToolDefinition[] = [
           }
           const inspection = await client.inspectUrl(siteUrl, url);
           recordInspectCall(ctx.store, ctx.instanceId, ctx.workspaceId);
-          const inspectedAt = new Date().toISOString();
-          const id = Buffer.from(url).toString('base64url');
-          ctx.store.put(SEO_INDEX_STATE_COLLECTION, {
-            id,
+          const inspectedAt = storeInspection(ctx.store, {
             workspaceId: ctx.workspaceId,
             instanceId: ctx.instanceId,
             url,
             siteUrl,
-            inspectedAt,
             inspection,
           });
           inspections.push({ url, inspectedAt, inspection });
@@ -204,17 +200,11 @@ export const indexCoverageTools: PackToolDefinition[] = [
         const client = await createGoogleSearchConsoleClient(ctx.connections);
         const inspection = await client.inspectUrl(siteUrl, target);
         recordInspectCall(ctx.store, ctx.instanceId, ctx.workspaceId);
-        const inspectedAt = new Date().toISOString();
-        const id = Buffer.from(normalizeComparableUrl(target) ?? target).toString(
-          'base64url',
-        );
-        ctx.store.put(SEO_INDEX_STATE_COLLECTION, {
-          id,
+        const inspectedAt = storeInspection(ctx.store, {
           workspaceId: ctx.workspaceId,
           instanceId: ctx.instanceId,
           url: target,
           siteUrl,
-          inspectedAt,
           inspection,
         });
         return { inspectedAt, inspection };

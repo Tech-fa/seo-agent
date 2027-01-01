@@ -4,7 +4,7 @@ import {
   canInspectUrl,
   recordInspectCall,
 } from '../search-console/inspect-quota';
-import { SEO_INDEX_STATE_COLLECTION } from '../search-console/types';
+import { storeInspection } from '../search-console/index-state';
 import { getPullState } from '../search-console/rankings-store';
 import { advanceIndexingFollowups } from './request-indexing';
 import { submitStaleSitemapsForInstance } from './sitemap-submit';
@@ -47,15 +47,11 @@ export async function runIndexFollowupsJob(ctx: PackJobContext): Promise<void> {
         }
         const inspection = await client.inspectUrl(siteUrl, url);
         recordInspectCall(ctx.store, instanceId, workspaceId);
-        const inspectedAt = new Date().toISOString();
-        const id = Buffer.from(url).toString('base64url');
-        ctx.store.put(SEO_INDEX_STATE_COLLECTION, {
-          id,
+        const inspectedAt = storeInspection(ctx.store, {
           workspaceId,
           instanceId,
           url,
           siteUrl,
-          inspectedAt,
           inspection,
         });
         return { inspectedAt, inspection };

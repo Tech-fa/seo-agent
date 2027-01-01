@@ -6,7 +6,7 @@ import {
   canInspectUrl,
   recordInspectCall,
 } from './inspect-quota';
-import { putPullState } from './rankings-store';
+import { putPullState, storeRankingRows } from './rankings-store';
 import * as pullModule from './pull';
 import { searchConsoleTools } from './tools';
 import type { SearchConsoleClient } from './types';
@@ -112,6 +112,37 @@ describe('search console tools (AC-3)', () => {
     expect(result.inspection).toBeDefined();
     const stored = store.find('seo_index_state', { instanceId, limit: 1 });
     expect(stored.length).toBe(1);
+  });
+
+  it('counts only the rows of the agent that asks when two agents share a property', async () => {
+    const storeClicks = (agent: string, clicks: number) =>
+      storeRankingRows(store, {
+        instanceId: agent,
+        workspaceId,
+        property: 'sc-domain:example.com',
+        dataThrough: '2026-12-13',
+        isFirstRun: true,
+        rows: [
+          {
+            page: 'https://www.example.com/',
+            query: 'q',
+            date: '2026-12-01',
+            clicks,
+            impressions: 100,
+            ctr: 0.1,
+            position: 4,
+          },
+        ],
+      });
+    storeClicks(instanceId, 10);
+    storeClicks('inst-other', 11);
+
+    const result = await toolByName('rankings_query').handler(ctx(), {
+      startDate: '2026-12-01',
+      endDate: '2026-12-13',
+    });
+
+    expect(result).toMatchObject({ clicks: 10, impressions: 100, rowCount: 1 });
   });
 
   it('refuses inspect after 1,800 calls in a day', async () => {

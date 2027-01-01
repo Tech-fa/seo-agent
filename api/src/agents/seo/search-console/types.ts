@@ -22,6 +22,8 @@ export interface SeoRankingRow {
 
 export interface SeoPullState {
   property?: string;
+  /** When another property took the place of an earlier one. */
+  propertyChangedAt?: string;
   dataThrough?: string;
   lastPullAt?: string;
   lastPullLocalDay?: string;

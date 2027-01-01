@@ -1,5 +1,4 @@
 import type { IBrowserService, IInstancesService, IStoreService } from '../../../core/sdk';
-import { SEO_INDEX_STATE_COLLECTION } from '../search-console/types';
 import { SEO_PAGES_COLLECTION } from '../crawl/persist';
 import type { PageFacts } from '../crawl/types';
 import { isIndexedByGoogle } from './inspection';
@@ -38,6 +37,7 @@ export type BrowserIndexingFlow = (
   propertyUrl: string,
 ) => Promise<BrowserIndexingFlowResult | BrowserIndexingFlowLoginWall>;
 
+/** Inspects a URL and stores the answer. */
 export interface InspectUrlFn {
   (
     url: string,
@@ -229,16 +229,6 @@ export async function advanceIndexingFollowups(
 
     const inspectDays = row.inspectDays + 1;
     const indexed = isIndexedByGoogle(result.inspection);
-    const docId = Buffer.from(row.url).toString('base64url');
-    const existing = store.get(SEO_INDEX_STATE_COLLECTION, docId);
-    store.put(SEO_INDEX_STATE_COLLECTION, {
-      ...(existing ?? {}),
-      id: docId,
-      instanceId,
-      url: row.url,
-      inspectedAt: result.inspectedAt,
-      inspection: result.inspection,
-    });
 
     if (indexed) {
       store.patch(SEO_INDEX_FOLLOWUPS_COLLECTION, row.id, {
