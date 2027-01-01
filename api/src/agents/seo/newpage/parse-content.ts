@@ -103,7 +103,7 @@ function decodeAddress(address: string): string {
 }
 
 /** The form in which two page addresses are compared. */
-function comparablePath(address: string): string {
+export function comparablePath(address: string): string {
   return decodeAddress(withoutTrailingSlash(pageRankKey(address)));
 }
 

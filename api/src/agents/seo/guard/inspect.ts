@@ -1,7 +1,8 @@
 import type { PackGuardContext } from '../../../core/sdk';
+import { comparablePath } from '../newpage/parse-content';
 import {
   collectAllowedSourcePaths,
-  impressionsLast90Days,
+  pathsWithImpressionsLast90Days,
   readSeoDiscoveryProfile,
   touchedPathsFromEntries,
 } from './profile-access';
@@ -34,9 +35,8 @@ export interface SeoGuardRefusal {
   message: string;
 }
 
-export function inspectSeoGuard(
-  ctx: PackGuardContext,
-): SeoGuardRefusal | null {
+/** Every rule that needs only the diff and the profile. */
+export function inspectDiff(ctx: PackGuardContext): SeoGuardRefusal | null {
   const profile = readSeoDiscoveryProfile(ctx);
 
   if (detectsRobotsDisallowWidening(ctx.diff)) {
@@ -93,21 +93,31 @@ export function inspectSeoGuard(
         };
       }
     }
-
-    const urlPaths = pagePathsWithUrlChange(ctx.diff, ctx.entries, profile);
-    for (const pagePath of urlPaths) {
-      const impressions = impressionsLast90Days(ctx, pagePath);
-      if (impressions > 0) {
-        return {
-          ruleId: SEO_GUARD_RULE_IDS.urlImpressions,
-          message:
-            'Refuse changing the URL of a page with Search Console impressions in the last 90 days',
-        };
-      }
-    }
   }
 
   return null;
+}
+
+/** Apart from `inspectDiff`, because it reads 90 days of search data. */
+export function inspectUrlChange(ctx: PackGuardContext): SeoGuardRefusal | null {
+  const profile = readSeoDiscoveryProfile(ctx);
+  const changed = profile ? pagePathsWithUrlChange(ctx.diff, ctx.entries, profile) : [];
+  if (!profile || changed.length === 0) {
+    return null;
+  }
+  const shown = pathsWithImpressionsLast90Days(ctx, profile);
+  if (!changed.some((path) => shown.has(comparablePath(path)))) {
+    return null;
+  }
+  return {
+    ruleId: SEO_GUARD_RULE_IDS.urlImpressions,
+    message:
+      'Refuse changing the URL of a page with Search Console impressions in the last 90 days',
+  };
+}
+
+export function inspectSeoGuard(ctx: PackGuardContext): SeoGuardRefusal | null {
+  return inspectDiff(ctx) ?? inspectUrlChange(ctx);
 }
 
 export function runSeoGuardRule(
