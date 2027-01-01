@@ -57,4 +57,29 @@ describe('PackRegistry (AC-1, AC-4)', () => {
       state?.problems.some((p) => p.includes('SDK version mismatch')),
     ).toBe(true);
   });
+
+  it.each(['', 'a b', 'a.b', 'a/b', '../a', 'a;b', 'a\n', '__proto__', 'Upper', '1a', 'a'.repeat(64)])(
+    'refuses the unsafe tool name %j',
+    (name) => {
+      const [tool] = testPack.tools!;
+
+      const state = registry.register({ ...testPack, tools: [{ ...tool!, name }] });
+
+      expect(state).toMatchObject({
+        enabled: false,
+        problems: ['tools[0].name must be a valid local name'],
+      });
+    },
+  );
+
+  it('refuses an unsafe task name', () => {
+    const [task] = testPack.seedTasks!;
+
+    const state = registry.register({ ...testPack, seedTasks: [{ ...task!, slug: '../task' }] });
+
+    expect(state).toMatchObject({
+      enabled: false,
+      problems: ['seedTasks[0].slug must be a valid local name'],
+    });
+  });
 });

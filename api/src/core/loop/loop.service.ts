@@ -19,6 +19,7 @@ import { documentToTask } from '../tasks/task.mapper';
 import { EventsService } from '../store/events.service';
 import { StoreService } from '../store/store.service';
 import { PassContextStore } from '../tools/pass-context.store';
+import { LoggingService } from '../../logging/logging.service';
 import { ApprovalsService } from '../approvals/approvals.service';
 import { ToolsService } from '../tools/tools.service';
 import type { IToolsService } from '../tools/tools.service.interface';
@@ -41,7 +42,7 @@ import {
   detectSleepWake,
   interruptPassesOnSleepWake,
 } from './sleep-wake';
-import { maybeRunScheduledStoreBackup } from './backup-scheduler';
+import { StoreBackupScheduler } from './backup-scheduler';
 import { writePlatformOperationsConfig } from './operations-settings';
 
 @Injectable()
@@ -49,6 +50,7 @@ export class LoopService implements ILoopService, OnModuleInit, OnModuleDestroy 
   readonly moduleId = 'loop' as const;
 
   private readonly writeLock: WriteLock;
+  private readonly storeBackups: StoreBackupScheduler;
   private readonly activePasses = new Set<string>();
   private readonly workspacePasses = new Map<string, string>();
   private tickTimer: ReturnType<typeof setInterval> | null = null;
@@ -73,8 +75,10 @@ export class LoopService implements ILoopService, OnModuleInit, OnModuleDestroy 
     private readonly messages: MessagesService,
     @Inject(forwardRef(() => ApprovalsService))
     private readonly approvals: ApprovalsService,
+    logging: LoggingService,
   ) {
     this.writeLock = new WriteLock(store);
+    this.storeBackups = new StoreBackupScheduler(store, logging);
   }
 
   onModuleInit(): void {
@@ -119,7 +123,7 @@ export class LoopService implements ILoopService, OnModuleInit, OnModuleDestroy 
       void this.handleSleepWake();
     }
     this.lastTickAtMs = now;
-    maybeRunScheduledStoreBackup(this.store, now);
+    this.storeBackups.runIfDue(now);
 
     const config = readPlatformLoopConfig(this.store);
     const deps: SchedulerDeps = {

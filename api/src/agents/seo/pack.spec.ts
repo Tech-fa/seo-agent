@@ -42,7 +42,7 @@ describe('seo pack (AC-1)', () => {
     );
 
     expect(pack.budgets).toHaveLength(4);
-    expect(pack.actionTypes).toHaveLength(5);
+    expect(pack.actionTypes).toHaveLength(6);
     expect(pack.discoveryTask?.taskSlug).toBe(SEO_DISCOVERY_TASK_SLUG);
 
     const slugs = new Set((pack.seedTasks ?? []).map((t) => t.slug));
@@ -50,17 +50,28 @@ describe('seo pack (AC-1)', () => {
       expect(slugs.has(slug)).toBe(true);
     }
     expect(slugs.has(SEO_DISCOVERY_TASK_SLUG)).toBe(true);
-    expect(pack.summaryProviders).toHaveLength(5);
+    expect(pack.summaryProviders).toHaveLength(6);
     expect(pack.tools?.map((t) => t.name)).toEqual(
       expect.arrayContaining([
         'crawl_run',
         'crawl_diff',
         'findings_list',
+        'lead_tracking_report',
         'index_report',
         'index_decide',
         'index_request',
+        'rankings_declines',
+        'search_devices',
+        'search_countries',
+        'search_appearance',
+        'search_images',
+        'search_brand_split',
+        'search_close_to_top',
+        'search_canonicals',
         'newpage_gaps',
         'newpage_intent_check',
+        'newpage_proof',
+        'newpage_ask_owner',
         'links_snapshot',
         'links_diff',
         'directory_qualify',

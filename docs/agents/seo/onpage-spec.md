@@ -6,7 +6,7 @@ Pack code: `api/src/agents/seo/onpage/`.
 
 | Tool | Purpose |
 |---|---|
-| `seo.onpage_important_urls` | URLs ranked by 28-day clicks, impressions, then GA4 key events when present |
+| `seo.onpage_important_urls` | URLs ranked by 28-day clicks, impressions, then GA4 key events when present ("not measured" when the site does not record its leads) |
 | `seo.onpage_review` | Title, meta, H1, headings, internal links, JSON-LD types from latest crawl |
 | `seo.onpage_ctr_gap` | Main queries vs site median CTR in the same position band; weak below 70% with ≥ 200 impressions in 28 days |
 | `seo.onpage_link_candidates` | Up to 3 strong sources not already linking, matched by shared queries and headings |
@@ -24,5 +24,6 @@ Seed tasks `review_important_url`, `rewrite_title_meta`, `add_missing_schema`, `
 
 ## Verification
 
+- Declining pages: `declines-spec.md`
 - Unit: `api/src/agents/seo/onpage/onpage-evidence.spec.ts`, `evidence-gate.spec.ts`
 - Manual: `docs/verification/WI-3028.md`

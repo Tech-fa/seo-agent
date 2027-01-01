@@ -28,7 +28,7 @@ api/src/core/agents/       # registry, validation, namespacing, seed sync, GET /
 api/src/agents/<kind>/     # one pack per folder (index.ts exports default pack)
 api/src/load-agent-packs.ts  # runtime discovery (not under core — ESLint)
 api/test/packs/test-pack/  # contract test pack (every contribution type)
-api/scripts/backup.ts      # store.sqlite backup via SQLite backup API
+api/scripts/backup.ts      # store.sqlite backup via `VACUUM INTO`
 web/src/                   # Vue 3 console (no per-pack Vue)
 docs/platform-spec.md
 docs/work-items.json
@@ -55,7 +55,7 @@ Core modules (spec §7): `store`, `workspaces`, `agents`, `instances`, `tasks`, 
 - `PermissionPolicy` allows in-workspace edits; denies git commit/push/reset/rebase/checkout/switch/branch delete/clean, rm of tracked paths, and paths outside the workspace. Decisions → `session.permission_decision` events.
 - Restarts: backoff 10 s / 60 s / 300 s; fourth failure in an hour → instance `waiting` / `session_unstable`. Failed pass → `run.failed` / `session_exited`.
 - Transcripts: `transcripts` collection via `TranscriptService` (per update, `instanceId`, `runId`, `recordedAt`).
-- Tests: `api/test/fake-acp-agent.js` + `session-manager.spec.ts`, `permission-policy.spec.ts`, `transcript.spec.ts`.
+- Tests: `api/test/fake-acp-agent.mjs` + `session-manager.spec.ts`, `permission-policy.spec.ts`, `transcript.spec.ts`.
 - Spike: `api/scripts/acp-spike.ts`; notes `docs/acp-notes.md`; spec `docs/agent-session-spec.md`; manual `docs/verification/WI-3006.md`.
 - **Conversation (WI-3008):** `GET /api/instances/:id/stream` (SSE + `Last-Event-ID`), `GET .../transcript`, `POST .../messages` (`cancelPass`, queue max 20). `InstanceStreamHub`, `messages.service.ts`, `stream.controller.ts`. Console `web/src/components/ConversationPanel.vue` (DOMPurify markdown, queue). Tests: `stream.controller.spec.ts`, `messages.service.spec.ts`, `ConversationPanel.spec.ts`.
 
@@ -131,6 +131,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Settings:** `platform_config` fields `alertEmail`, `mailSenderName`, `mailOptOutLine` (default per D2); API `GET/PATCH /api/mail/settings`, `POST /api/mail/test-alert`.
 - **Human alerts:** one Gmail per wait episode (`waitEpisode` on instance); subject `[Agents] <instance> needs you: <reason>` (D1). `WaitAlertsService` hooks `InstancesService.transitionState`; `WaitMonitorService` checks every 5 minutes for cleared login walls.
 - **Resume:** `POST /api/instances/:id/resume`; console **Resume** on `InstanceView.vue` when waiting.
+- **Weekly summary:** optional, off by default. `WeeklySummaryService` (sending), `weekly-summary-schedule.ts` (when, once a week), `weekly-summary-content.ts` (text from stored data); packs add a part with `weeklySummaryProvider`.
 - **Tool:** platform `mail.send` → action type `mail.send` (default approve) → `approvals` collection → ledger check → send.
 - **Ledger:** `contacts` collection; pack `contactLedgerRule` (default D3: one first contact per domain, one follow-up after 7 days). Refuses do-not-contact, missing opt-out line, and missing sender name.
 - **Specs:** `docs/mail-spec.md`; manual `docs/verification/WI-3015.md`.
@@ -170,11 +171,11 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 - **Google OAuth:** loopback redirect on `127.0.0.1` via `GoogleConnectionProvider`; tokens and client credentials in `$APP_HOME/secrets.json` (mode `600`; `main.ts` refuses looser permissions).
 - **Scopes:** union of `PLATFORM_GOOGLE_SCOPES` (`gmail.send`) and enabled packs' `requires.connections`; growth → `reconnect_needed` and affected instances `waiting` / `reconnect`.
-- **Service:** `ConnectionsService` — `getClient`, `request` (429/5xx backoff 1s→16s + jitter, optional daily quota), `listConnections`, connect/reconnect/disconnect.
+- **Service:** `ConnectionsService` — `getClient`, `request` (408/429/5xx backoff 1s→16s + jitter, none when the daily limit is used up; `onlyRetryRefused` for email, `maxRetries`; optional daily quota), `listConnections`, connect/reconnect/disconnect.
 - **API:** `GET/POST /api/connections`, `POST .../:provider/connect|reconnect|disconnect`.
 - **Console:** `web/src/views/settings/Connections.vue` on Settings.
 - **Spec:** `docs/connections-spec.md`; manual `docs/verification/WI-3013.md`.
-- **Tests:** `scopes.spec.ts`, `google-provider.spec.ts`, `request-wrapper.spec.ts`, `secrets.spec.ts`, `Connections.spec.ts`.
+- **Tests:** `scopes.spec.ts`, `google-provider.spec.ts`, `request-wrapper.spec.ts`, `secrets.spec.ts`, `api/test/google-retry.int-spec.ts`, `Connections.spec.ts`.
 
 ## Tasks (WI-3011)
 
@@ -220,7 +221,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 - **Kinds:** Documents in `agent_kinds` with `source: 'data'` (no `api/src/agents/<kind>` folder). Loaded at startup beside code packs; validated in `data-defined.validator.ts`; synthetic pack in `data-defined.pack.ts` (default evaluator: live on push, verdict keep; no custom guard weakeners).
 - **Tools:** Data-defined tasks may use platform builtins plus pack tools marked `shareable` (`api/src/core/sdk/pack-types.ts`). Catalog: `GET /api/agents/shareable-tools`.
-- **API:** `POST /api/agents` (create), `PATCH /api/agents/:kindId` (edit or enable/disable), `POST /api/agents/import`, `GET /api/agents/:kindId/export`. After writes, tool registry reloads via `ModuleRef` + lazy `require` in `agents.controller.ts` (avoids agents↔tools↔instances import cycle).
+- **API:** `POST /api/agents` (create), `PATCH /api/agents/:kindId` (edit or enable/disable), `POST /api/agents/import`, `GET /api/agents/:kindId/export`. After writes, tool registry reloads via `ModuleRef` in `agents.controller.ts`. The platform modules import each other (agents↔tools↔instances), so inject across them with `forwardRef`; `api/test/module-load-order.spec.ts` checks it.
 - **Git:** `git.propose` platform tool (`createGitTools` → full `GitService` guard/build/commit/push flow).
 - **Console:** `web/src/views/agents/` — list, **New agent**, editor with shareable tool picker (`AgentEditor.vue`).
 - **Example:** `docs/agents/examples/docs-keeper.json`; spec `docs/agents/data-defined-spec.md`.
@@ -257,7 +258,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 ## Operations (WI-3021, NFR-REL-03)
 
 - Spec: `docs/operations-spec.md`; manual reboot checklist `docs/verification/WI-3021.md`.
-- `LoopService` runs `maybeRunScheduledStoreBackup` each tick (`backup-scheduler.ts`); seeds ops fields via `writePlatformOperationsConfig` on start.
+- `LoopService` runs `StoreBackupScheduler.runIfDue` each tick (`backup-scheduler.ts`); seeds ops fields via `writePlatformOperationsConfig` on start.
 - `AgentSessionService.recheckSessionsAfterWake()` closes and reschedules sessions after sleep.
 
 ## SEO pack (WI-3022)
@@ -279,9 +280,17 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Rule:** no `limit` on rows that are added up. `find` returns the oldest rows first, so a limit drops the newest days without a warning.
 - **Tests:** `api/test/search-totals.int-spec.ts`.
 
+## Search Console breakdowns and reports (SE-135)
+
+- **Code:** `api/src/agents/seo/search-console/` — `breakdowns.ts` (pull and store `seo_search_breakdowns`, one document per day and kind, state per kind in `seo_pull_state`), `search-reports.ts` (pure calculations and all thresholds), `brand.ts`, `canonical-choice.ts`, `report-tools.ts` (`seo.search_*`, all read-only). Spec: `docs/agents/seo/search-reports-spec.md`.
+- **Gotcha:** the agent sees the first 2,000 characters of an answer, so lists are cut to fit and give `nextOffset`.
+- **Gotcha:** Google does not allow `searchAppearance` together with another dimension; the pages of a type need a request filtered by that type.
+- **Gotcha:** `evaluator/window.ts` cannot read `lastCrawlTime` from stored inspections (they hold the whole HTTP answer). Do not fix only that: `seo_index_state` keeps the latest crawl, not the first one after a change, so the observation window would move on with each crawl.
+- **Tests:** `brand.spec.ts`, `search-reports.spec.ts`, `api/test/search-reports.int-spec.ts`.
+
 ## SEO ranking evaluator (WI-3027)
 
-- **Code:** `api/src/agents/seo/evaluator/` — `page` and `newPage` pack evaluators (`seoPageRankEvaluator`, `seoNewPageRankEvaluator`): 28-day baseline (queries with ≥10 impressions, weighted position), live check every 15 minutes for 48 hours (`seo_change_live` expectations + fetch / `seo_pages` Chrome render), observation window from first post-live URL Inspection crawl or +7 days for 21 days, verdict vs site control (excluding pages touched by any change in baseline or window), thresholds from `settings.measurementThresholds`.
+- **Code:** `api/src/agents/seo/evaluator/` — `page` and `newPage` pack evaluators (`seoPageRankEvaluator`, `seoNewPageRankEvaluator`): 28-day baseline (queries with ≥10 impressions, weighted position), live check every 15 minutes for 48 hours (`seo_change_live` expectations + fetch / `seo_pages` Chrome render), observation window from first post-live URL Inspection crawl or +7 days for 21 days (the first crawl is kept in `window.firstCrawlAt` on the change, because `seo_index_state` holds the latest one only), verdict vs site control (excluding pages touched by any change in baseline or window), thresholds from `settings.measurementThresholds`.
 - **Evidence:** per-query before/after and `dailySeries` on the change; platform `beforeAfter` view when lifecycle completes.
 - **Views:** seed `overview` — four line widgets (clicks, impressions, weighted position, key events from `seo_analytics`) with change markers from `changes.recordedAt`; pack `viewableCollections` local names (`rankings`, `analytics`, …) map to store collections `seo_rankings`, `seo_analytics`, etc.
 - **Tests:** `baseline.spec.ts`, `window.spec.ts`, `verdict.spec.ts`, `evidence.spec.ts`.
@@ -292,6 +301,14 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Analytics:** `api/src/agents/seo/analytics/` — GA4 property match from Admin `accountSummaries`, daily `runReport` into `seo_analytics`, job `ga4-analytics-pull`, tool `seo.analytics_query`, seed view `landing-conversions`.
 - **Specs:** `docs/agents/seo/experience-spec.md`, `docs/agents/seo/analytics-spec.md`.
 - **Tests:** `experience/psi.spec.ts`, `analytics/ga4.spec.ts`, `api/test/mobile-check.int-spec.ts` (Chrome; `RUN_BROWSER_INT_TESTS=1` on laptop).
+
+## Lead tracking (SE-132)
+
+- **Code:** `api/src/agents/seo/lead-tracking/` — `leadActions` on crawled pages, daily GA4 event report (`analytics/key-event-check.ts`), one `lead-tracking-missing` recommendation per site, `seo_lead_tracking` record, tool `seo.lead_tracking_report`.
+- **Not measured:** never show a zero key-event count raw; use `shownKeyEvents` in tools and `unmeasuredFields` on viewable collections for views.
+- **Guard:** `tracking-code-add` refuses adding tracking code to an existing file.
+- **Gotcha:** this finding is not in `CRAWL_FINDING_CATEGORIES`, so a crawl neither resolves nor deletes it.
+- **Spec:** `docs/agents/seo/lead-tracking-spec.md`.
 
 ## Index coverage (WI-3026)
 
@@ -305,10 +322,11 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 ## SEO new pages (WI-3029)
 
 - **Code:** `api/src/agents/seo/newpage/` — gap clustering from `seo_rankings` (90-day, ≥100 impressions), `intentCheck`, quality gate guard (`newpage-quality-gate`), weekly slot eligibility, tools `seo.newpage_gaps` and `seo.newpage_intent_check`.
+- **Proof (SE-131):** `seo.newpage_proof` (committed site content + owner answers), `seo.newpage_ask_owner` (approval `seo.newPageQuestion`), guard `newpage-missing-proof`, eligibility `newpage-open-question`, and `claimReviewer` that puts claim sources on the approval.
 - **Similarity:** 5-word shingled Jaccard ≤80% vs existing profile pages (D1).
 - **Live:** reuses WI-3027 `checkChangeLive` for `newPage` (200, indexable, `seo_sitemap_urls`).
 - **Spec:** `docs/agents/seo/newpage-spec.md`; manual `docs/verification/WI-3029.md`.
-- **Tests:** `newpage.spec.ts`, `quality-gate.spec.ts`, `newpage-flow.spec.ts`, `newpage-live.spec.ts`.
+- **Tests:** `newpage.spec.ts`, `quality-gate.spec.ts`, `newpage-flow.spec.ts`, `newpage-live.spec.ts`, `proof.spec.ts`, `claims.spec.ts`, `proof-flow.spec.ts`.
 
 ## SEO on-page evidence (WI-3028)
 
@@ -330,6 +348,8 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 - **Code:** `api/src/agents/seo/crawl/` — cheerio HTML parse, `schema-rules.ts` (JSON-LD), robots + sitemap discovery, polite fetch (4 concurrent, 5 rps, `AgentPlatform-SEO-Crawler/1.0`), optional Chrome render when HTML has no title (`PackToolContext.services.browser`).
 - **Store:** `seo_crawls`, `seo_pages`, `seo_findings` (fingerprints, diff new/resolved, `recommendation` for guard-forbidden categories).
+- **Rule:** a new category that the crawl raises goes in `CRAWL_FINDING_CATEGORIES` (`crawl/types.ts`). A crawl loads, settles and replaces only those; every other check settles its own findings.
+- **Wrong domain:** `addresses.ts` reads Open Graph, Twitter and JSON-LD addresses, `wrong-domain.ts` groups them by host and checks the `www` redirect, `resolve-host.ts` asks DNS. Tests pass `deps.resolveHost`; without it no host is reported as missing. The owner accepts hosts with the setting `acceptedHosts`.
 - **Tools:** `seo.crawl_run`, `seo.crawl_diff`, `seo.findings_list`; seed view `technical-findings` (table of open findings).
 - **SDK:** `PackToolContext` includes `profile` and optional `services.browser` (wired from `ToolsService`).
 - **Spec:** `docs/agents/seo/crawl-spec.md`; fixture site `api/test/fixtures/crawl/fixture-server.ts`; tests `api/test/crawl.int-spec.ts`, `api/src/agents/seo/crawl/findings.spec.ts`.
@@ -338,9 +358,30 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Fixtures:** `api/test/fixtures/sites/static` and `spa` (small git repos for manual discovery in `docs/verification/WI-3022.md`).
 - **Tests:** `api/src/agents/seo/*.spec.ts` (pack, guard, safety, discovery, headline).
 
+## Declining pages (SE-139)
+
+- **Code:** `api/src/agents/seo/declines/` (`find-declines.ts` decides, `tools.ts` has `seo.rankings_declines`). Seed task `review_declining_page` reviews one page and does not edit.
+- **Rule:** the tool is no evidence for an edit. The guard still needs a `seo.onpage_*` call for the page.
+- **Spec:** `docs/agents/seo/declines-spec.md`. **Tests:** `declines/find-declines.spec.ts`, `api/test/rankings-declines.int-spec.ts`.
+
+## AI assistants (SE-138)
+
+- **Code:** `crawl/ai-crawlers.ts` (list of AI crawlers with the page each name comes from, access per crawl into `seo_ai_crawlers`), `analytics/ai-assistants.ts` (which GA4 source is which assistant), `analytics/ai-visits.ts` (`seo_ai_visit_days`, and `seo_ai_visit_sources` and `seo_ai_visit_pages` for the view), `ai-visibility-view.ts` (seed view `ai-visibility`), all under `api/src/agents/seo/`.
+- **Rule:** add a crawler only from its provider's own documentation, and keep search and answers apart from model training.
+- **Tables:** `options.columns` of a table widget chooses its columns.
+- **Spec:** `docs/agents/seo/ai-visibility-spec.md`. **Tests:** `api/test/ai-visibility.int-spec.ts`, `crawl/robots.spec.ts`.
+
 ## Changelog
 
-- SE-136: Search Console totals by page and property, used by the headline, overview, `rankings_query`, summary, important pages and verdicts; no 5,000-row limit on sums; share of clicks without a visible query.
+- SE-136: Search Console totals by page and property, used by the headline, overview, weekly email, `rankings_query`, summary, important pages and verdicts; no 5,000-row limit on sums; share of clicks without a visible query.
+- SE-132: Lead tracking check (lead actions against GA4 key events), "not measured" instead of zero in tools, views and charts, and a guard against adding tracking code.
+- SE-144: A crawl settles only the findings a crawl raises, and an index decision settles its own.
+- SE-152: Short failures at Google (408, 429, 5xx) are retried, a used-up daily limit is not, and an email is only repeated after a 429.
+- SE-131: Real proof required before a new page, owner questions with answers in the approvals queue, claim sources on repo approvals, and SDK `claimReviewer`, `services.readCommittedFile` and `services.requestApproval`.
+- SE-139: `seo.rankings_declines` finds pages that lose search traffic beyond the rest of the site, and the task `review_declining_page` reviews one.
+- SE-138: AI crawler access from `robots.txt` and visits from AI assistants, both in the `ai-visibility` view; `robots.txt` groups and wildcards follow Google's documentation.
+- SE-135: Search Console by device, country, search appearance and image search, brand words, `seo.search_*` report tools and the `review_search_data` task. Stored URL inspections (the whole HTTP answer) are now read correctly by the index report.
+- SE-134: Crawl findings `wrong-domain` and `www-redirect`, setting `acceptedHosts`, worst findings first in `seo.findings_list`, and a crawl that survives a sitemap on a dead host.
 - WI-3030: SEO authority module (links snapshot/diff, directory qualify, mentions, outreach and directory approval drafts, directory Chrome executor) and authority spec plus WI-3030 verification checklist.
 - WI-3029: New-page gap clustering, intent check tools, quality gate guard, weekly write_new_page eligibility, and new-page spec plus verification checklist.
 - WI-3028: On-page evidence tools, CTR gap and ranking helpers, `onpage-missing-evidence` guard with run tool evidence, and updated on-page seed task instructions.

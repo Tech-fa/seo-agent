@@ -50,6 +50,10 @@ describe('search console tools (AC-3)', () => {
     });
   });
 
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   function mockClient(): SearchConsoleClient {
     return {
       listSites: async () => ['sc-domain:example.com'],
@@ -111,7 +115,8 @@ describe('search console tools (AC-3)', () => {
   });
 
   it('refuses inspect after 1,800 calls in a day', async () => {
-    const now = new Date();
+    const now = new Date('2026-12-16T10:00:00Z');
+    jest.useFakeTimers({ now });
     for (let i = 0; i < MAX_URL_INSPECTIONS_PER_DAY; i += 1) {
       recordInspectCall(store, instanceId, workspaceId, now);
     }

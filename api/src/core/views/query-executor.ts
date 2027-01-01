@@ -1,7 +1,11 @@
 import type { IAgentsService } from '../agents/agents.service.interface';
 import type { IStoreService } from '../store/store.service.interface';
 import type { JsonPathFilter, StoreDocument } from '../store/store.types';
-import { isViewCollectionAllowed } from './view.collections';
+import {
+  isViewCollectionAllowed,
+  showUnmeasured,
+  unmeasuredFields,
+} from './view.collections';
 import type { QueryResultRow, ViewQuery } from './view.types';
 
 export const MAX_QUERY_ROWS = 5000;
@@ -73,6 +77,13 @@ export function executeViewQuery(
     }
   }
 
+  // Applied last, so that rows are sorted and cut by their real figures.
+  const unmeasured = unmeasuredFields(query.collection, kindId, agents, {
+    store,
+    workspaceId,
+    instanceId,
+  });
+
   const fetchLimit = Math.min(query.limit ?? MAX_QUERY_ROWS, MAX_QUERY_ROWS);
   const documents = store.find(query.collection, {
     workspaceId,
@@ -98,7 +109,7 @@ export function executeViewQuery(
         return 0;
       });
     }
-    return rows.slice(0, fetchLimit);
+    return showUnmeasured(rows.slice(0, fetchLimit), unmeasured);
   }
 
   const groups = new Map<string, StoreDocument[]>();
@@ -167,5 +178,8 @@ export function executeViewQuery(
     });
   }
 
-  return rows.slice(0, fetchLimit);
+  const unmeasuredMetrics = metrics
+    .filter((metric) => unmeasured.includes(metric.field ?? ''))
+    .map((metric) => metric.as ?? metric.op);
+  return showUnmeasured(rows.slice(0, fetchLimit), unmeasuredMetrics);
 }

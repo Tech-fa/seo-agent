@@ -4,18 +4,23 @@ import {
   formatIsoDate,
   parseIsoDate,
   addDays,
+  subtractMonths,
 } from '../search-console/dates';
-import { pullWindow } from '../search-console/rankings-store';
 import type { Ga4ReportRow } from './types';
 import {
   ANALYTICS_FIRST_RUN_MONTHS,
+  ANALYTICS_INCREMENTAL_OVERLAP_DAYS,
   SEO_ANALYTICS_COLLECTION,
   SEO_ANALYTICS_PULL_STATE_COLLECTION,
   type SeoAnalyticsPullState,
 } from './types';
 
-export function analyticsRowId(path: string, date: string): string {
-  const raw = `${path}\n${date}`;
+export function analyticsRowId(
+  instanceId: string,
+  path: string,
+  date: string,
+): string {
+  const raw = `${instanceId}\n${path}\n${date}`;
   return createHash('sha256').update(raw).digest('hex');
 }
 
@@ -54,61 +59,56 @@ export function putAnalyticsPullState(
   });
 }
 
-export function maxStoredAnalyticsDate(
-  store: IStoreService,
-  instanceId: string,
-): string | null {
-  const rows = store.find(SEO_ANALYTICS_COLLECTION, {
-    instanceId,
-    sort: [{ path: 'date', direction: 'desc' }],
-    limit: 1,
-  });
-  const date = rows[0]?.date;
-  return typeof date === 'string' ? date : null;
-}
-
 export function analyticsPullWindow(
   store: IStoreService,
   instanceId: string,
   now: Date,
 ): { startDate: string } {
-  const maxDate = maxStoredAnalyticsDate(store, instanceId);
-  if (!maxDate) {
-    const { startDate } = pullWindow(
-      store,
-      instanceId,
-      now,
-      ANALYTICS_FIRST_RUN_MONTHS,
-    );
-    return { startDate };
-  }
-  const start = addDays(parseIsoDate(maxDate), -3);
+  const [newest] = store.find(SEO_ANALYTICS_COLLECTION, {
+    instanceId,
+    sort: [{ path: 'date', direction: 'desc' }],
+    limit: 1,
+  });
+  const path = String(newest?.path);
+  const date = String(newest?.date);
+  // Rows with the former ids miss visits, and other sites may have taken some: pull all again.
+  const start =
+    newest?.id === analyticsRowId(instanceId, path, date)
+      ? addDays(parseIsoDate(date), -ANALYTICS_INCREMENTAL_OVERLAP_DAYS)
+      : subtractMonths(now, ANALYTICS_FIRST_RUN_MONTHS);
   return { startDate: formatIsoDate(start) };
 }
 
-export function storeAnalyticsRows(
+/** Puts `rows` in place of everything this instance has stored from `startDate` on. */
+export function replaceAnalyticsRows(
   store: IStoreService,
-  instanceId: string,
-  workspaceId: string,
-  rows: Ga4ReportRow[],
-  dataThrough: string,
+  input: {
+    instanceId: string;
+    workspaceId: string;
+    startDate: string;
+    dataThrough: string;
+    rows: Ga4ReportRow[];
+  },
 ): void {
+  const { instanceId, workspaceId, startDate, dataThrough, rows } = input;
   store.ensureIndex(SEO_ANALYTICS_COLLECTION, 'path');
   store.ensureIndex(SEO_ANALYTICS_COLLECTION, 'date');
-  for (const row of rows) {
-    store.put(SEO_ANALYTICS_COLLECTION, {
-      id: analyticsRowId(row.path, row.date),
-      workspaceId,
+  store.transaction((tx) => {
+    const stored = tx.find(SEO_ANALYTICS_COLLECTION, {
       instanceId,
-      path: row.path,
-      date: row.date,
-      sessionsOrganic: row.sessionsOrganic,
-      engagedSessionsOrganic: row.engagedSessionsOrganic,
-      keyEventsOrganic: row.keyEventsOrganic,
-      sessionsTotal: row.sessionsTotal,
-      engagedSessionsTotal: row.engagedSessionsTotal,
-      keyEventsTotal: row.keyEventsTotal,
-      dataThrough,
+      filters: [{ path: 'date', op: 'gte', value: startDate }],
     });
-  }
+    for (const { id } of stored) {
+      tx.delete(SEO_ANALYTICS_COLLECTION, id);
+    }
+    for (const row of rows) {
+      tx.put(SEO_ANALYTICS_COLLECTION, {
+        id: analyticsRowId(instanceId, row.path, row.date),
+        workspaceId,
+        instanceId,
+        ...row,
+        dataThrough,
+      });
+    }
+  });
 }

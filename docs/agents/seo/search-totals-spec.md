@@ -6,7 +6,7 @@ Google leaves rare queries out of rows by query, for privacy. Adding those rows 
 |---|---|---|
 | `seo_rankings` | page, query, date | Work about queries |
 | `seo_page_totals` | page, date | Clicks, impressions and position of a page; important pages; control and verdicts |
-| `seo_site_totals` | date | The property: headline and overview |
+| `seo_site_totals` | date | The property: headline, overview and weekly email |
 
 Google counts pages and the property differently. Page totals are never added up to stand for the property.
 
@@ -23,6 +23,10 @@ Google counts pages and the property differently. Page totals are never added up
 
 - With query rows, a page is judged by the queries it had in the baseline, as before.
 - A new page is judged by the clicks other pages lose on its queries. That, and its control, come from query rows for both periods.
+
+## Still from query rows
+
+`seo.rankings_declines` needs the queries of a page to see whether its searches moved, so it compares query rows in both periods. Clicks without a visible query are missing there.
 
 ## Rows that are read
 

@@ -11,6 +11,7 @@ import { MailController } from './mail.controller';
 import { MailService } from './mail.service';
 import { WaitAlertsService } from './wait-alerts.service';
 import { WaitMonitorService } from './wait-monitor.service';
+import { WeeklySummaryService } from './weekly-summary.service';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { WaitMonitorService } from './wait-monitor.service';
     MailService,
     WaitAlertsService,
     WaitMonitorService,
+    WeeklySummaryService,
   ],
   exports: [MailService, ContactsService, WaitAlertsService, WaitMonitorService],
 })

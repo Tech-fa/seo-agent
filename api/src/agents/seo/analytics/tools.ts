@@ -1,11 +1,12 @@
 import type { PackToolDefinition } from '../../../core/sdk';
+import { getLeadTracking, shownKeyEvents } from '../lead-tracking/store';
 import { SEO_ANALYTICS_COLLECTION } from './types';
 
 export const analyticsTools: PackToolDefinition[] = [
   {
     name: 'analytics_query',
     description:
-      'Query stored GA4 landing-page metrics (organic and total sessions and key events).',
+      'Query stored GA4 landing-page metrics (organic and total sessions and key events). A key event figure of "not measured" means the site does not record its leads: it is not a zero.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -41,7 +42,18 @@ export const analyticsTools: PackToolDefinition[] = [
         sort: [{ path: 'date', direction: 'desc' }],
         limit,
       });
-      return { rows };
+      const { status, message } = getLeadTracking(ctx.store, ctx.instanceId);
+      return {
+        keyEventTracking: { status, message },
+        rows: rows.map((row) => ({
+          ...row,
+          keyEventsOrganic: shownKeyEvents(
+            Number(row.keyEventsOrganic ?? 0),
+            status,
+          ),
+          keyEventsTotal: shownKeyEvents(Number(row.keyEventsTotal ?? 0), status),
+        })),
+      };
     },
   },
 ];

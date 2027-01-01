@@ -46,4 +46,20 @@ describe('request wrapper (AC-3)', () => {
     await expectation;
     expect(attempts500).toBe(MAX_RETRIES + 1);
   });
+
+  it.each([
+    ['status', { status: 503 }],
+    ['response.status', { response: { status: 503 } }],
+  ])('reads the status from %s', async (_where, error) => {
+    const request = jest.fn().mockRejectedValueOnce(error).mockResolvedValue('ok');
+
+    await expect(requestWithRetry(request, { sleepFn: async () => {} })).resolves.toBe('ok');
+  });
+
+  it('tries again after a server error that happens to mention a day', async () => {
+    const error = { response: { status: 503, data: 'Daily maintenance' } };
+    const request = jest.fn().mockRejectedValueOnce(error).mockResolvedValue('ok');
+
+    await expect(requestWithRetry(request, { sleepFn: async () => {} })).resolves.toBe('ok');
+  });
 });

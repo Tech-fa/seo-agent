@@ -95,6 +95,8 @@ export async function pullSearchAnalytics(
   return { rowCount: allRows.length, dataThrough };
 }
 
+const REQUEST_TIMEOUT_MS = 120_000;
+
 export function createGoogleSearchConsoleClient(
   connections: IConnectionsService,
 ): Promise<SearchConsoleClient> {
@@ -108,7 +110,12 @@ async function createClientFromConnections(
   const auth = await connections.getClient('google', [
     'https://www.googleapis.com/auth/webmasters',
   ]);
-  const searchconsole = google.searchconsole({ version: 'v1', auth });
+  const searchconsole = google.searchconsole({
+    version: 'v1',
+    auth,
+    // Without a limit, one request that hangs would hold up every later job.
+    timeout: REQUEST_TIMEOUT_MS,
+  });
 
   return {
     async listSites() {
@@ -126,9 +133,24 @@ async function createClientFromConnections(
             startDate: request.startDate,
             endDate: request.endDate,
             dimensions: request.dimensions ?? ['page', 'query', 'date'],
-            searchType: 'web',
+            searchType: request.searchType ?? 'web',
             rowLimit: request.rowLimit,
             startRow: request.startRow,
+            ...(request.searchAppearance
+              ? {
+                  dimensionFilterGroups: [
+                    {
+                      filters: [
+                        {
+                          dimension: 'searchAppearance',
+                          operator: 'equals',
+                          expression: request.searchAppearance,
+                        },
+                      ],
+                    },
+                  ],
+                }
+              : {}),
           },
         }),
       );

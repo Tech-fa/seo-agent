@@ -11,6 +11,8 @@ Stored in collection `views` (`api/src/core/agents/seed-sync.ts`). Body:
 
 Widget `type`: `table` | `line` | `bar` | `beforeAfter` | `list` | `markdown` | `stat`.
 
+`table` uses `options.columns` for the columns to show, in order; without them it shows every field. `list` uses `options.labelField` and `options.emptyText`.
+
 `markdown` uses `options.content` (sanitized in console; D1: no remote images).
 
 ## Declarative query
@@ -20,6 +22,7 @@ Executed only by the API (`POST /api/instances/:id/views/query`):
 - `collection` — platform: `runs`, `changes`, `approvals`, `contacts`; pack: namespaced `viewableCollections`
 - `filter`, `dateRange`, `groupBy`, `metrics` (`sum` | `avg` | `weightedAvg` | `count`), `sort`, `limit` (max 5,000 rows, D2)
 - Scoped to the instance `workspaceId` + `instanceId`
+- A pack may give a viewable collection `unmeasuredFields(ctx)`: number fields that nothing records for this instance right now. Their zeros, and sums or averages of zero, come back as `"not measured"`, after sorting and cutting. The tool `store.read` does the same. Line and bar charts leave a gap, or say "Not measured" when no value is measured.
 
 ## Tools and API
 

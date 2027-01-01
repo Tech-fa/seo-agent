@@ -5,6 +5,7 @@ export function createMailServiceStub(): IMailService {
   return {
     moduleId: 'mail',
     send: async () => ({ messageId: 'stub' }),
+    checkOutboundDraft: () => undefined,
     sendOutboundDraft: async () => ({ messageId: 'stub' }),
     sendHumanAlert: async () => null,
     sendTestAlert: async () => ({ messageId: 'stub' }),

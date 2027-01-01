@@ -1,5 +1,6 @@
 import { validateJsonLdParsed } from './schema-rules';
 import type {
+  CrawlFindingCategory,
   FindingCategory,
   FindingSeverity,
   PageFacts,
@@ -24,13 +25,14 @@ export function findingFingerprint(
   return `${category}|${url}|${detail}`;
 }
 
-function makeFinding(params: {
+export function makeFinding(params: {
   crawlId: string;
-  category: FindingCategory;
+  category: CrawlFindingCategory;
   severity: FindingSeverity;
   url: string;
   evidence: Record<string, unknown>;
   detail: string;
+  recommendation?: boolean;
 }): SeoFindingDocument {
   const fingerprint = findingFingerprint(
     params.category,
@@ -45,7 +47,7 @@ function makeFinding(params: {
     url: params.url,
     evidence: params.evidence,
     state: 'open',
-    recommendation: RECOMMENDATION_CATEGORIES.has(params.category),
+    recommendation: params.recommendation ?? RECOMMENDATION_CATEGORIES.has(params.category),
     fingerprint,
     firstSeenCrawlId: params.crawlId,
     lastSeenCrawlId: params.crawlId,
@@ -57,8 +59,10 @@ export function computeFindings(params: {
   crawlId: string;
   pages: PageFacts[];
   statusByUrl: Map<string, number>;
+  /** Addresses that robots.txt keeps this crawl out of, so nothing is known about them. */
+  unreadable: Set<string>;
 }): SeoFindingDocument[] {
-  const { crawlId, pages, statusByUrl } = params;
+  const { crawlId, pages, statusByUrl, unreadable } = params;
   const findings: SeoFindingDocument[] = [];
   const titleMap = new Map<string, string[]>();
 
@@ -96,9 +100,12 @@ export function computeFindings(params: {
       );
     }
 
-    if (page.canonical) {
+    if (page.canonical && !unreadable.has(page.canonical)) {
       const canonStatus = statusByUrl.get(page.canonical);
-      if (canonStatus === undefined || canonStatus !== 200) {
+      // The crawl does not fetch other hosts; those are `wrong-domain` findings.
+      const isElsewhere =
+        new URL(page.canonical).hostname !== new URL(page.finalUrl).hostname;
+      if (canonStatus !== 200 && !(canonStatus === undefined && isElsewhere)) {
         findings.push(
           makeFinding({
             crawlId,
@@ -117,7 +124,7 @@ export function computeFindings(params: {
 
     for (const link of page.internalLinks) {
       const targetStatus = statusByUrl.get(link.href);
-      if (targetStatus === undefined || targetStatus >= 400) {
+      if (!unreadable.has(link.href) && (targetStatus === undefined || targetStatus >= 400)) {
         findings.push(
           makeFinding({
             crawlId,

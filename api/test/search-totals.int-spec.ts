@@ -235,9 +235,15 @@ describe('Search Console totals with hidden queries', () => {
       const connections = { getClient: async () => ({}), request: (fn: () => unknown) => fn() };
       const ctx = { store, connections, instances: { get: () => null } } as unknown as PackJobContext;
       await runSearchConsoleJob(ctx);
-      expect(google.analytics).toHaveBeenCalledTimes(3);
+      // The pull of the breakdowns comes after these, and asks for 90 days at most.
+      const requested = google.analytics.mock.calls.map(([{ requestBody }]) => requestBody as SearchAnalyticsQueryRequest);
+      const isMainPull = ({ startDate, endDate }: SearchAnalyticsQueryRequest): boolean =>
+        Date.parse(endDate) - Date.parse(startDate) > 90 * 86_400_000;
+      expect(requested.filter(isMainPull).map(({ dimensions }) => dimensions)).toEqual([
+        ['page', 'query', 'date'], ['page', 'date'], ['date'],
+      ]);
       await runSearchConsoleJob(ctx);
-      expect(google.analytics).toHaveBeenCalledTimes(3);
+      expect(google.analytics).toHaveBeenCalledTimes(requested.length);
     });
   });
 

@@ -24,9 +24,9 @@ Required Google scopes = `PLATFORM_GOOGLE_SCOPES` (`gmail.send`) ∪ scopes from
 
 ## Pack / module usage
 
-- `IConnectionsService.getClient(provider, scopes)` returns a googleapis OAuth2 client; packs must not read `secrets.json`.
+- `IConnectionsService.getClient(provider, scopes)` returns a googleapis OAuth2 client, whose requests stop after two minutes without an answer; packs must not read `secrets.json`.
 - `IConnectionsService.getPageSpeedInsightsApiKey()` returns the PSI key when set.
-- `IConnectionsService.request(fn, { quotaKey, quotaPerDay })` wraps outbound HTTP with 429/5xx backoff (1s → 16s + jitter, five retries).
+- `IConnectionsService.request(fn, { quotaKey, quotaPerDay })` wraps outbound HTTP with 408/429/5xx backoff (1s → 16s + jitter, five retries). A 429 for a used-up daily limit is not retried. With `onlyRetryRefused` (sending email) only a 429 is retried, because after another error the work may be done already. `maxRetries` lowers the number of retries.
 
 ## Console
 

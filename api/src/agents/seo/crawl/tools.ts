@@ -1,10 +1,13 @@
 import type { IBrowserService, PackToolDefinition, PackToolContext } from '../../../core/sdk';
 import { runSeoCrawl } from './crawler';
-import type { CrawlDeps, FetchResponse } from './types';
+import { refreshLeadTracking } from '../lead-tracking/store';
+import { leadTrackingFindingLast } from '../lead-tracking/tools';
+import { resolveHost } from './resolve-host';
+import type { CrawlDeps, FetchResponse, SeoFindingDocument } from './types';
 import { SEO_CRAWL_USER_AGENT } from './types';
 import {
   loadCurrentCrawlId,
-  loadPreviousFindings,
+  loadCrawlFindings,
   persistCrawlResult,
   SEO_FINDINGS_COLLECTION,
 } from './persist';
@@ -63,7 +66,7 @@ export function createCrawlDepsFromContext(ctx: PackToolContext): CrawlDeps {
       }
     : undefined;
 
-  return { fetch, renderInChrome };
+  return { fetch, renderInChrome, resolveHost };
 }
 
 function readDomain(ctx: PackToolContext): string {
@@ -74,6 +77,32 @@ function readDomain(ctx: PackToolContext): string {
   return domain;
 }
 
+function readAcceptedHostsSetting(ctx: PackToolContext): unknown {
+  const settings = ctx.store.get('instances', ctx.instanceId)?.settings;
+  return (settings as { acceptedHosts?: unknown } | undefined)?.acceptedHosts;
+}
+
+const MAX_PROBLEMS_SHOWN = 8;
+
+/** One line per open problem with the site's domain, worst first, for the owner. */
+function summarizeDomainProblems(findings: SeoFindingDocument[]): string[] {
+  const lines = findings
+    .filter(
+      ({ category, state }) =>
+        state === 'open' && (category === 'wrong-domain' || category === 'www-redirect'),
+    )
+    .sort((a, b) => rank(a) - rank(b))
+    .map(({ severity, evidence }) => `${severity}: ${String(evidence.summary)}`);
+  const more = lines.length - MAX_PROBLEMS_SHOWN;
+  return more > 0 ? [...lines.slice(0, MAX_PROBLEMS_SHOWN), `and ${more} more`] : lines;
+}
+
+const SEVERITIES = ['high', 'medium', 'low'];
+
+function rank(finding: object): number {
+  return SEVERITIES.indexOf(String((finding as { severity?: unknown }).severity));
+}
+
 export const seoCrawlTools: PackToolDefinition[] = [
   {
     name: 'crawl_run',
@@ -82,20 +111,27 @@ export const seoCrawlTools: PackToolDefinition[] = [
     handler: async (ctx) => {
       const domain = readDomain(ctx);
       const previousCrawlId = loadCurrentCrawlId(ctx.store);
-      const previousFindings = loadPreviousFindings(ctx.store);
+      const previousFindings = loadCrawlFindings(ctx.store);
       const deps = createCrawlDepsFromContext(ctx);
       const result = await runSeoCrawl({
         domain,
         deps,
         previousCrawlId,
         previousFindings,
+        acceptedHosts: readAcceptedHostsSetting(ctx),
       });
       persistCrawlResult(ctx.store, result);
+      const leadTracking = refreshLeadTracking(ctx.store, {
+        workspaceId: ctx.workspaceId,
+        instanceId: ctx.instanceId,
+      });
       return {
         crawlId: result.crawl.id,
         urlCount: result.crawl.urlCount,
         newFindings: result.diff.newFindings.length,
         resolvedFindings: result.diff.resolvedFindings.length,
+        leadTracking: leadTracking.message,
+        domainProblems: summarizeDomainProblems(result.findings),
       };
     },
   },
@@ -105,9 +141,9 @@ export const seoCrawlTools: PackToolDefinition[] = [
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     readOnly: true,
     handler: async (ctx) => {
-      const findings = ctx.store.find(SEO_FINDINGS_COLLECTION, { limit: 5000 });
-      const open = findings.filter((f) => (f as { state?: string }).state === 'open');
-      const fixed = findings.filter((f) => (f as { state?: string }).state === 'fixed');
+      const findings = loadCrawlFindings(ctx.store);
+      const open = findings.filter((f) => f.state === 'open');
+      const fixed = findings.filter((f) => f.state === 'fixed');
       return { open: open.length, resolved: fixed.length, findings: open.slice(0, 50) };
     },
   },
@@ -136,10 +172,11 @@ export const seoCrawlTools: PackToolDefinition[] = [
       }
       const rows = ctx.store.find(SEO_FINDINGS_COLLECTION, {
         filters,
-        sort: [{ path: 'severity', direction: 'desc' }],
-        limit: 500,
+        limit: 5000,
       });
-      return { findings: rows };
+      // Worst first: the agent sees only the start of a long answer.
+      rows.sort((a, b) => rank(a) - rank(b));
+      return { findings: leadTrackingFindingLast(rows.slice(0, 500)) };
     },
   },
 ];

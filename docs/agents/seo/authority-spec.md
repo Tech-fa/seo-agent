@@ -23,6 +23,8 @@ Implements FR-SEO-OUT-01 through FR-SEO-OUT-05 in `api/src/agents/seo/authority/
 
 ## Approvals and ledger
 
+- Both draft tools ask for approval with `ctx.services.requestApproval`. The store of a tool cannot write `approvals`.
+- An outreach draft first passes `ctx.services.checkOutboundMail`: the same sender name, opt-out line and ledger checks as at sending. A refused draft creates no approval.
 - Outreach drafts use action type `seo.outreach` (default approve, budget `seo.outreach` per day).
 - Approved outreach is sent through `MailService.sendOutboundDraft` (ledger: one first contact per domain, one follow-up after 7 days — pack `contactLedgerRule`).
 - Directory submissions execute in Chrome via the pack `directorySubmission` executor; login walls and captchas stop the instance (captchas are never solved).

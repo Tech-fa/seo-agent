@@ -30,6 +30,8 @@ export interface IntentCheckResult {
 
 export interface NewPageDraftContent {
   pagePath: string;
+  /** Absent when a layout or template code may supply the title and H1. */
+  format?: 'html' | 'markdown';
   title: string;
   metaDescription: string;
   h1: string;

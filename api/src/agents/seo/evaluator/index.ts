@@ -12,7 +12,6 @@ export { computeBaseline, baselineDateRange } from './baseline';
 export {
   computeObservationWindow,
   firstCrawlAfterLive,
-  parseLastCrawlTime,
 } from './window';
 export {
   verdictForPageChange,
