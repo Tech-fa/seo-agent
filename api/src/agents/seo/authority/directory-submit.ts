@@ -1,52 +1,9 @@
-import { ulid } from 'ulid';
 import type {
   IBrowserService,
-  IEventsService,
-  IStoreService,
   PackActionExecutorContext,
   PackActionExecutorResult,
 } from '../../../core/sdk';
 import type { DirectorySubmissionDraft } from './types';
-
-const APPROVALS_COLLECTION = 'approvals';
-const APPROVAL_TTL_DAYS = 14;
-
-export function requestDirectorySubmissionApproval(input: {
-  store: IStoreService;
-  events?: IEventsService;
-  workspaceId: string;
-  instanceId: string;
-  kindId: string;
-  namespacedActionType: string;
-  draft: DirectorySubmissionDraft;
-}): { approvalId: string; status: 'pending_approval' } {
-  const expiresAt = new Date(
-    Date.now() + APPROVAL_TTL_DAYS * 24 * 60 * 60 * 1000,
-  ).toISOString();
-  const approval = input.store.put(APPROVALS_COLLECTION, {
-    id: ulid(),
-    workspaceId: input.workspaceId,
-    instanceId: input.instanceId,
-    kindId: input.kindId,
-    actionType: input.namespacedActionType,
-    summary: input.draft.summary,
-    draft: input.draft,
-    status: 'pending',
-    expiresAt,
-  });
-  input.events?.record(
-    {
-      workspaceId: input.workspaceId,
-      instanceId: input.instanceId,
-    },
-    'approval.requested',
-    {
-      approvalId: approval.id,
-      actionType: input.namespacedActionType,
-    },
-  );
-  return { approvalId: String(approval.id), status: 'pending_approval' };
-}
 
 export type DirectoryFormFlowResult =
   | { ok: true; outcome: 'submitted' }

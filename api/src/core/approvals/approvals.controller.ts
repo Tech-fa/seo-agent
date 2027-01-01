@@ -7,7 +7,7 @@ import {
   Post,
 } from '@nestjs/common';
 import { ApprovalsService } from './approvals.service';
-import type { OutboundMailDraft } from '../mail/mail.service.interface';
+import type { ApprovalDraftPatch } from './approval.types';
 
 @Controller('approvals')
 export class ApprovalsController {
@@ -21,7 +21,7 @@ export class ApprovalsController {
   @Post(':id/approve')
   async approve(
     @Param('id') id: string,
-    @Body() body: { draftPatch?: Partial<OutboundMailDraft> },
+    @Body() body: { draftPatch?: ApprovalDraftPatch },
   ) {
     const current = this.approvals.get(id);
     if (!current) {

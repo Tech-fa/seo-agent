@@ -42,7 +42,7 @@ describe('seo pack (AC-1)', () => {
     );
 
     expect(pack.budgets).toHaveLength(4);
-    expect(pack.actionTypes).toHaveLength(5);
+    expect(pack.actionTypes).toHaveLength(6);
     expect(pack.discoveryTask?.taskSlug).toBe(SEO_DISCOVERY_TASK_SLUG);
 
     const slugs = new Set((pack.seedTasks ?? []).map((t) => t.slug));
@@ -59,8 +59,18 @@ describe('seo pack (AC-1)', () => {
         'index_report',
         'index_decide',
         'index_request',
+        'rankings_declines',
+        'search_devices',
+        'search_countries',
+        'search_appearance',
+        'search_images',
+        'search_brand_split',
+        'search_close_to_top',
+        'search_canonicals',
         'newpage_gaps',
         'newpage_intent_check',
+        'newpage_proof',
+        'newpage_ask_owner',
         'links_snapshot',
         'links_diff',
         'directory_qualify',

@@ -12,6 +12,7 @@ import type { IInstancesService } from '../instances/instances.service.interface
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import type { IWorkspacesService } from '../workspaces/workspaces.service.interface';
 import { ToolsService } from '../tools/tools.service';
+import type { IToolsService } from '../tools/tools.service.interface';
 import type {
   IAgentSessionService,
   PromptRunResult,
@@ -38,7 +39,8 @@ export class AgentSessionService
     private readonly instances: IInstancesService,
     @Inject(forwardRef(() => WorkspacesService))
     private readonly workspaces: IWorkspacesService,
-    private readonly tools: ToolsService,
+    @Inject(forwardRef(() => ToolsService))
+    private readonly tools: IToolsService,
   ) {}
 
   onModuleInit(): void {
@@ -61,7 +63,7 @@ export class AgentSessionService
     this.sessions.clear();
   }
 
-  /** @internal tests replace the agent binary with fake-acp-agent.js */
+  /** @internal tests replace the agent binary with fake-acp-agent.mjs */
   setSpawnOverrideForTests(
     factory: (cwd: string) => AcpClientSpawnOptions,
   ): void {
