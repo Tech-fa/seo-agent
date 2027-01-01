@@ -1,5 +1,7 @@
 import type { IBrowserService, PackToolDefinition, PackToolContext } from '../../../core/sdk';
 import { runSeoCrawl } from './crawler';
+import { refreshLeadTracking } from '../lead-tracking/store';
+import { leadTrackingFindingLast } from '../lead-tracking/tools';
 import { resolveHost } from './resolve-host';
 import type { CrawlDeps, FetchResponse, SeoFindingDocument } from './types';
 import { SEO_CRAWL_USER_AGENT } from './types';
@@ -119,11 +121,16 @@ export const seoCrawlTools: PackToolDefinition[] = [
         acceptedHosts: readAcceptedHostsSetting(ctx),
       });
       persistCrawlResult(ctx.store, result);
+      const leadTracking = refreshLeadTracking(ctx.store, {
+        workspaceId: ctx.workspaceId,
+        instanceId: ctx.instanceId,
+      });
       return {
         crawlId: result.crawl.id,
         urlCount: result.crawl.urlCount,
         newFindings: result.diff.newFindings.length,
         resolvedFindings: result.diff.resolvedFindings.length,
+        leadTracking: leadTracking.message,
         domainProblems: summarizeDomainProblems(result.findings),
       };
     },
@@ -169,7 +176,7 @@ export const seoCrawlTools: PackToolDefinition[] = [
       });
       // Worst first: the agent sees only the start of a long answer.
       rows.sort((a, b) => rank(a) - rank(b));
-      return { findings: rows.slice(0, 500) };
+      return { findings: leadTrackingFindingLast(rows.slice(0, 500)) };
     },
   },
 ];

@@ -134,9 +134,13 @@ const SECTION_3_META: Record<
     name: 'Review an important URL',
     group: 'on-page',
     instructions:
-      'Call seo.onpage_important_urls, pick one URL, then seo.onpage_review(url). Record gaps but do not edit yet unless a later task applies.',
-    tools: ['seo.onpage_important_urls', 'seo.onpage_review'],
-    seedVersion: 2,
+      'Call seo.onpage_important_urls, pick one URL, then seo.onpage_review(url). Record gaps but do not edit yet unless a later task applies. When key events read "not measured", call seo.lead_tracking_report and pass its message and howToFix on to the owner; do not judge a page by its key events and never add tracking code.',
+    tools: [
+      'seo.onpage_important_urls',
+      'seo.onpage_review',
+      'seo.lead_tracking_report',
+    ],
+    seedVersion: 3,
   },
   'review_declining_page': {
     name: 'Review a declining page',

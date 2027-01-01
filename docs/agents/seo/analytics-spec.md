@@ -16,6 +16,7 @@ Pack code: `api/src/agents/seo/analytics/`.
 - Store: collection `seo_analytics` (one row per instance × path × date, organic and total columns). Rows stored before the instance was part of the id are replaced at the next pull, which then covers 16 months again. Older rows stay as they are.
 - Job: `ga4-analytics-pull` cron `0 6 * * *`.
 - Tool: `seo.analytics_query` (read-only, shareable).
+- Key events by event name are also read once a day, to tell "no leads" from "not measured": see `lead-tracking-spec.md`.
 - Seed view: `landing-conversions`.
 
 ## Verification

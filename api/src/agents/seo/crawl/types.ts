@@ -1,3 +1,4 @@
+import type { LeadActionFact, LEAD_TRACKING_FINDING_CATEGORY } from '../lead-tracking/types';
 import type { AiCrawlerAccess } from './ai-crawlers';
 import type { HostStatus } from './wrong-domain';
 
@@ -42,6 +43,7 @@ export type FindingCategory =
   | 'cwv-lcp'
   | 'cwv-inp'
   | 'cwv-cls'
+  | typeof LEAD_TRACKING_FINDING_CATEGORY
   | RecommendationCategory;
 
 export interface InternalLinkFact {
@@ -96,6 +98,8 @@ export interface PageFacts {
   jsonLd: JsonLdBlock[];
   /** Open Graph, Twitter and JSON-LD addresses. */
   addresses?: PageAddress[];
+  /** Missing on pages stored before the crawl looked for lead actions. */
+  leadActions?: LeadActionFact[];
   fetchedAt: string;
   renderedInChrome: boolean;
 }
