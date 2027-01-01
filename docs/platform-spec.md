@@ -197,6 +197,7 @@ macOS laptop, Node 22, Google Chrome, the Cursor CLI (`agent`) logged in, git au
 | FR-MAIL-02 | The wait ends when you press resume or the platform sees the cause is gone (for a login, the browser no longer shows the wall). Other instances keep running throughout. | M |
 | FR-MAIL-03 | Agents send email only through a mail tool that sends from your account, through approvals when the pack's action type says so, and stores the message id. | M |
 | FR-MAIL-04 | A contact ledger shared by all agents records every email sent to someone other than you; it refuses a second first contact to the same address or domain within the pack's rule, at most one follow-up, and never contacts an address or domain marked do-not-contact. Emails identify the sender truthfully and include a one-line opt-out. | M |
+| FR-MAIL-05 | Optional, off by default: one email a week to you, at the day and time you set, with the changes made, verdicts, waiting approvals and failed or stuck runs of each instance, and a part a pack can add. It is made from stored data, is sent late when the laptop slept, and is never sent twice. | S |
 
 ### 3.12 Git and guard (GIT)
 

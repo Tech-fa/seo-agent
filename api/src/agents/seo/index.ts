@@ -4,6 +4,7 @@ import {
   searchConsoleTools,
   searchReportTools,
   summarizeSearchConsoleRankings,
+  seoWeeklySummaryProvider,
 } from './search-console';
 import { rediscoveryEligibilityRule } from './discovery';
 import { seoGuardRules } from './guard';
@@ -148,6 +149,7 @@ const seoPack = defineAgentPack({
       };
     },
   },
+  weeklySummaryProvider: seoWeeklySummaryProvider,
   summaryProviders: [
     {
       id: 'rankings',

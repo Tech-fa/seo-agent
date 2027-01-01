@@ -19,6 +19,7 @@ describe('requests to Google that fail', () => {
   let received: number;
   let waits: number[];
   let appHome: string;
+  let refreshTimeout: number | undefined;
 
   const client = async () => {
     writeSecrets(appHome, {
@@ -27,6 +28,7 @@ describe('requests to Google that fail', () => {
     const provider = new GoogleConnectionProvider({
       appHome,
       refreshAccessToken: async (oauth) => {
+        refreshTimeout = oauth.transporter.defaults?.timeout;
         oauth.setCredentials({ access_token: 'token', expiry_date: Date.now() + 3_600_000 });
       },
     });
@@ -89,6 +91,15 @@ describe('requests to Google that fail', () => {
     await expect(query()).rejects.toMatchObject({ status: 503 });
     expect(received).toBe(6);
     expect(waits.map((ms) => Math.floor(Math.log2(ms / 1000)))).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it('has a time limit for the token and for every request', async () => {
+    answers = [{ status: 200 }];
+
+    const { config } = await query();
+
+    expect(refreshTimeout).toBeGreaterThan(0);
+    expect(config.timeout).toBeGreaterThan(0);
   });
 
   it('does not add the attempts the library makes itself for a GET', async () => {

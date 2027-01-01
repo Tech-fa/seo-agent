@@ -104,6 +104,7 @@ export async function advanceChangeLifecycle(
     next = {
       ...next,
       verdict: normalized.verdict,
+      verdictAt: new Date(nowMs).toISOString(),
       evidence: normalized.evidence ?? next.evidence,
       state: 'complete',
     };

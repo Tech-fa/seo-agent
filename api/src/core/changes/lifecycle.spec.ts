@@ -149,6 +149,7 @@ describe('change lifecycle (AC-1, AC-3, AC-4)', () => {
     const row = changes.listChanges('ws-1')[0];
     expect(row.baseline).toEqual({ score: 1 });
     expect(row.verdict).toBe('keep');
+    expect(row.verdictAt).toBe(new Date(nowMs).toISOString());
     expect(row.state).toBe('complete');
   });
 

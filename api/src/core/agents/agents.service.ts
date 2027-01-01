@@ -336,6 +336,10 @@ export class AgentsService
     return this.registry.getHeadlineProvider(kindId);
   }
 
+  getWeeklySummaryProvider(kindId: string) {
+    return this.registry.getWeeklySummaryProvider(kindId);
+  }
+
   getGuardRules(kindId: string) {
     return this.registry.getGuardRules(kindId);
   }
