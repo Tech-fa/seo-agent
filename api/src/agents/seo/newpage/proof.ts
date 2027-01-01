@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { foldText, mentionsAll, mentionsAny, topicCoreTokens } from './topic';
 import { countWords } from './tokens';
 import { readPageBlocks } from './page-blocks';
-import { isNegated, plain, plainContains, splitSentences } from './text-match';
+import { isNegated, plain, plainContains, quotesIn, splitSentences } from './text-match';
 
 export const SEO_NEWPAGE_PROOF_COLLECTION = 'seo_newpage_proof' as const;
 export const SEO_NEWPAGE_ANSWERS_COLLECTION = 'seo_newpage_answers' as const;
@@ -76,16 +76,35 @@ function isMarketInformation(text: string): boolean {
 }
 
 /** Other ways to say no, for answers only. */
-const NO_ANSWER = /\b(?:aucune?|dont|havent|jamais|pas|rien|unknown|unsure)\b/;
+const NO_ANSWER = /\b(?:aucune?|dont|havent|jamais|pas|rien|unknown|unsure|zero)\b/;
+/** "… without a complaint" says how the work went; it does not deny the work. */
+const GOOD_OUTCOME = /,?\s(?:without|with (?:no|zero))\b/i;
+/** ", no complaints" may also deny what comes before it, so a figure must come first. */
+const GOOD_OUTCOME_AFTER_FIGURE = /(?<=[1-9].*),\s(?:no|not|never|none|nobody|nothing|zero)\b/i;
+/** Shorter quotes may only repeat the topic of the question. */
+const MIN_QUOTE_WORDS = 6;
+
+function isDenial(text: string): boolean {
+  return isNegated(text) || NO_ANSWER.test(foldText(text));
+}
+
+function isStatement(text: string): boolean {
+  return countWords(text) >= MIN_STATEMENT_WORDS && !isDenial(text);
+}
 
 /** "No" and "we have never done this" are answers, but they prove nothing. */
 export function isUsefulAnswer(answer: string): boolean {
+  // A customer may well say "I would not hire anyone else".
+  if (quotesIn(answer).some((quote) => countWords(quote) >= MIN_QUOTE_WORDS)) {
+    return true;
+  }
   return splitSentences(answer).some(
     (sentence) =>
       isPrice(sentence) ||
-      ((countWords(sentence) >= MIN_STATEMENT_WORDS || /[1-9]/.test(sentence)) &&
-        !isNegated(sentence) &&
-        !NO_ANSWER.test(foldText(sentence))),
+      isStatement(sentence) ||
+      (/[1-9]/.test(sentence) && !isDenial(sentence)) ||
+      isStatement(sentence.split(GOOD_OUTCOME)[0]!) ||
+      isStatement(sentence.split(GOOD_OUTCOME_AFTER_FIGURE)[0]!),
   );
 }
 

@@ -197,6 +197,15 @@ describe('statements that need a source', () => {
     expect(texts(`<p>${sentence}</p>`)).toEqual([sentence]);
   });
 
+  it.each([
+    'Every job is led by an engineer with a master degree.',
+    'Our designer holds a diploma in interior design.',
+    'Studies show that most people prefer white kitchens.',
+    'According to the city, permits are rarely refused.',
+  ])('finds the qualification or statistic in "%s"', (text) => {
+    expect(texts(`<p>${text}</p>`)).toEqual([text]);
+  });
+
   it.each(['We serve every customer with care.', 'It works well in winter.', 'Choose a door that fits.'])(
     'leaves "%s" alone',
     (sentence) => {

@@ -277,7 +277,9 @@ describe('enough proof', () => {
   it.each([
     'No', 'None', 'No, sorry', 'We do not have any', 'I have never done this', 'nothing yet',
     'we dont have any photos', 'n/a', 'Not sure. Maybe later.', "We haven't done one of these",
-    'Non, nous avons rien', 'We have no idea what it costs',
+    'Non, nous avons rien', 'We have no idea what it costs', 'We have zero projects like that',
+    'In 2025, no projects', 'For that kind of job, no projects', 'Without any real projects so far',
+    'We have no “kitchen renovation” jobs',
   ])('does not count the answer "%s" as proof', (answer) => {
     expect(isUsefulAnswer(answer)).toBe(false);
     expect(
@@ -295,6 +297,10 @@ describe('enough proof', () => {
   it.each([
     '$90', '12 jobs', 'It never costs more than $500.', 'It depends on the width of the wall.',
     'We renovated the Smith kitchen in May. There were no delays.',
+    'We renovated the Smith kitchen in May without a single complaint.',
+    'We finished a bakery kitchen in May with no delays.',
+    'We did 14 bathrooms in 2025, nobody was unhappy.',
+    'Jane D. said: "I would not hire anyone else for this."',
   ])('counts the answer "%s"', (answer) => {
     expect(isUsefulAnswer(answer)).toBe(true);
   });

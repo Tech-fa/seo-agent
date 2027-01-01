@@ -7,6 +7,7 @@ import {
   numbersIn,
   plain,
   plainContains,
+  quotesIn,
   saysVerbatim,
   splitSentences,
 } from './text-match';
@@ -17,14 +18,16 @@ import { contentTokens, foldText } from './topic';
 const MIN_CLAIM_WORDS = 3;
 /** Share of the words of a claim that its source must contain. */
 const MIN_SHARED_WORDS = 0.75;
-const QUOTED = /[“"«]([^”"»]{12,1000})[”"»]|‘([^’]{12,1000})’(?!\p{L})/gu;
 /** "Step 2" and "3." number the page itself; they state nothing. */
 const ORDINAL_LABEL = /^\s*\d+[.)]\s|\b(?:step|part|tip|option)\s+\d+\b/gi;
 const NUMBER_IN_WORDS =
   /\b(?:ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|dozens?|hundreds?|thousands?|millions?|number one|(?:one|two|three|four|five|six|seven|eight|nine) (?:out of|in) \w+)\b/gi;
 /** Wording that states a qualification or a record a reader would rely on. */
 const QUALIFICATION =
-  /\b(certified|certification|licen[sc]ed|insured|bonded|qualified|accredited|approved by|endorsed|members? of|award(?:ed|s|-winning)?|guaranteed?|warranty|warranties|decades?|founded|established|family[- ]owned|trusted by|top[- ]rated)\b/gi;
+  /\b(certified|certification|licen[sc]ed|insured|bonded|qualified|accredited|approved by|endorsed|members? of|award(?:ed|s|-winning)?|guaranteed?|warranty|warranties|decades?|founded|established|family[- ]owned|trusted by|top[- ]rated|degrees? in|(?:bachelor|master|engineering)['’]?s? degree|diplomas?)\b/gi;
+/** Numbers and findings of others, also when no figure is given. */
+const STATISTIC =
+  /\b(?:according to|(?:studies|research|surveys?|statistics|data) (?:shows?|found|finds?|suggests?|proves?))\b/i;
 const RESULT =
   /\b(?:customers? (?:say|said)|(?:we|our team)(?: have| has|['’]ve|['’]s)? (?:built|completed|delivered|finished|helped|installed|renovated|repaired|worked))\b/i;
 /** Where the business works, or for whom: "serving Toronto", "based in Hull". */
@@ -35,10 +38,6 @@ const NAME = /(?<=[\p{L}\p{N},;:]\s)\p{Lu}[\p{L}\p{N}]+/gu;
 
 function matches(text: string, pattern: RegExp): string[] {
   return (text.match(pattern) ?? []).map(foldText);
-}
-
-function quotesIn(text: string): string[] {
-  return [...text.matchAll(QUOTED)].map((match) => match[1] ?? match[2] ?? '');
 }
 
 /**
@@ -77,6 +76,7 @@ function needsSource(sentence: string): boolean {
     matches(text, NUMBER_IN_WORDS).length > 0 ||
     matches(text, QUALIFICATION).length > 0 ||
     RESULT.test(text) ||
+    STATISTIC.test(text) ||
     PLACE.test(text) ||
     quotesIn(text).length > 0
   );

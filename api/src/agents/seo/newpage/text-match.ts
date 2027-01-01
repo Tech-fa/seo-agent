@@ -11,6 +11,7 @@ const NUMBER_WORDS: Record<string, string> = {
   thousands: 'thousands', million: 'millions', millions: 'millions',
 };
 const NUMBER_WORD = new RegExp(`\\b(?:${Object.keys(NUMBER_WORDS).join('|')})\\b`, 'g');
+const QUOTED = /[“"«]([^”"»]{12,1000})[”"»]|‘([^’]{12,1000})’(?!\p{L})/gu;
 const NEGATION = /\b(?:not|never|no|none|without|cannot|nobody|nothing)\b|n't\b/;
 
 /** 1,200 and 1 200 become 1200; 1.5 stays apart from 15 and from 5. */
@@ -46,6 +47,10 @@ export function numbersIn(text: string): string[] {
     ...(joinThousands(folded).match(DIGITS) ?? []).map((n) => n.replace(',', '.')),
     ...(folded.match(NUMBER_WORD) ?? []).map((word) => NUMBER_WORDS[word]!),
   ];
+}
+
+export function quotesIn(text: string): string[] {
+  return [...text.matchAll(QUOTED)].map((match) => match[1] ?? match[2] ?? '');
 }
 
 export function isNegated(text: string): boolean {
