@@ -94,6 +94,17 @@ describe('a home page that redirects to the other www form', () => {
     expect(categories(result)).not.toContain('broken-internal-link');
   });
 
+  it('does not call the home page a duplicate of itself when it leads on to a language', async () => {
+    const result = await crawl({
+      [`${BARE}/`]: `to ${WWW}/`,
+      [`${WWW}/`]: `to ${WWW}/en/`,
+      [`${WWW}/en/`]: page('Home', '/', '/en/a'),
+      [`${WWW}/en/a`]: page('A'),
+    });
+    expect(read(result)).toContain(`${WWW}/en/a`);
+    expect(categories(result)).not.toContain('duplicate-title');
+  });
+
   it('keeps nothing of a home page that the robots.txt of that host forbids', async () => {
     const web = site(BARE, WWW);
     web[`${WWW}/robots.txt`] = 'User-agent: *\nDisallow: /';
