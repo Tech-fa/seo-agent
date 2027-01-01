@@ -161,6 +161,17 @@ describe('Markdown pages', () => {
       expect(count(link)).toBe(0);
     });
 
+    it.each([
+      ['[a](/s/toîture)', '/s/toîture', 'content/s/roof.md'],
+      ['[a](/s/toîture)', '/s/to%C3%AEture', 'content/s/roof.md'],
+      ['[a](/s/a&b)', '/s/a&b', 'content/s/roof.md'],
+      ['[a](../s/toîture.md)', '/s/roof', 'content/s/toîture.md'],
+      ['[a](<../s/roof repair.md>)', '/s/roof', 'content/s/roof repair.md'],
+      ['[a](/s/100%)', '/s/100%', 'content/s/roof.md'],
+    ])('counts %s as a link to %s', (link, target, source) => {
+      expect(count(link, 'content/blog/post.md', target, source)).toBe(1);
+    });
+
     it('works for HTML and for an address that ends in a slash', () => {
       expect(count('<a href="/s/roof#x">a</a>', 'post.html', '/s/roof/')).toBe(1);
       expect(count('[a](/s/roof)', 'post.html')).toBe(0);

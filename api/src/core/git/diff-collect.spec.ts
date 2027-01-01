@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { collectLatestCommitDiff, collectWorkingTreeDiff } from './diff-collect';
@@ -57,6 +57,14 @@ describe('changed files in a real repository', () => {
       'deleted | été.md',
       'renamed | nouveau né.md | old name.md',
     ]);
+  });
+
+  it('lists a staged copy as one new file', async () => {
+    git('config', 'status.renames', 'copies');
+    copyFileSync(join(root, 'old name.md'), join(root, 'copy.md'));
+    writeFileSync(join(root, 'old name.md'), 'A page with some text in it.\n'.repeat(6));
+    git('add', '-A');
+    expect(await changes()).toEqual(['added | copy.md', 'modified | old name.md']);
   });
 
   it('leaves nothing behind when the change is refused', async () => {

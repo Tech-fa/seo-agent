@@ -73,6 +73,12 @@ export async function collectWorkingTreeDiff(
       }
       continue;
     }
+    if (code.includes('C')) {
+      // A staged copy (status.renames=copies) also has its source in the next row.
+      i += 1;
+      entries.push({ path, change: 'added' });
+      continue;
+    }
     if (code.includes('D')) entries.push({ path, change: 'deleted' });
     else if (code.includes('A') || code.includes('?')) {
       entries.push({ path, change: 'added' });

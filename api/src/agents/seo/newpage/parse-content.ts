@@ -93,27 +93,42 @@ function withoutTrailingSlash(path: string): string {
   return path.endsWith('/') ? path.slice(0, -1) : path;
 }
 
+/** Rendered Markdown encodes spaces and accents; compare the address as people write it. */
+function decodeAddress(address: string): string {
+  try {
+    return decodeURIComponent(address);
+  } catch {
+    return address;
+  }
+}
+
+/** The form in which two page addresses are compared. */
+function comparablePath(address: string): string {
+  return decodeAddress(withoutTrailingSlash(pageRankKey(address)));
+}
+
 /** Does this link, written in `file`, lead to the page? Markdown may link to its file. */
 function leadsTo(
   href: string,
   file: string,
   target: { path: string; sourceFiles: string[] },
 ): boolean {
-  const address = href.split(/[?#]/)[0]!;
+  const address = href.replace(/&amp;/g, '&').split(/[?#]/)[0]!;
   if (!address) {
     return false;
   }
-  if (withoutTrailingSlash(pageRankKey(address)) === target.path) {
+  if (comparablePath(address) === target.path) {
     return true;
   }
-  if (!isMarkdownFile(address)) {
+  const linkedFile = decodeAddress(address);
+  if (!isMarkdownFile(linkedFile)) {
     return false;
   }
-  if (address.startsWith('/')) {
+  if (linkedFile.startsWith('/')) {
     // From the root of the content, which can be a folder of the repository.
-    return target.sourceFiles.some((source) => `/${source}`.endsWith(address));
+    return target.sourceFiles.some((source) => `/${source}`.endsWith(linkedFile));
   }
-  return target.sourceFiles.includes(posix.join(posix.dirname(file), address));
+  return target.sourceFiles.includes(posix.join(posix.dirname(file), linkedFile));
 }
 
 export function countInboundLinksToPath(
@@ -121,11 +136,11 @@ export function countInboundLinksToPath(
   profile: SeoDiscoveryProfile,
   targetPath: string,
 ): number {
-  const path = withoutTrailingSlash(pageRankKey(targetPath));
+  const path = comparablePath(targetPath);
   const target = {
     path,
     sourceFiles: profile.pages
-      .filter((page) => withoutTrailingSlash(pageRankKey(page.path)) === path)
+      .filter((page) => comparablePath(page.path) === path)
       .flatMap((page) => page.sourceFiles),
   };
   const files = new Set<string>([
