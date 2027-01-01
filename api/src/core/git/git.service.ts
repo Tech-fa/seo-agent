@@ -3,6 +3,7 @@ import { ulid } from 'ulid';
 import { AgentsService } from '../agents/agents.service';
 import { ChangesService } from '../changes/changes.service';
 import { INSTANCES_COLLECTION } from '../instances/instance.types';
+import type { PackReviewedClaim } from '../sdk/pack-types';
 import { EventsService } from '../store/events.service';
 import { StoreService } from '../store/store.service';
 import { runWorkspaceBuild } from './build';
@@ -20,6 +21,7 @@ import type {
   PreflightInput,
   PreflightOutcome,
   DiffEntry,
+  GuardRefusal,
   ProposeInput,
   ProposeOutcome,
   RevertInput,
@@ -80,6 +82,7 @@ export class GitService implements IGitService {
       runId?: string;
       changeKind?: string;
       targets?: string[];
+      claims?: ProposeInput['claims'];
     },
     entries: DiffEntry[],
   ) {
@@ -103,8 +106,8 @@ export class GitService implements IGitService {
               limit: 5000,
             })
             .map(({ business, jsonLd }) => ({ business, jsonLd })),
-        ownerMessages: () =>
-          this.store
+        ownerMessages: () => [
+          ...this.store
             .find('transcripts', {
               filters: [
                 { path: 'instanceId', op: 'eq', value: input.instanceId },
@@ -113,7 +116,23 @@ export class GitService implements IGitService {
               limit: 5000,
             })
             .map((doc) => (doc.update as { content?: { text?: string } }).content?.text ?? ''),
+          // Only the answer: the question is the agent's own text.
+          ...this.store
+            .find('seo_newpage_answers', {
+              filters: [{ path: 'instanceId', op: 'eq', value: input.instanceId }],
+              limit: 5000,
+            })
+            .map((doc) => String(doc.answer ?? '')),
+        ],
       };
+      if (input.runId) {
+        guardSupplement.newPageProof = this.store.find('seo_newpage_proof', {
+          filters: [
+            { path: 'instanceId', op: 'eq', value: input.instanceId },
+            { path: 'runId', op: 'eq', value: input.runId },
+          ],
+        });
+      }
     }
     if (input.runId) {
       const run = this.store.get('runs', input.runId) as
@@ -125,9 +144,45 @@ export class GitService implements IGitService {
         runToolCalls: run?.toolCalls ?? [],
         proposeChangeKind: input.changeKind,
         proposeTargets: input.targets,
+        proposeClaims: input.claims ?? [],
       };
     }
     return { entries, instanceProfile: profile, guardSupplement };
+  }
+
+  private async reviewClaims(
+    input: ProposeInput,
+    workspacePath: string,
+    diff: string,
+    packGuard: ReturnType<GitService['buildPackGuardContext']>,
+  ): Promise<PackReviewedClaim[] | null> {
+    const review = this.agents.getClaimReviewer(input.kindId);
+    if (!review) {
+      return null;
+    }
+    const previousSources: Record<string, string> = {};
+    for (const entry of packGuard.entries) {
+      if (entry.change === 'added') {
+        continue;
+      }
+      const before = entry.previousPath ?? entry.path;
+      const content = await this.readCommittedFile(workspacePath, before);
+      if (content !== null) {
+        previousSources[before] = content;
+        previousSources[entry.path] = content;
+      }
+    }
+    const tracked = await this.git(workspacePath, ['ls-files', '-z']);
+    return review({
+      workspacePath,
+      diff,
+      ...packGuard,
+      guardSupplement: {
+        ...packGuard.guardSupplement,
+        previousSources,
+        trackedPaths: tracked.stdout.split('\0').filter(Boolean),
+      },
+    });
   }
 
   private deletionAllowance(kindId: string, changeKind: string): number {
@@ -144,6 +199,7 @@ export class GitService implements IGitService {
       this.git,
       workspacePath,
     );
+    const changedCount = entries.length;
     mergeProposeTargets(workspacePath, entries, input.targets);
 
     if (entries.length === 0) {
@@ -156,18 +212,33 @@ export class GitService implements IGitService {
     );
 
     const packGuard = this.buildPackGuardContext(input, entries);
+    if (packGuard.guardSupplement) {
+      // Listed as added by mergeProposeTargets, but only named by the agent.
+      packGuard.guardSupplement.unchangedPaths = entries
+        .slice(changedCount)
+        .map((entry) => entry.path);
+    }
 
-    const refusal = await this.guard.runGuard({
-      workspacePath,
-      changeKind: input.changeKind,
-      entries,
-      unifiedDiff,
-      isRevert: input.isRevert ?? false,
-      deletionAllowance: this.deletionAllowance(input.kindId, input.changeKind),
-      packRules,
-      guardSettings,
-      packGuard,
-    });
+    let refusal: GuardRefusal | null;
+    try {
+      refusal = await this.guard.runGuard({
+        workspacePath,
+        changeKind: input.changeKind,
+        entries,
+        unifiedDiff,
+        isRevert: input.isRevert ?? false,
+        deletionAllowance: this.deletionAllowance(input.kindId, input.changeKind),
+        packRules,
+        guardSettings,
+        packGuard,
+      });
+    } catch (error: unknown) {
+      await restoreRefusedDiff(this.git, workspacePath, entries);
+      return {
+        ok: false,
+        detail: error instanceof Error ? error.message : 'guard failed',
+      };
+    }
 
     if (refusal) {
       await restoreRefusedDiff(this.git, workspacePath, entries);
@@ -199,14 +270,27 @@ export class GitService implements IGitService {
       };
     }
 
+    let claims: PackReviewedClaim[] | null;
+    try {
+      claims = await this.reviewClaims(input, workspacePath, unifiedDiff, packGuard);
+    } catch (error: unknown) {
+      await restoreRefusedDiff(this.git, workspacePath, entries);
+      return {
+        ok: false,
+        detail: error instanceof Error ? error.message : 'claim review failed',
+      };
+    }
+    // The owner sees every reviewed change, even when changes need no approval.
+    const draftApprovalId = input.draftApprovalId ?? (claims ? ulid() : undefined);
+
     const changeId = ulid();
     const paths = [...new Set(entries.map((e) => e.path))];
     const subject = `${input.kindId}/${input.taskId}: ${input.summary}`;
     const message = `${subject}\n\nAgent-Change: ${changeId}`;
 
     let commitSha: string;
-    const draftBranch = input.draftApprovalId
-      ? `agent/draft-${input.draftApprovalId}`
+    const draftBranch = draftApprovalId
+      ? `agent/draft-${draftApprovalId}`
       : undefined;
 
     try {
@@ -239,6 +323,8 @@ export class GitService implements IGitService {
           commitSha,
           pushed: false,
           draftBranch,
+          draftApprovalId,
+          ...(claims ? { claims } : {}),
         };
       }
     } catch (error: unknown) {
@@ -293,6 +379,19 @@ export class GitService implements IGitService {
       `${baseRef}...${headRef}`,
     ]);
     return diff.stdout;
+  }
+
+  async readCommittedFile(
+    workspacePath: string,
+    path: string,
+  ): Promise<string | null> {
+    const relative = path.replace(/^\.\//, '').replace(/\\/g, '/');
+    try {
+      const file = await this.git(workspacePath, ['show', `HEAD:./${relative}`]);
+      return file.stdout;
+    } catch {
+      return null;
+    }
   }
 
   async deleteDraftBranch(

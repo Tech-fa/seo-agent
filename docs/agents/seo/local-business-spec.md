@@ -37,7 +37,7 @@ The mandatory guard rule `business-details-source` reads the contact details of 
 
 1. the site's own files before the change,
 2. what the last crawl saw on the pages, for sites with a CMS,
-3. a message from the owner to this agent.
+3. a message from the owner to this agent, or the owner's answer to a question about a new page (`seo_newpage_answers`).
 
 It reads them from structured data and similar keys in HTML, JSON, JavaScript, PHP and YAML, from `tel:` and Google Maps links, and from the text: numbers after a word such as "call" or in the form `(613) 555-0100`, lines that name days and a range of hours, "proudly serving", "we serve" and "service areas:", and street addresses in a header, a footer, `<address>` or a contact page. Labels such as "Phone number", code in test folders, drawings, and structured data of a person, an event, a review, an article or a city are left alone.
 

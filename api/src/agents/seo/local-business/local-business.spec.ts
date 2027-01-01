@@ -57,7 +57,7 @@ function crawl(
       renderedInChrome: false,
     }),
   );
-  return computeFindings({ crawlId: 'c1', pages, statusByUrl: new Map() });
+  return computeFindings({ crawlId: 'c1', pages, statusByUrl: new Map(), unreadable: new Set() });
 }
 
 const without = (node: Json, key: string): Json =>

@@ -1,4 +1,4 @@
-import type { FindingCategory, FindingSeverity, PageFacts } from '../crawl/types';
+import type { CrawlFindingCategory, FindingSeverity, PageFacts } from '../crawl/types';
 import {
   findOwnBusiness,
   list,
@@ -15,7 +15,7 @@ import {
 import { isOrganizationType, typesOf } from './schema-types';
 
 export interface LocalBusinessFinding {
-  category: FindingCategory;
+  category: CrawlFindingCategory;
   severity: FindingSeverity;
   url: string;
   evidence: Record<string, unknown>;

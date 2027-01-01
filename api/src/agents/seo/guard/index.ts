@@ -12,6 +12,10 @@ import {
   checkNewPageQualityGate,
   SEO_NEWPAGE_QUALITY_RULE_ID,
 } from '../newpage/quality-gate';
+import {
+  checkNewPageProofGate,
+  SEO_NEWPAGE_PROOF_RULE_ID,
+} from '../newpage/proof-gate';
 import { inspectSeoGuard, SEO_GUARD_RULE_IDS } from './inspect';
 
 function rule(id: string, description: string): PackGuardRule {
@@ -67,6 +71,13 @@ export const seoGuardRules: PackGuardRule[] = [
     description: BUSINESS_DETAILS_SOURCE_MESSAGE,
     mandatory: true,
     check: (ctx) => checkBusinessDetailsSource(ctx),
+  },
+  {
+    id: SEO_NEWPAGE_PROOF_RULE_ID,
+    description:
+      'missing_proof: seo.newpage_proof has not found enough real proof for this page topic in this pass. Ask the owner with seo.newpage_ask_owner, or improve an existing page.',
+    mandatory: true,
+    check: (ctx) => checkNewPageProofGate(ctx),
   },
 ];
 

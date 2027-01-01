@@ -521,7 +521,7 @@ describe('the rule in a proposed change', () => {
     });
   });
 
-  it('refuses a made-up number, then takes it from the owner or the crawl', async () => {
+  it('refuses a made-up number, then takes it from the owner, an answer or the crawl', async () => {
     const fx = createBareOriginFixture();
     const dir = mkdtempSync(join(tmpdir(), 'details-git-'));
     try {
@@ -571,6 +571,13 @@ describe('the rule in a proposed change', () => {
       expect(await propose('6135550177')).toBe(refused);
       store.put('seo_pages', { instanceId: 'ins-1', business: { phones: [{ value: '613-555-0177' }] } });
       expect(await propose('6135550177')).toBe('ok');
+
+      const answer = { question: 'Is it 613-555-0155?', answer: 'No, 613-555-0166' };
+      store.put('seo_newpage_answers', { instanceId: 'ins-2', ...answer });
+      expect(await propose('6135550166')).toBe(refused);
+      store.put('seo_newpage_answers', { instanceId: 'ins-1', ...answer });
+      expect(await propose('6135550155')).toBe(refused);
+      expect(await propose('6135550166')).toBe('ok');
     } finally {
       fx.dispose();
       rmSync(dir, { recursive: true, force: true });

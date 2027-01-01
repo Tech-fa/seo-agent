@@ -9,6 +9,9 @@ import {
 } from './secrets';
 import type { GoogleProviderConfig, TokenExchangeResult } from './provider.interface';
 
+/** Without a limit, one request that hangs would hold up whatever waits for it until the app restarts. */
+const REQUEST_TIMEOUT_MS = 120_000;
+
 export class InvalidGrantError extends Error {
   constructor(message = 'invalid_grant') {
     super(message);
@@ -21,7 +24,12 @@ function defaultCreateOAuthClient(
   clientSecret: string,
   redirectUri: string,
 ): OAuth2Client {
-  return new google.auth.OAuth2(clientId, clientSecret, redirectUri);
+  return new google.auth.OAuth2({
+    clientId,
+    clientSecret,
+    redirectUri,
+    transporterOptions: { timeout: REQUEST_TIMEOUT_MS },
+  });
 }
 
 function extractScopes(credentials: unknown): string[] {
@@ -204,6 +212,11 @@ export class GoogleConnectionProvider {
     client.setCredentials({ refresh_token: refreshToken });
     const refresh = this.config.refreshAccessToken ?? defaultRefreshAccessToken;
     await refresh(client);
+    // `requestWithRetry` repeats by status. If the library did too, one request could be sent 24 times.
+    client.transporter.defaults = {
+      ...client.transporter.defaults,
+      retryConfig: { statusCodesToRetry: [] },
+    };
     return client;
   }
 

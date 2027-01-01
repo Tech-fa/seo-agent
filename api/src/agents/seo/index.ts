@@ -2,7 +2,9 @@ import { defineAgentPack } from '../../core/sdk';
 import {
   runSearchConsoleJob,
   searchConsoleTools,
+  searchReportTools,
   summarizeSearchConsoleRankings,
+  seoWeeklySummaryProvider,
 } from './search-console';
 import { rediscoveryEligibilityRule } from './discovery';
 import { seoGuardRules } from './guard';
@@ -17,6 +19,7 @@ import {
   seoPageRankEvaluator,
 } from './evaluator';
 import { experienceTools } from './experience';
+import { aiVisibilitySeedView } from './ai-visibility-view';
 import { analyticsTools, runGa4AnalyticsJob } from './analytics';
 import {
   indexCoverageTools,
@@ -24,8 +27,16 @@ import {
   runSitemapStaleSubmitJob,
   summarizeIndexCoverage,
 } from './index-coverage';
+import { declineTools } from './declines/tools';
 import { onpageTools } from './onpage';
-import { newPageTools } from './newpage';
+import {
+  newPageProofTools,
+  newPageQuestionEligibility,
+  newPageTools,
+  reviewNewPageClaims,
+  saveOwnerAnswers,
+  SEO_NEWPAGE_QUESTION_ACTION,
+} from './newpage';
 import { writeNewPageTaskEligibility } from './newpage/budget-slot';
 import { authorityTools, directorySubmissionExecutor } from './authority';
 import { SEO_DIRECTORY_SUBMISSION_ACTION } from './authority/types';
@@ -68,6 +79,10 @@ const seoPack = defineAgentPack({
       actionTypeId: SEO_DIRECTORY_SUBMISSION_ACTION,
       execute: directorySubmissionExecutor,
     },
+    {
+      actionTypeId: SEO_NEWPAGE_QUESTION_ACTION,
+      execute: saveOwnerAnswers,
+    },
   ],
   settingsSchema: seoSettingsSchema,
   profileSchema: seoProfileSchema,
@@ -75,6 +90,7 @@ const seoPack = defineAgentPack({
   evaluators: [seoPageRankEvaluator, seoNewPageRankEvaluator],
   seedViews: [
     seoOverviewSeedView,
+    aiVisibilitySeedView,
     {
       slug: 'technical-findings',
       title: 'Technical findings',
@@ -133,6 +149,7 @@ const seoPack = defineAgentPack({
       };
     },
   },
+  weeklySummaryProvider: seoWeeklySummaryProvider,
   summaryProviders: [
     {
       id: 'rankings',
@@ -180,6 +197,7 @@ const seoPack = defineAgentPack({
     },
   ],
   guardRules: seoGuardRules,
+  claimReviewer: reviewNewPageClaims,
   actionTypes: [
     {
       id: 'pageChange',
@@ -192,6 +210,11 @@ const seoPack = defineAgentPack({
       label: 'New page',
       defaultApproval: 'approve',
       budgetKey: 'newPage',
+    },
+    {
+      id: SEO_NEWPAGE_QUESTION_ACTION,
+      label: 'Question about a new page',
+      defaultApproval: 'approve',
     },
     {
       id: 'directorySubmission',
@@ -220,12 +243,15 @@ const seoPack = defineAgentPack({
   discoveryTask: { taskSlug: SEO_DISCOVERY_TASK_SLUG },
   tools: [
     ...searchConsoleTools,
+    ...searchReportTools,
+    ...declineTools,
     ...seoCrawlTools,
     ...experienceTools,
     ...analyticsTools,
     ...indexCoverageTools,
     ...onpageTools,
     ...newPageTools,
+    ...newPageProofTools,
     ...authorityTools,
   ],
   jobs: [
@@ -262,6 +288,16 @@ const seoPack = defineAgentPack({
     { name: 'crawls', description: 'Crawl run metadata' },
     { name: 'psi', description: 'PageSpeed Insights CrUX and lab snapshots' },
     { name: 'analytics', description: 'GA4 sessions and key events by landing page' },
+    { name: 'ai_crawlers', description: 'Which AI crawlers robots.txt allows, at the last crawl' },
+    { name: 'ai_visit_sources', description: 'Visits by AI assistant, last 28 days' },
+    {
+      name: 'ai_visit_pages',
+      description: 'Landing pages with most visits from AI assistants, last 28 days',
+    },
+    {
+      name: 'ai_visit_days',
+      description: 'Visits from AI assistants by date and landing page',
+    },
     { name: 'links', description: 'Search Console links snapshots' },
     { name: 'directories', description: 'Qualified directory candidates' },
     { name: 'mentions', description: 'Unlinked brand mentions with contacts' },
@@ -278,6 +314,12 @@ const seoPack = defineAgentPack({
       description:
         'Allow at most one new page draft or change per week (write_new_page task)',
       check: (ctx) => writeNewPageTaskEligibility(ctx),
+    },
+    {
+      id: 'newpage-open-question',
+      description:
+        'Wait for the owner before writing a new page while a question about one is open',
+      check: (ctx) => newPageQuestionEligibility(ctx),
     },
   ],
 });

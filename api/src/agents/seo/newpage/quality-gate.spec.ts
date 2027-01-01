@@ -1,5 +1,8 @@
 import type { PackGuardContext } from '../../../core/sdk';
-import { checkNewPageQualityGate } from './quality-gate';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { checkNewPageQualityGate, newPageSourcePath, targetPagePath } from './quality-gate';
 import { evaluateNewPageQuality } from './quality';
 import type { NewPageDraftContent } from './types';
 
@@ -112,5 +115,42 @@ describe('newpage quality gate (AC-2)', () => {
       }).ok,
     ).toBe(true);
     expect(checkNewPageQualityGate(ctxForDraft(compliant))).toBe(true);
+  });
+
+  it('checks the added page when an existing page is named first', () => {
+    const ctx = (targets: string[], entries: PackGuardContext['entries']): PackGuardContext => ({
+      workspacePath: '/tmp/unused',
+      diff: '',
+      entries,
+      guardSupplement: { proposeTargets: targets },
+      instanceProfile: {
+        seoDiscovery: { value: { pages: [{ path: '/about', sourceFiles: ['about.html'] }] } },
+      },
+    });
+    const added = [
+      { path: 'about.html', change: 'modified' as const },
+      { path: 'pages/new-topic.html', change: 'added' as const },
+    ];
+    expect(targetPagePath(ctx(['/about', '/new-topic'], added))).toBe('/new-topic');
+    expect(targetPagePath(ctx(['/about', '/contact'], added.slice(0, 1)))).toBe('/about');
+  });
+
+  it('takes the added page, not a part added before it', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'page-source-'));
+    writeFileSync(join(dir, 'a-table.html'), '<div>Small and large</div>');
+    writeFileSync(join(dir, 'sizing.html'), '<h1>Sizing</h1>');
+    const ctx: PackGuardContext = {
+      workspacePath: dir,
+      diff: '',
+      entries: [
+        { path: 'a-table.html', change: 'added' },
+        { path: 'sizing.html', change: 'added' },
+      ],
+    };
+    try {
+      expect(newPageSourcePath(ctx, { pages: [] } as never, '/sizing')).toBe('sizing.html');
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
   });
 });

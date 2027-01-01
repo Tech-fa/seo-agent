@@ -12,6 +12,11 @@ export interface PlatformMailSettings {
   connectedGoogleEmail?: string;
   mailSenderName: string;
   mailOptOutLine: string;
+  weeklySummaryEnabled: boolean;
+  /** 0 is Sunday, as in `Date.getDay()`. */
+  weeklySummaryDay: number;
+  /** Local time, HH:MM. */
+  weeklySummaryTime: string;
 }
 
 export function readPlatformMailSettings(
@@ -33,6 +38,13 @@ export function readPlatformMailSettings(
       typeof doc?.mailOptOutLine === 'string' && doc.mailOptOutLine.length > 0
         ? doc.mailOptOutLine
         : DEFAULT_MAIL_OPT_OUT_LINE,
+    weeklySummaryEnabled: doc?.weeklySummaryEnabled === true,
+    weeklySummaryDay:
+      typeof doc?.weeklySummaryDay === 'number' ? doc.weeklySummaryDay : 1,
+    weeklySummaryTime:
+      typeof doc?.weeklySummaryTime === 'string'
+        ? doc.weeklySummaryTime
+        : '08:00',
   };
 }
 

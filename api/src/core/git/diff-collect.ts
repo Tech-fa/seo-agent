@@ -56,25 +56,35 @@ export async function collectWorkingTreeDiff(
   try {
     // Without --untracked-files=all a new folder is one "dir/" entry, and path
     // checks (the guard's allowed sources) see the folder instead of its files.
-    const r = await git(cwd, ['status', '--porcelain', '--untracked-files=all']);
+    // Without -z, names with spaces or accents come quoted and match no path.
+    const r = await git(cwd, ['status', '--porcelain', '--untracked-files=all', '-z']);
     statusOut = r.stdout;
   } catch {
     statusOut = '';
   }
 
   const entries: DiffEntry[] = [];
-  for (const line of statusOut.split('\n')) {
-    if (!line.trim()) continue;
-    const code = line.slice(0, 2);
-    const rest = line.slice(3).trim();
+  const rows = statusOut.split('\0');
+  for (let i = 0; i < rows.length; i += 1) {
+    const row = rows[i]!;
+    if (!row) continue;
+    const code = row.slice(0, 2);
+    const path = row.slice(3);
     if (code.includes('R')) {
-      const [from, to] = rest.split(' -> ');
-      if (from && to) {
-        entries.push({ path: to, previousPath: from, change: 'renamed' });
+      // The old name follows as a row of its own.
+      i += 1;
+      const from = rows[i];
+      if (from) {
+        entries.push({ path, previousPath: from, change: 'renamed' });
       }
       continue;
     }
-    const path = rest;
+    if (code.includes('C')) {
+      // A staged copy (status.renames=copies) also has its source in the next row.
+      i += 1;
+      entries.push({ path, change: 'added' });
+      continue;
+    }
     if (code.includes('D')) entries.push({ path, change: 'deleted' });
     else if (code.includes('A') || code.includes('?')) {
       entries.push({ path, change: 'added' });
@@ -95,11 +105,12 @@ export async function collectWorkingTreeDiff(
       'ls-files',
       '--others',
       '--exclude-standard',
+      '-z',
     ]);
-    for (const line of untracked.stdout.split('\n')) {
-      if (!line.trim()) continue;
+    for (const line of untracked.stdout.split('\0')) {
+      if (!line) continue;
       if (!entries.some((e) => e.path === line)) {
-        entries.push({ path: line.trim(), change: 'added' });
+        entries.push({ path: line, change: 'added' });
       }
     }
   } catch {

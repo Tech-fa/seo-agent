@@ -1,5 +1,6 @@
 import * as cheerio from 'cheerio';
 import { readBusinessDetails } from '../local-business/page-details';
+import { readAddresses } from './addresses';
 import type { InternalLinkFact, JsonLdBlock, PageFacts } from './types';
 
 function headerValue(headers: Record<string, string>, name: string): string | null {
@@ -119,6 +120,7 @@ export function parseHtmlPage(params: {
     headings,
     internalLinks,
     jsonLd,
+    addresses: readAddresses($, base, jsonLd),
     ...(business ? { business } : {}),
     fetchedAt: params.fetchedAt,
     renderedInChrome: params.renderedInChrome,

@@ -39,7 +39,8 @@ export function buildDefaults(schema: JsonSchema | undefined): Record<string, un
       continue;
     }
     if ('default' in raw) {
-      result[key] = structuredClone(raw.default);
+      // Not structuredClone, which refuses a schema held in Vue state.
+      result[key] = JSON.parse(JSON.stringify(raw.default));
       continue;
     }
     const type = schemaType(raw);

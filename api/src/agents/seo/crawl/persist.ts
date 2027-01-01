@@ -1,14 +1,24 @@
 import type { IStoreService } from '../../../core/sdk';
-import type { CrawlResult, SeoFindingDocument, SeoPageDocument } from './types';
+import {
+  CRAWL_FINDING_CATEGORIES,
+  type CrawlResult,
+  type SeoFindingDocument,
+  type SeoPageDocument,
+} from './types';
+import { SEO_AI_CRAWLERS_COLLECTION } from './ai-crawlers';
 
 export const SEO_CRAWLS_COLLECTION = 'seo_crawls';
 export const SEO_PAGES_COLLECTION = 'seo_pages';
 export const SEO_FINDINGS_COLLECTION = 'seo_findings';
 
-export function loadPreviousFindings(
+/** Findings of earlier crawls, without those of other checks. */
+export function loadCrawlFindings(
   store: IStoreService,
 ): SeoFindingDocument[] {
-  const docs = store.find(SEO_FINDINGS_COLLECTION, { limit: 5000 });
+  const docs = store.find(SEO_FINDINGS_COLLECTION, {
+    filters: [{ path: 'category', op: 'in', value: [...CRAWL_FINDING_CATEGORIES] }],
+    limit: 5000,
+  });
   return docs as unknown as SeoFindingDocument[];
 }
 
@@ -42,9 +52,15 @@ export function persistCrawlResult(
     });
   }
 
-  const existing = store.find(SEO_FINDINGS_COLLECTION, { limit: 5000 });
-  for (const doc of existing) {
-    store.delete(SEO_FINDINGS_COLLECTION, doc.id as string);
+  for (const doc of store.find(SEO_AI_CRAWLERS_COLLECTION, {})) {
+    store.delete(SEO_AI_CRAWLERS_COLLECTION, doc.id);
+  }
+  for (const row of result.aiCrawlers) {
+    store.put(SEO_AI_CRAWLERS_COLLECTION, { ...row, id: `${result.crawl.id}:${row.crawler}` });
+  }
+
+  for (const finding of loadCrawlFindings(store)) {
+    store.delete(SEO_FINDINGS_COLLECTION, finding.id);
   }
   for (const finding of result.findings) {
     store.put(SEO_FINDINGS_COLLECTION, { ...finding });

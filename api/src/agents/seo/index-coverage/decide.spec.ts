@@ -70,4 +70,40 @@ describe('index_decide (AC-2)', () => {
     expect(findings.some((f) => f.category === 'index-exclude')).toBe(true);
     expect(findings[0]?.recommendation).toBe(true);
   });
+
+  const decide = (decision: 'index' | 'exclude', reason = 'Filter URL') =>
+    decideIndexForUrl(store, instanceId, workspaceId, { url, decision, reason });
+
+  it('keeps one finding when the same URL is excluded again', () => {
+    const first = decide('exclude');
+    const second = decide('exclude', 'Better reason');
+
+    expect(second).toMatchObject({ findingId: (first as { findingId: string }).findingId });
+    const findings = store.find(SEO_FINDINGS_COLLECTION, {});
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ state: 'open', evidence: { reason: 'Better reason' } });
+  });
+
+  it('settles the finding of that URL when the decision becomes index', () => {
+    store.put(SEO_FINDINGS_COLLECTION, { id: 'other', state: 'open', fingerprint: 'index-exclude:https://x/' });
+    const excluded = decide('exclude') as { findingId: string };
+
+    decide('index');
+
+    expect(store.get(SEO_FINDINGS_COLLECTION, excluded.findingId)).toMatchObject({
+      state: 'fixed',
+      category: 'index-exclude',
+      resolvedAt: expect.any(String) as string,
+    });
+    expect(store.get(SEO_FINDINGS_COLLECTION, 'other')).toMatchObject({ state: 'open' });
+  });
+
+  it('opens a new finding when a URL is excluded after it was settled', () => {
+    decide('exclude');
+    decide('index');
+    decide('exclude');
+
+    const states = store.find(SEO_FINDINGS_COLLECTION, {}).map((f) => f.state);
+    expect(states.sort()).toEqual(['fixed', 'open']);
+  });
 });
