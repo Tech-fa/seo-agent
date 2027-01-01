@@ -26,6 +26,7 @@ Implements platform spec §3.11 (FR-MAIL-01–05).
 
 - Platform tool `mail.send` with action type `mail.send` (default **approve**).
 - Pending drafts live in `approvals`; approval executes ledger checks and send, storing the Gmail message id on the approval and a `contacts` ledger row.
+- An approved email that the ledger checks refuse at sending becomes `failed` with the reason, and the pass goes on.
 
 ## Contact ledger (FR-MAIL-04)
 

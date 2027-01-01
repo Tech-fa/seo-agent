@@ -71,6 +71,7 @@ export class MailService implements IMailService {
     beforeSend?.();
     const result = await this.connections.request(() => client.sendRaw(raw), {
       quotaKey: 'gmail.send',
+      onlyRetryRefused: true,
     });
     this.events.record(
       { workspaceId: undefined, instanceId: undefined },
@@ -82,6 +83,15 @@ export class MailService implements IMailService {
       },
     );
     return { messageId: result.id };
+  }
+
+  checkOutboundDraft(input: { kindId: string; draft: OutboundMailDraft }): void {
+    this.contacts.validateOutboundDraft({
+      kindId: input.kindId,
+      to: input.draft.to,
+      body: input.draft.body,
+      kind: input.draft.contactKind,
+    });
   }
 
   async sendOutboundDraft(input: {

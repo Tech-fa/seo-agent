@@ -5,7 +5,6 @@ import { GitService } from '../git/git.service';
 import { toInstanceRecord } from '../instances/instance.mapper';
 import { INSTANCES_COLLECTION } from '../instances/instance.types';
 import { MailService } from '../mail/mail.service';
-import type { OutboundMailDraft } from '../mail/mail.service.interface';
 import { EventsService } from '../store/events.service';
 import { StoreService } from '../store/store.service';
 import { OverviewService } from '../instances/overview.service';
@@ -16,6 +15,7 @@ import { executeApproval } from './approval-executor';
 import {
   APPROVALS_COLLECTION,
   APPROVAL_TTL_DAYS,
+  type ApprovalDraftPatch,
   type ApprovalRecord,
   type RepoChangeDraft,
 } from './approval.types';
@@ -140,7 +140,7 @@ export class ApprovalsService implements IApprovalsService {
 
   async approve(
     id: string,
-    draftPatch?: Partial<OutboundMailDraft>,
+    draftPatch?: ApprovalDraftPatch,
   ): Promise<ApprovalRecord> {
     const current = this.get(id);
     if (!current || current.status !== 'pending') {

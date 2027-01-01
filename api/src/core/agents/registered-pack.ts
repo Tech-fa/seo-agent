@@ -4,6 +4,7 @@ import type {
   PackActionExecutor,
   PackActionType,
   PackBudget,
+  PackClaimReviewer,
   PackEligibilityRule,
   PackEvaluator,
   PackGuardRule,
@@ -34,6 +35,7 @@ export interface RegisteredPackContributions {
   headlineProvider?: PackHeadlineProvider;
   weeklySummaryProvider?: PackWeeklySummaryProvider;
   guardRules: (PackGuardRule & { namespacedId: string })[];
+  claimReviewer?: PackClaimReviewer;
   actionTypes: (PackActionType & { namespacedId: string; namespacedBudgetKey?: string })[];
   actionExecutors: (PackActionExecutor & { namespacedActionTypeId: string })[];
   budgets: (PackBudget & { namespacedKey: string })[];

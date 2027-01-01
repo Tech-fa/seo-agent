@@ -1,4 +1,4 @@
-import type { PackChangeVerdict } from '../sdk/pack-types';
+import type { PackChangeVerdict, PackChangeWindow } from '../sdk/pack-types';
 
 export const CHANGES_COLLECTION = 'changes' as const;
 
@@ -10,11 +10,6 @@ export type ChangeState =
   | 'complete'
   | 'stuck'
   | 'revert_pending';
-
-export interface ChangeWindow {
-  startAt: string;
-  endAt: string;
-}
 
 export interface ChangeEvidence {
   before?: Record<string, unknown>;
@@ -38,7 +33,7 @@ export interface ChangeRecord {
   state: ChangeState;
   baseline?: Record<string, unknown>;
   liveAt?: string;
-  window?: ChangeWindow;
+  window?: PackChangeWindow;
   verdict?: PackChangeVerdict;
   /** When the evaluator gave the verdict; not set for changes kept because they have no evaluator. */
   verdictAt?: string;

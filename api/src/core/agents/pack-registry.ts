@@ -114,6 +114,7 @@ function namespacePack(pack: AgentPack): RegisteredAgentPack {
     headlineProvider: pack.headlineProvider,
     weeklySummaryProvider: pack.weeklySummaryProvider,
     guardRules,
+    claimReviewer: pack.claimReviewer,
     actionTypes,
     actionExecutors,
     budgets,
@@ -252,6 +253,10 @@ export class PackRegistry {
 
   getGuardRules(kindId: string) {
     return this.byKind.get(kindId)?.contributions.guardRules ?? [];
+  }
+
+  getClaimReviewer(kindId: string) {
+    return this.byKind.get(kindId)?.contributions.claimReviewer;
   }
 
   getActionTypes(kindId: string) {

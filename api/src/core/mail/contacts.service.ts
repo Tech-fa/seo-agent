@@ -18,7 +18,10 @@ export function parseEmailAddress(raw: string): { email: string; domain: string 
   const trimmed = raw.trim().toLowerCase();
   const match = /^[^\s@]+@([^\s@]+\.[^\s@]+)$/.exec(trimmed);
   if (!match) {
-    throw new Error(`Invalid email address: ${raw}`);
+    throw new MailPolicyError(
+      'contact_invalid_address',
+      `Invalid email address: ${raw}`,
+    );
   }
   return { email: trimmed, domain: match[1] };
 }
@@ -62,7 +65,7 @@ export class ContactsService {
     if (!input.body.includes(settings.mailOptOutLine)) {
       throw new MailPolicyError(
         'contact_missing_opt_out',
-        'Email body must include the configured opt-out line',
+        `Email body must include the configured opt-out line: ${settings.mailOptOutLine}`,
       );
     }
 
