@@ -112,7 +112,7 @@ async function runMainPulls(
     const force = settingsForceRefresh(settings);
     // Without totals this is the first run after an update, which cannot wait a day.
     const hasTotals = getTotalsState(ctx.store, instanceId) !== null;
-    if (hasTotals && !shouldPullToday(state, now, force)) {
+    if (state.property === property && hasTotals && !shouldPullToday(state, now, force)) {
       continue;
     }
 
@@ -125,6 +125,10 @@ async function runMainPulls(
 
     putPullState(ctx.store, instanceId, workspaceId, {
       property,
+      propertyChangedAt:
+        state.property && state.property !== property
+          ? now.toISOString()
+          : state.propertyChangedAt,
       dataThrough,
       lastPullAt: now.toISOString(),
       lastPullLocalDay: localDayKey(now),

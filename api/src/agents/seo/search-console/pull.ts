@@ -62,9 +62,10 @@ export async function pullSearchAnalytics(
 ): Promise<{ rowCount: number; dataThrough: string }> {
   const now = input.now ?? new Date();
   const dataThrough = computeDataThrough(now);
-  const { startDate } = pullWindow(
+  const { startDate, isFirstRun } = pullWindow(
     store,
     input.instanceId,
+    input.siteUrl,
     now,
     FIRST_RUN_MONTHS,
   );
@@ -80,9 +81,23 @@ export async function pullSearchAnalytics(
   const pageRows = await queryAll(client, { ...totals, dimensions: ['page', 'date'] });
   const siteRows = await queryAll(client, { ...totals, dimensions: ['date'] });
 
+  const settings = store.get('instances', instanceId)?.settings as
+    | { searchConsoleProperty?: string }
+    | undefined;
+  // An empty setting names no other property: the next pull matches one again.
+  if (settings?.searchConsoleProperty && settings.searchConsoleProperty !== siteUrl) {
+    throw new Error('The Search Console property was changed during the pull');
+  }
   // All or nothing, so the totals and the query rows always cover the same days.
   store.transaction((tx) => {
-    storeRankingRows(tx, instanceId, workspaceId, allRows, dataThrough);
+    storeRankingRows(tx, {
+      instanceId,
+      workspaceId,
+      property: siteUrl,
+      dataThrough,
+      isFirstRun,
+      rows: allRows,
+    });
     storeTotals(tx, {
       instanceId,
       workspaceId,

@@ -35,7 +35,14 @@ describe('seo.rankings_declines', () => {
     for (let back = from; back >= to; back -= 1) {
       rows.push({ page: `${SITE}${page}`, query, date: day(back), clicks, impressions, ctr: 0, position: 5 });
     }
-    storeRankingRows(store, instanceId, 'w', rows, THROUGH);
+    storeRankingRows(store, {
+      instanceId,
+      workspaceId: 'w',
+      property: `${SITE}/`,
+      dataThrough: THROUGH,
+      isFirstRun: false,
+      rows,
+    });
   };
   const call = async (input: Record<string, unknown> = {}): Promise<Answer> => {
     const tool = seoPack.tools!.find(({ name }) => name === 'rankings_declines')!;

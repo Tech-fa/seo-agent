@@ -60,6 +60,7 @@ describe('search analytics pull (AC-2)', () => {
     const brandRow = store.get(
       SEO_RANKINGS_COLLECTION,
       rankingDocumentId(
+        instanceId,
         'https://www.example.com/',
         'brand query',
         '2026-12-01',
@@ -69,12 +70,14 @@ describe('search analytics pull (AC-2)', () => {
 
     store.put(SEO_RANKINGS_COLLECTION, {
       id: rankingDocumentId(
+        instanceId,
         'https://www.example.com/',
         'brand query',
         '2026-12-10',
       ),
       workspaceId,
       instanceId,
+      property: 'sc-domain:example.com',
       page: 'https://www.example.com/',
       query: 'brand query',
       date: '2026-12-10',
@@ -85,7 +88,7 @@ describe('search analytics pull (AC-2)', () => {
       dataThrough: first.dataThrough,
     });
 
-    const window = pullWindow(store, instanceId, fixedNow, 16);
+    const window = pullWindow(store, instanceId, 'sc-domain:example.com', fixedNow, 16);
     expect(window.isFirstRun).toBe(false);
     expect(window.startDate).toBe('2026-12-07');
 
@@ -105,6 +108,7 @@ describe('search analytics pull (AC-2)', () => {
     const revised = store.get(
       SEO_RANKINGS_COLLECTION,
       rankingDocumentId(
+        instanceId,
         'https://www.example.com/',
         'brand query',
         '2026-12-01',
@@ -115,6 +119,7 @@ describe('search analytics pull (AC-2)', () => {
     const dec2 = store.get(
       SEO_RANKINGS_COLLECTION,
       rankingDocumentId(
+        instanceId,
         'https://www.example.com/',
         'brand query',
         '2026-12-02',

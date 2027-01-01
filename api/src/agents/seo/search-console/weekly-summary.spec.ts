@@ -3,14 +3,26 @@ import { StoreService } from '../../../core/store/store.service';
 import seoPack from '..';
 import { putPullState, storeRankingRows } from './rankings-store';
 import { storeTotals } from './totals';
+import type { SeoRankingRow } from './types';
 import { seoWeeklySummaryProvider } from './weekly-summary';
 
 describe('SEO part of the weekly summary', () => {
   let store: StoreService;
 
+  function storeRow(instanceId: string, row: SeoRankingRow): void {
+    storeRankingRows(store, {
+      instanceId,
+      workspaceId: 'w1',
+      property: 'sc-domain:example.com',
+      dataThrough: row.date,
+      isFirstRun: false,
+      rows: [row],
+    });
+  }
+
   function addDay(date: string, clicks: number, impressions: number, position: number, page = '/'): void {
     const row = { page, query: 'q', date, clicks, impressions, ctr: 0, position };
-    storeRankingRows(store, 'i1', 'w1', [row], date);
+    storeRow('i1', row);
   }
 
   const lines = (instanceId = 'i1') =>
@@ -89,7 +101,7 @@ describe('SEO part of the weekly summary', () => {
   it('counts the figures of its own site only', async () => {
     addDay('2026-06-14', 5, 100, 4);
     const other = { page: '/x', query: 'q', date: '2026-06-14', clicks: 9, impressions: 9, ctr: 0, position: 1 };
-    storeRankingRows(store, 'i2', 'w1', [other], '2026-06-14');
+    storeRow('i2', other);
 
     expect(await lines()).toContain('Clicks: 5');
   });

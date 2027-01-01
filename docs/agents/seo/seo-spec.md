@@ -33,7 +33,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 
 | ID | Requirement | P |
 |---|---|---|
-| FR-SEO-DATA-01 | The pack shall pull Search Console search analytics daily (page × query × date: clicks, impressions, CTR, position) for 16 months on first run, then incrementally from 3 days before the last stored date. | M |
+| FR-SEO-DATA-01 | The pack shall pull Search Console search analytics daily (page × query × date: clicks, impressions, CTR, position) for 16 months on first run, then incrementally from 3 days before the last stored date. Rows belong to one agent and one property: a change of property starts with a first run again, which removes the rows of the old one. | M |
 | FR-SEO-DATA-09 | With each pull the pack shall also store daily totals by page and for the whole property, without the query, because Google leaves rare queries out of query rows. Page and property figures, the headline and verdicts use these totals; query rows are for work about queries. One comparison uses one source. | M |
 | FR-SEO-DATA-02 | The pack shall list and submit sitemaps through the Search Console API. | M |
 | FR-SEO-DATA-03 | The pack shall read a URL's index state with the URL Inspection API within its quota (2,000 a day per property; the pack keeps under 1,800). | M |
@@ -109,7 +109,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 | FR-SEO-RANK-01 | The evaluator's baseline is 28 days before the change: clicks, impressions and impressions-weighted position for each query with at least 10 impressions on the changed page, and in total. | M |
 | FR-SEO-RANK-02 | A change is live when the live page (rendered in Chrome for SPA sites) shows the changed element; checked every 15 minutes for 48 hours, then the change is stuck and you are told. | M |
 | FR-SEO-RANK-03 | The window starts at Google's first crawl after live (URL Inspection), or 7 days after live while no crawl is known, and lasts 21 days. A first crawl found later moves it once; later crawls never do. | M |
-| FR-SEO-RANK-04 | Verdict: revert when the page's weighted position worsens by more than 3 beyond the control (the site's unchanged pages over the same days) or its clicks fall by more than 25% beyond the control, with at least 100 impressions in the window; inconclusive with fewer; keep otherwise. For a new page: revert only if an existing page loses more than 25% of clicks beyond the control on the same queries. | M |
+| FR-SEO-RANK-04 | Verdict: revert when the page's weighted position worsens by more than 3 beyond the control (the site's unchanged pages over the same days) or its clicks fall by more than 25% beyond the control, with at least 100 impressions in the window; inconclusive with fewer, or when the Search Console property changed after the commit; keep otherwise. For a new page: revert only if an existing page loses more than 25% of clicks beyond the control on the same queries. | M |
 | FR-SEO-RANK-05 | The before-and-after (per query numbers and daily series) is written to the change and shown as a view; the instance has an overview view of clicks, impressions, position and key events with change markers. | M |
 
 ### 2.9 SEO guard rules (SAFE)

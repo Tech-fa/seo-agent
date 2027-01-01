@@ -381,6 +381,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 ## Changelog
 
 - SE-168: `npm run lint` applies the pack boundary. The rule compares full paths, so it works from every folder and knows `core/agents` from a pack.
+- SE-153: Ids in `seo_rankings` and `seo_index_state` include the agent, and ranking rows name their property. Another property starts with a first run again. Read both collections with `instanceId`, because two agents on one property each keep their rows. Store inspections with `storeInspection`.
 - SE-136: Search Console totals by page and property, used by the headline, overview, weekly email, `rankings_query`, summary, important pages and verdicts; no 5,000-row limit on sums; share of clicks without a visible query.
 - SE-133: Local business check (schema.org subtypes, type lists, recommended details, differences between pages, Google Business Profile link, reviews of itself) and a guard against invented contact details.
 - SE-132: Lead tracking check (lead actions against GA4 key events), "not measured" instead of zero in tools, views and charts, and a guard against adding tracking code.
