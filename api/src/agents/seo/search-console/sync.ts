@@ -2,8 +2,10 @@ import type { PackJobContext } from '../../../core/sdk';
 import { connectedGoogleAccountLabel } from './google-account';
 import { matchSearchConsoleProperty } from './property-match';
 import { pullSearchAnalytics, createGoogleSearchConsoleClient } from './pull';
+import { pullSearchBreakdowns, type BreakdownPullInput } from './breakdowns';
 import { getPullState, putPullState, shouldPullToday } from './rankings-store';
 import { localDayKey } from './dates';
+import type { SearchConsoleClient } from './types';
 
 const INSTANCES_COLLECTION = 'instances';
 
@@ -42,6 +44,25 @@ export async function runSearchConsoleJob(ctx: PackJobContext): Promise<void> {
     return;
   }
   const client = await createGoogleSearchConsoleClient(ctx.connections);
+  const pulled: BreakdownPullInput[] = [];
+  try {
+    await runMainPulls(ctx, ctx.connections, ctx.instances, client, pulled);
+  } finally {
+    // Last, because they take minutes at first and must not hold up a main pull.
+    for (const input of pulled) {
+      await pullSearchBreakdowns(input);
+    }
+  }
+}
+
+/** Adds each agent whose main pull is stored to `pulled`. */
+async function runMainPulls(
+  ctx: PackJobContext,
+  connections: NonNullable<PackJobContext['connections']>,
+  instances: NonNullable<PackJobContext['instances']>,
+  client: SearchConsoleClient,
+  pulled: BreakdownPullInput[],
+): Promise<void> {
   const sites = await client.listSites();
 
   const seoInstances = ctx.store.find(INSTANCES_COLLECTION, {
@@ -67,10 +88,10 @@ export async function runSearchConsoleJob(ctx: PackJobContext): Promise<void> {
         : null) ?? matchSearchConsoleProperty(domain, sites);
 
     if (!property) {
-      const account = await connectedGoogleAccountLabel(ctx.connections);
-      const instance = ctx.instances.get(instanceId);
+      const account = await connectedGoogleAccountLabel(connections);
+      const instance = instances.get(instanceId);
       if (instance && instance.state.status !== 'waiting') {
-        ctx.instances.transitionState(instanceId, {
+        instances.transitionState(instanceId, {
           status: 'waiting',
           reason: 'no_property',
           detail: `Grant Search Console access for ${domain} in ${account}.`,
@@ -106,14 +127,23 @@ export async function runSearchConsoleJob(ctx: PackJobContext): Promise<void> {
       lastPullLocalDay: localDayKey(now),
     });
 
+    pulled.push({
+      client,
+      store: ctx.store,
+      instanceId,
+      workspaceId,
+      siteUrl: property,
+      dataThrough,
+    });
+
     await clearForceRefresh(ctx.store, instanceId, settings);
 
-    const waiting = ctx.instances.get(instanceId);
+    const waiting = instances.get(instanceId);
     if (
       waiting?.state.status === 'waiting' &&
       waiting.state.reason === 'no_property'
     ) {
-      ctx.instances.transitionState(instanceId, { status: 'idle' });
+      instances.transitionState(instanceId, { status: 'idle' });
     }
   }
 }

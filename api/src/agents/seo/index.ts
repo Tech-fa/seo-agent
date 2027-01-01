@@ -2,6 +2,7 @@ import { defineAgentPack } from '../../core/sdk';
 import {
   runSearchConsoleJob,
   searchConsoleTools,
+  searchReportTools,
   summarizeSearchConsoleRankings,
 } from './search-console';
 import { rediscoveryEligibilityRule } from './discovery';
@@ -17,6 +18,7 @@ import {
   seoPageRankEvaluator,
 } from './evaluator';
 import { experienceTools } from './experience';
+import { aiVisibilitySeedView } from './ai-visibility-view';
 import { analyticsTools, runGa4AnalyticsJob } from './analytics';
 import {
   indexCoverageTools,
@@ -24,6 +26,7 @@ import {
   runSitemapStaleSubmitJob,
   summarizeIndexCoverage,
 } from './index-coverage';
+import { declineTools } from './declines/tools';
 import { onpageTools } from './onpage';
 import { newPageTools } from './newpage';
 import { writeNewPageTaskEligibility } from './newpage/budget-slot';
@@ -75,6 +78,7 @@ const seoPack = defineAgentPack({
   evaluators: [seoPageRankEvaluator, seoNewPageRankEvaluator],
   seedViews: [
     seoOverviewSeedView,
+    aiVisibilitySeedView,
     {
       slug: 'technical-findings',
       title: 'Technical findings',
@@ -220,6 +224,8 @@ const seoPack = defineAgentPack({
   discoveryTask: { taskSlug: SEO_DISCOVERY_TASK_SLUG },
   tools: [
     ...searchConsoleTools,
+    ...searchReportTools,
+    ...declineTools,
     ...seoCrawlTools,
     ...experienceTools,
     ...analyticsTools,
@@ -262,6 +268,16 @@ const seoPack = defineAgentPack({
     { name: 'crawls', description: 'Crawl run metadata' },
     { name: 'psi', description: 'PageSpeed Insights CrUX and lab snapshots' },
     { name: 'analytics', description: 'GA4 sessions and key events by landing page' },
+    { name: 'ai_crawlers', description: 'Which AI crawlers robots.txt allows, at the last crawl' },
+    { name: 'ai_visit_sources', description: 'Visits by AI assistant, last 28 days' },
+    {
+      name: 'ai_visit_pages',
+      description: 'Landing pages with most visits from AI assistants, last 28 days',
+    },
+    {
+      name: 'ai_visit_days',
+      description: 'Visits from AI assistants by date and landing page',
+    },
     { name: 'links', description: 'Search Console links snapshots' },
     { name: 'directories', description: 'Qualified directory candidates' },
     { name: 'mentions', description: 'Unlinked brand mentions with contacts' },
