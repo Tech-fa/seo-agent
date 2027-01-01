@@ -152,6 +152,37 @@ describe('change lifecycle (AC-1, AC-3, AC-4)', () => {
     expect(row.state).toBe('complete');
   });
 
+  it('tells the evaluator when the change went live, each time it asks for the window', async () => {
+    const liveTimes: (string | undefined)[] = [];
+    agents.registerPackForTests(
+      lifecyclePack({
+        changeKind: 'measure',
+        baseline: async () => ({}),
+        isLive: async () => true,
+        window: async ({ change }) => {
+          liveTimes.push(change.liveAt);
+          return { startAt: '2026-01-02T00:00:00.000Z', endAt: '2026-01-03T00:00:00.000Z' };
+        },
+        verdict: async () => 'keep',
+      }),
+    );
+
+    await changes.onCommittedChange({
+      changeId: 'c1',
+      instanceId: 'ins-1',
+      workspaceId: 'ws-1',
+      kindId: 'life-pack',
+      changeKind: 'measure',
+      files: [],
+      targets: [],
+      commitSha: 'sha1',
+      message: 'test',
+      pushed: true,
+    });
+
+    expect(liveTimes).toEqual(['2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z']);
+  });
+
   it('reverts automatically when mode is auto (AC-3)', async () => {
     const pack = lifecyclePack({
       changeKind: 'lose',

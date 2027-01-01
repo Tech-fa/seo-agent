@@ -211,6 +211,7 @@ export type {
   PackChangeSnapshot,
   PackChangeVerdict,
   PackChangeVerdictOutcome,
+  PackChangeWindow,
   PackEvaluator,
 } from './evaluator';
 

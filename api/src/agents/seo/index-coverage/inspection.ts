@@ -33,6 +33,12 @@ export function pageFetchState(inspection: unknown): string | null {
   return typeof state === 'string' ? state : null;
 }
 
+export function lastCrawlTime(inspection: unknown): string | null {
+  const status = indexStatusResult(inspection);
+  const time = status?.lastCrawlTime;
+  return typeof time === 'string' ? time : null;
+}
+
 export function isIndexedByGoogle(inspection: unknown): boolean {
   const verdict = inspectionVerdict(inspection);
   if (verdict === 'PASS') {

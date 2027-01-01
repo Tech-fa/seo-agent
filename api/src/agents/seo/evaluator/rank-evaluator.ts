@@ -289,12 +289,15 @@ function createRankEvaluator(kind: 'page' | 'newPage'): PackEvaluator {
     window: async (ctx) => {
       const page = pageUrlFromChange(ctx.change);
       const liveAt = ctx.change.liveAt ?? new Date().toISOString();
-      const firstCrawl = firstCrawlAfterLive({
-        store: ctx.store,
-        instanceId: ctx.instanceId,
-        pageUrl: page,
-        liveAtIso: liveAt,
-      });
+      // The store keeps the latest crawl only, so the first one is remembered on the change.
+      const firstCrawl =
+        ctx.change.window?.firstCrawlAt ??
+        firstCrawlAfterLive({
+          store: ctx.store,
+          instanceId: ctx.instanceId,
+          pageUrl: page,
+          liveAtIso: liveAt,
+        });
       return computeObservationWindow({
         liveAtIso: liveAt,
         firstCrawlAtIso: firstCrawl,
