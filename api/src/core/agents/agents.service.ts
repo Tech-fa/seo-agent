@@ -1,7 +1,7 @@
 import { Injectable, OnApplicationBootstrap, OnModuleInit } from '@nestjs/common';
 import { loadAgentPacksFromDisk } from '../../load-agent-packs';
 import { StoreService } from '../store/store.service';
-import type { StoreWriteInput } from '../store/store.types';
+import type { StoreDocument, StoreWriteInput } from '../store/store.types';
 import type { AgentKindListItem, IAgentsService } from './agents.service.interface';
 import { AgentDomainError, AgentErrorCode } from './agent.errors';
 import {
@@ -30,6 +30,11 @@ import {
   upsertSeedViews,
 } from './seed-sync';
 import { listAllShareableTools } from './shareable-tools';
+
+/** Stored with problems, a kind is off because it was refused, not by the owner's choice. */
+function wasRefused(stored: StoreDocument): boolean {
+  return Array.isArray(stored.problems) && stored.problems.length > 0;
+}
 
 @Injectable()
 export class AgentsService
@@ -69,6 +74,11 @@ export class AgentsService
     }
     for (const state of this.registry.listStates()) {
       if (!this.registry.getRegistered(state.kindId)) {
+        const stored = this.store.get(AGENT_KINDS_COLLECTION, `code:${state.kindId}`);
+        if (stored && !stored.enabled) {
+          // Keep why it was off: the owner may have done it before the pack was refused.
+          continue;
+        }
         persistPackState(this.store, {
           kindId: state.kindId,
           enabled: false,
@@ -86,7 +96,7 @@ export class AgentsService
       const kindId = String(doc.kindId ?? '');
       const enabled = Boolean(doc.enabled);
       const registered = this.registry.getRegistered(kindId);
-      if (!registered) {
+      if (!registered || wasRefused(doc)) {
         continue;
       }
       const canEnable = registered.state.problems.length === 0;
@@ -328,6 +338,10 @@ export class AgentsService
 
   getGuardRules(kindId: string) {
     return this.registry.getGuardRules(kindId);
+  }
+
+  getClaimReviewer(kindId: string) {
+    return this.registry.getClaimReviewer(kindId);
   }
 
   getActionTypes(kindId: string) {

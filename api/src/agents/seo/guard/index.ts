@@ -11,6 +11,10 @@ import {
   checkTrackingCodeGate,
   SEO_TRACKING_CODE_RULE_ID,
 } from '../lead-tracking/tracking-code-gate';
+import {
+  checkNewPageProofGate,
+  SEO_NEWPAGE_PROOF_RULE_ID,
+} from '../newpage/proof-gate';
 import { inspectSeoGuard, SEO_GUARD_RULE_IDS } from './inspect';
 
 function rule(id: string, description: string): PackGuardRule {
@@ -67,6 +71,13 @@ export const seoGuardRules: PackGuardRule[] = [
       'Refuse adding tracking code: it can need visitor consent, so recommend it to the owner instead',
     mandatory: true,
     check: (ctx) => checkTrackingCodeGate(ctx),
+  },
+  {
+    id: SEO_NEWPAGE_PROOF_RULE_ID,
+    description:
+      'missing_proof: seo.newpage_proof has not found enough real proof for this page topic in this pass. Ask the owner with seo.newpage_ask_owner, or improve an existing page.',
+    mandatory: true,
+    check: (ctx) => checkNewPageProofGate(ctx),
   },
 ];
 

@@ -1,3 +1,4 @@
+import type { PackReviewedClaim } from '../sdk/pack-types';
 import type { OutboundMailDraft } from '../mail/mail.service.interface';
 
 export const APPROVALS_COLLECTION = 'approvals' as const;
@@ -36,7 +37,15 @@ export interface RepoChangeDraft {
   commitSha: string;
   draftBranch: string;
   unifiedDiff: string;
+  /** Factual claims with their source, when the pack checks them for this change kind. */
+  claims?: PackReviewedClaim[];
 }
+
+/** What the owner may change on a draft while approving it. */
+export type ApprovalDraftPatch = Partial<OutboundMailDraft> & {
+  /** Answers to `draft.questions`, in the same order. */
+  answers?: string[];
+};
 
 export type ApprovalDraft =
   | OutboundMailDraft

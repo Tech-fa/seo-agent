@@ -2,11 +2,12 @@ import type { IStoreService, PackJobContext } from '../../../core/sdk';
 import { localDayKey } from '../search-console/dates';
 import { shouldPullToday } from '../search-console/rankings-store';
 import { suggestGa4Property } from './property-match';
+import { areAiVisitsDue, pullAiVisits } from './ai-visits';
 import { pullGa4Analytics } from './pull';
 import { getAnalyticsPullState, putAnalyticsPullState } from './analytics-store';
 import { createGa4Client } from './ga4-client';
 import { checkKeyEvents, recordNoProperty } from './key-event-check';
-import type { Ga4Client } from './types';
+import type { AiSourceClient, Ga4Client } from './types';
 
 const INSTANCES_COLLECTION = 'instances';
 
@@ -27,7 +28,7 @@ export async function runGa4AnalyticsJob(ctx: PackJobContext): Promise<void> {
 
 export async function syncGa4Analytics(
   store: IStoreService,
-  client: Ga4Client,
+  client: Ga4Client & AiSourceClient,
 ): Promise<void> {
   const seoInstances = store.find(INSTANCES_COLLECTION, {
     filters: [
@@ -49,6 +50,7 @@ export async function syncGa4Analytics(
     }
   }
 
+  let failure: Error | undefined;
   for (const raw of seoInstances) {
     const instanceId = String(raw.id);
     const workspaceId = String(raw.workspaceId ?? '');
@@ -78,25 +80,23 @@ export async function syncGa4Analytics(
     }
 
     const now = new Date();
-    await checkKeyEvents(client, store, {
-      workspaceId,
-      instanceId,
-      property,
-      now,
-    });
+    const input = { instanceId, workspaceId, property, domainValue: domain, now };
+    await checkKeyEvents(client, store, input);
+
+    if (areAiVisitsDue(store, instanceId, property, now)) {
+      try {
+        await pullAiVisits(client, store, input);
+      } catch (error) {
+        failure ??= error instanceof Error ? error : new Error(String(error));
+      }
+    }
 
     const state = getAnalyticsPullState(store, instanceId);
     if (!shouldPullToday(state, now, false)) {
       continue;
     }
 
-    const { dataThrough } = await pullGa4Analytics(client, store, {
-      instanceId,
-      workspaceId,
-      property,
-      domainValue: domain,
-      now,
-    });
+    const { dataThrough } = await pullGa4Analytics(client, store, input);
 
     putAnalyticsPullState(store, instanceId, workspaceId, {
       property,
@@ -104,5 +104,9 @@ export async function syncGa4Analytics(
       lastPullAt: now.toISOString(),
       lastPullLocalDay: localDayKey(now),
     });
+  }
+  if (failure) {
+    // Reported only now, so that it does not stop the other pulls.
+    throw failure;
   }
 }

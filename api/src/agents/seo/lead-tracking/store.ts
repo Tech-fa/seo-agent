@@ -1,6 +1,7 @@
 import {
   NOT_MEASURED,
   type IStoreService,
+  type PackViewableCollection,
   type StoreDocument,
 } from '../../../core/sdk';
 import {
@@ -120,8 +121,16 @@ function currentLeadActions(
 }
 
 /** A zero says something about a page only when GA4 receives key events. */
-export function keyEventsAreMeasured(status: LeadTrackingStatus): boolean {
+function keyEventsAreMeasured(status: LeadTrackingStatus): boolean {
   return status === 'tracked';
+}
+
+/** The `unmeasuredFields` of a collection that stores key events in these fields. */
+export function unmeasuredKeyEvents(
+  ...fields: string[]
+): NonNullable<PackViewableCollection['unmeasuredFields']> {
+  return ({ store, instanceId }) =>
+    keyEventsAreMeasured(getLeadTracking(store, instanceId).status) ? [] : fields;
 }
 
 /** Zero key events reads "not measured" while nothing is being measured. */

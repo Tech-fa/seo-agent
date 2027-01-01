@@ -204,6 +204,8 @@ export class GoogleConnectionProvider {
     client.setCredentials({ refresh_token: refreshToken });
     const refresh = this.config.refreshAccessToken ?? defaultRefreshAccessToken;
     await refresh(client);
+    // `requestWithRetry` repeats by status. If the library did too, one request could be sent 24 times.
+    client.transporter.defaults = { retryConfig: { statusCodesToRetry: [] } };
     return client;
   }
 

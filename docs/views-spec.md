@@ -11,7 +11,7 @@ Stored in collection `views` (`api/src/core/agents/seed-sync.ts`). Body:
 
 Widget `type`: `table` | `line` | `bar` | `beforeAfter` | `list` | `markdown` | `stat`.
 
-A seeded `table` may list `columns` to show, in order; without them it shows every field. `list` uses `options.labelField` and `options.emptyText`.
+`table` uses `options.columns` for the columns to show, in order; without them it shows every field. `list` uses `options.labelField` and `options.emptyText`.
 
 `markdown` uses `options.content` (sanitized in console; D1: no remote images).
 

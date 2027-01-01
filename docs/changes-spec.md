@@ -14,7 +14,7 @@ Packs register `evaluators[]` in the SDK (`api/src/core/sdk/evaluator.ts`). For 
 
 1. `baseline` at creation  
 2. `isLive` on an interval (default 15 minutes) until true or timeout (default 48 hours) → `stuck`  
-3. `window` (re-evaluated while observing)  
+3. `window` (re-evaluated while observing, until `window.endAt`; a window that is over no longer changes)  
 4. `verdict` after `window.endAt` → `keep`, `revert`, or `inconclusive` with optional evidence  
 
 Kinds without an evaluator for the proposed `changeKind` use the platform default: live at push, immediate `keep`.

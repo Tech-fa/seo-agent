@@ -1,2 +1,2 @@
 export { leadTrackingTools } from './tools';
-export { getLeadTracking, keyEventsAreMeasured } from './store';
+export { getLeadTracking, unmeasuredKeyEvents } from './store';

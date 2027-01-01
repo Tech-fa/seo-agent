@@ -27,11 +27,10 @@ onMounted(async () => {
     }
     const body = (await res.json()) as { rows: Array<Record<string, unknown>> };
     rows.value = body.rows ?? [];
-    const keys = new Set<string>();
-    for (const row of rows.value) {
-      Object.keys(row).forEach((key) => keys.add(key));
-    }
-    columns.value = props.widget.columns ?? [...keys];
+    const chosen = props.widget.options?.columns;
+    columns.value = Array.isArray(chosen) && chosen.length > 0
+      ? chosen.map(String)
+      : [...new Set(rows.value.flatMap((row) => Object.keys(row)))];
   } catch {
     error.value = 'Could not load table';
   }

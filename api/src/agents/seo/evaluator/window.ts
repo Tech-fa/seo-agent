@@ -1,29 +1,11 @@
-import type { IStoreService } from '../../../core/sdk';
+import type { IStoreService, PackChangeWindow } from '../../../core/sdk';
+import { lastCrawlTime, pageFetchState } from '../index-coverage/inspection';
 import { addDays, formatIsoDate, parseIsoDate } from '../search-console/dates';
 import { SEO_INDEX_STATE_COLLECTION } from '../search-console/types';
 import {
   WINDOW_FALLBACK_DAYS,
   WINDOW_LENGTH_DAYS,
 } from './types';
-
-export function parseLastCrawlTime(inspection: unknown): string | null {
-  if (!inspection || typeof inspection !== 'object') {
-    return null;
-  }
-  const root = inspection as Record<string, unknown>;
-  const inspectionResult = root.inspectionResult;
-  const nested =
-    inspectionResult && typeof inspectionResult === 'object'
-      ? (inspectionResult as Record<string, unknown>).indexStatusResult
-      : undefined;
-  const indexStatus =
-    root.indexStatusResult ?? root.indexStatus ?? nested;
-  if (!indexStatus || typeof indexStatus !== 'object') {
-    return null;
-  }
-  const last = (indexStatus as Record<string, unknown>).lastCrawlTime;
-  return typeof last === 'string' ? last : null;
-}
 
 export function firstCrawlAfterLive(params: {
   store: IStoreService;
@@ -39,16 +21,20 @@ export function firstCrawlAfterLive(params: {
   });
   let earliest: string | null = null;
   for (const row of rows) {
-    const crawl = parseLastCrawlTime(row.inspection);
-    if (!crawl) {
-      continue;
-    }
-    const crawlMs = Date.parse(crawl);
+    const crawlMs = Date.parse(lastCrawlTime(row.inspection) ?? '');
     if (!Number.isFinite(crawlMs) || crawlMs < liveMs) {
       continue;
     }
+    // The answer is kept for good, so a time that cannot be right must not get in.
+    if (crawlMs > Date.parse(String(row.inspectedAt))) {
+      continue;
+    }
+    const fetchState = pageFetchState(row.inspection);
+    if (fetchState && fetchState !== 'SUCCESSFUL') {
+      continue;
+    }
     if (!earliest || crawlMs < Date.parse(earliest)) {
-      earliest = crawl;
+      earliest = new Date(crawlMs).toISOString();
     }
   }
   return earliest;
@@ -57,7 +43,7 @@ export function firstCrawlAfterLive(params: {
 export function computeObservationWindow(params: {
   liveAtIso: string;
   firstCrawlAtIso: string | null;
-}): { startAt: string; endAt: string } {
+}): PackChangeWindow {
   const liveDay = parseIsoDate(params.liveAtIso.slice(0, 10));
   const startDay = params.firstCrawlAtIso
     ? parseIsoDate(params.firstCrawlAtIso.slice(0, 10))
@@ -66,6 +52,7 @@ export function computeObservationWindow(params: {
   return {
     startAt: `${formatIsoDate(startDay)}T00:00:00.000Z`,
     endAt: `${formatIsoDate(endDay)}T23:59:59.999Z`,
+    ...(params.firstCrawlAtIso ? { firstCrawlAt: params.firstCrawlAtIso } : {}),
   };
 }
 

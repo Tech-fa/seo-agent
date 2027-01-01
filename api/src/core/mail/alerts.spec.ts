@@ -124,6 +124,13 @@ describe('wait alerts (AC-1, AC-2)', () => {
     });
   }
 
+  it('does not send an email again after a server error, as it may have gone out', async () => {
+    gmail.sendRaw = jest.fn().mockRejectedValue({ status: 503 });
+
+    await expect(mail.sendTestAlert()).rejects.toEqual({ status: 503 });
+    expect(gmail.sendRaw).toHaveBeenCalledTimes(1);
+  });
+
   it('AC-1: sends exactly one alert when the login wall is seen again in the same wait', async () => {
     instances.transitionState('inst-wait', {
       status: 'waiting',

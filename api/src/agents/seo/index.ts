@@ -2,6 +2,7 @@ import { defineAgentPack } from '../../core/sdk';
 import {
   runSearchConsoleJob,
   searchConsoleTools,
+  searchReportTools,
   summarizeSearchConsoleRankings,
 } from './search-console';
 import { rediscoveryEligibilityRule } from './discovery';
@@ -17,6 +18,7 @@ import {
   seoPageRankEvaluator,
 } from './evaluator';
 import { experienceTools } from './experience';
+import { aiVisibilitySeedView } from './ai-visibility-view';
 import { analyticsTools, runGa4AnalyticsJob } from './analytics';
 import {
   indexCoverageTools,
@@ -24,15 +26,23 @@ import {
   runSitemapStaleSubmitJob,
   summarizeIndexCoverage,
 } from './index-coverage';
+import { declineTools } from './declines/tools';
 import { onpageTools } from './onpage';
-import { newPageTools } from './newpage';
+import {
+  newPageProofTools,
+  newPageQuestionEligibility,
+  newPageTools,
+  reviewNewPageClaims,
+  saveOwnerAnswers,
+  SEO_NEWPAGE_QUESTION_ACTION,
+} from './newpage';
 import { writeNewPageTaskEligibility } from './newpage/budget-slot';
 import { authorityTools, directorySubmissionExecutor } from './authority';
 import { SEO_DIRECTORY_SUBMISSION_ACTION } from './authority/types';
 import {
   getLeadTracking,
-  keyEventsAreMeasured,
   leadTrackingTools,
+  unmeasuredKeyEvents,
 } from './lead-tracking';
 import { seoSettingsSchema } from './settings-schema';
 
@@ -73,6 +83,10 @@ const seoPack = defineAgentPack({
       actionTypeId: SEO_DIRECTORY_SUBMISSION_ACTION,
       execute: directorySubmissionExecutor,
     },
+    {
+      actionTypeId: SEO_NEWPAGE_QUESTION_ACTION,
+      execute: saveOwnerAnswers,
+    },
   ],
   settingsSchema: seoSettingsSchema,
   profileSchema: seoProfileSchema,
@@ -80,10 +94,11 @@ const seoPack = defineAgentPack({
   evaluators: [seoPageRankEvaluator, seoNewPageRankEvaluator],
   seedViews: [
     seoOverviewSeedView,
+    aiVisibilitySeedView,
     {
       slug: 'technical-findings',
       title: 'Technical findings',
-      seedVersion: 1,
+      seedVersion: 2,
       body: {
         widgets: [
           {
@@ -95,7 +110,9 @@ const seoPack = defineAgentPack({
               sort: [{ path: 'severity', direction: 'desc' }],
               limit: 100,
             },
-            columns: ['category', 'severity', 'url', 'recommendation', 'evidence'],
+            options: {
+              columns: ['category', 'severity', 'url', 'recommendation', 'evidence'],
+            },
           },
         ],
       },
@@ -123,14 +140,16 @@ const seoPack = defineAgentPack({
               sort: [{ path: 'keyEventsOrganic', direction: 'desc' }],
               limit: 50,
             },
-            columns: [
-              'path',
-              'date',
-              'sessionsOrganic',
-              'keyEventsOrganic',
-              'sessionsTotal',
-              'keyEventsTotal',
-            ],
+            options: {
+              columns: [
+                'path',
+                'date',
+                'sessionsOrganic',
+                'keyEventsOrganic',
+                'sessionsTotal',
+                'keyEventsTotal',
+              ],
+            },
           },
         ],
       },
@@ -200,6 +219,7 @@ const seoPack = defineAgentPack({
     },
   ],
   guardRules: seoGuardRules,
+  claimReviewer: reviewNewPageClaims,
   actionTypes: [
     {
       id: 'pageChange',
@@ -212,6 +232,11 @@ const seoPack = defineAgentPack({
       label: 'New page',
       defaultApproval: 'approve',
       budgetKey: 'newPage',
+    },
+    {
+      id: SEO_NEWPAGE_QUESTION_ACTION,
+      label: 'Question about a new page',
+      defaultApproval: 'approve',
     },
     {
       id: 'directorySubmission',
@@ -240,6 +265,8 @@ const seoPack = defineAgentPack({
   discoveryTask: { taskSlug: SEO_DISCOVERY_TASK_SLUG },
   tools: [
     ...searchConsoleTools,
+    ...searchReportTools,
+    ...declineTools,
     ...seoCrawlTools,
     ...experienceTools,
     ...analyticsTools,
@@ -247,6 +274,7 @@ const seoPack = defineAgentPack({
     ...indexCoverageTools,
     ...onpageTools,
     ...newPageTools,
+    ...newPageProofTools,
     ...authorityTools,
   ],
   jobs: [
@@ -285,12 +313,25 @@ const seoPack = defineAgentPack({
     {
       name: 'analytics',
       description: 'GA4 sessions and key events by landing page',
-      unmeasuredFields: (ctx) =>
-        keyEventsAreMeasured(getLeadTracking(ctx.store, ctx.instanceId).status)
-          ? []
-          : ['keyEventsOrganic', 'keyEventsTotal'],
+      unmeasuredFields: unmeasuredKeyEvents('keyEventsOrganic', 'keyEventsTotal'),
     },
     { name: 'lead_tracking', description: 'Whether the site records its leads' },
+    { name: 'ai_crawlers', description: 'Which AI crawlers robots.txt allows, at the last crawl' },
+    {
+      name: 'ai_visit_sources',
+      description: 'Visits by AI assistant, last 28 days',
+      unmeasuredFields: unmeasuredKeyEvents('keyEvents'),
+    },
+    {
+      name: 'ai_visit_pages',
+      description: 'Landing pages with most visits from AI assistants, last 28 days',
+      unmeasuredFields: unmeasuredKeyEvents('keyEvents'),
+    },
+    {
+      name: 'ai_visit_days',
+      description: 'Visits from AI assistants by date and landing page',
+      unmeasuredFields: unmeasuredKeyEvents('keyEvents'),
+    },
     { name: 'links', description: 'Search Console links snapshots' },
     { name: 'directories', description: 'Qualified directory candidates' },
     { name: 'mentions', description: 'Unlinked brand mentions with contacts' },
@@ -307,6 +348,12 @@ const seoPack = defineAgentPack({
       description:
         'Allow at most one new page draft or change per week (write_new_page task)',
       check: (ctx) => writeNewPageTaskEligibility(ctx),
+    },
+    {
+      id: 'newpage-open-question',
+      description:
+        'Wait for the owner before writing a new page while a question about one is open',
+      check: (ctx) => newPageQuestionEligibility(ctx),
     },
   ],
 });

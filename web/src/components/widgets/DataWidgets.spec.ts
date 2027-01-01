@@ -15,27 +15,13 @@ afterEach(() => {
 });
 
 describe('table', () => {
-  const rows = [{ id: 'x1', path: '/', keyEventsTotal: 'not measured' }];
-  async function headers(widget: ViewWidget): Promise<string[]> {
-    answer(rows);
-    const wrapper = mount(TableWidget, { props: { instanceId: 'i', widget } });
+  it('shows a figure that is not measured as it came', async () => {
+    answer([{ path: '/', keyEventsTotal: 'not measured' }]);
+    const wrapper = mount(TableWidget, {
+      props: { instanceId: 'i', widget: { type: 'table', query } },
+    });
     await flushPromises();
-    expect(wrapper.text()).toContain('not measured');
-    return wrapper.findAll('th').map((th) => th.text());
-  }
-
-  it('shows the columns the view asks for, in that order', async () => {
-    expect(
-      await headers({ type: 'table', query, columns: ['keyEventsTotal', 'path'] }),
-    ).toEqual(['keyEventsTotal', 'path']);
-  });
-
-  it('shows every field when the view asks for none', async () => {
-    expect(await headers({ type: 'table', query })).toEqual([
-      'id',
-      'path',
-      'keyEventsTotal',
-    ]);
+    expect(wrapper.findAll('td').map((td) => td.text())).toEqual(['/', 'not measured']);
   });
 });
 

@@ -9,10 +9,12 @@ import type { ViewWidget } from '../../../core/views/view.types';
 import type { PackToolContext } from '../../../core/sdk';
 import seoPack from '../index';
 import { syncGa4Analytics } from '../analytics/sync';
-import type { Ga4Client, Ga4EventRow } from '../analytics/types';
+import type { AiSourceClient, Ga4Client, Ga4EventRow } from '../analytics/types';
 import type { SeoFindingDocument } from '../crawl/types';
 import type { LeadActionFact } from './types';
 import { getLeadTracking, refreshLeadTracking } from './store';
+
+jest.mock('../crawl/resolve-host', () => ({ resolveHost: async () => 'ok' }));
 
 const NOW = new Date('2026-12-10T12:00:00');
 const TOMORROW = new Date('2026-12-11T12:00:00');
@@ -25,7 +27,7 @@ describe('lead tracking', () => {
   let store: StoreService;
   let events: Ga4EventRow[];
   let asked: { property: string; startDate: string; endDate: string }[];
-  let client: Ga4Client;
+  let client: Ga4Client & AiSourceClient;
 
   beforeEach(() => {
     jest.useFakeTimers({ now: NOW, doNotFake: ['setTimeout', 'setImmediate', 'nextTick'] });
@@ -41,6 +43,16 @@ describe('lead tracking', () => {
           landingPagePlusQueryString: '/',
           sessions: 9,
           engagedSessions: 5,
+          keyEvents: 0,
+        },
+      ],
+      runAiSourceReport: async () => [
+        {
+          date: '2026-12-01',
+          landingPagePlusQueryString: '/',
+          source: 'chatgpt.com',
+          medium: 'referral',
+          sessions: 4,
           keyEvents: 0,
         },
       ],
@@ -360,7 +372,7 @@ describe('lead tracking', () => {
         ...scope,
         id: 'link',
         category: 'broken-internal-link',
-        severity: 'high',
+        severity: 'low',
         state: 'open',
         url: 'https://example.com/a',
         evidence: {},
@@ -502,7 +514,7 @@ describe('lead tracking', () => {
       expect(
         validateViewCollections({ title: slug, widgets: list }, 'seo', agents),
       ).toEqual([]);
-      return list.map((widget) =>
+      return list.filter((widget) => widget.query).map((widget) =>
         executeViewQuery(store, {
           ...scope,
           kindId: 'seo',
@@ -542,6 +554,25 @@ describe('lead tracking', () => {
       ]);
       expect(widgets('overview').at(-1)).toEqual([
         { date: '2026-12-01', keyEvents: 0 },
+      ]);
+    });
+
+    it('show "not measured" for visits from AI assistants while leads are not tracked', async () => {
+      crawled({ '/': [PHONE] });
+      await sync();
+      expect(widgets('ai-visibility').slice(-2)).toEqual([
+        [expect.objectContaining({ assistant: 'ChatGPT', sessions: 4, keyEvents: 'not measured' })],
+        [expect.objectContaining({ page: '/', sessions: 4, keyEvents: 'not measured' })],
+      ]);
+    });
+
+    it('show a real zero for visits from AI assistants once leads are tracked', async () => {
+      events = [{ name: 'generate_lead', count: 1, keyEvents: 1 }];
+      crawled({ '/': [PHONE] });
+      await sync();
+      expect(widgets('ai-visibility').slice(-2)).toEqual([
+        [expect.objectContaining({ assistant: 'ChatGPT', keyEvents: 0 })],
+        [expect.objectContaining({ page: '/', keyEvents: 0 })],
       ]);
     });
   });
@@ -737,13 +768,19 @@ describe('lead tracking', () => {
 
   describe('a crawl', () => {
     const serve = (body: string): void => {
-      jest.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
-        String(url) === 'https://example.com/'
+      jest.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+        if (String(url) === 'https://www.example.com/') {
+          return new Response('', {
+            status: 301,
+            headers: { location: 'https://example.com/' },
+          });
+        }
+        return String(url) === 'https://example.com/'
           ? new Response(
               `<html><head><title>Home</title><meta name="description" content="d"></head><body>${body}</body></html>`,
             )
-          : new Response('', { status: 404 }),
-      );
+          : new Response('', { status: 404 });
+      });
     };
 
     it('raises the finding by itself when GA4 was already asked', async () => {

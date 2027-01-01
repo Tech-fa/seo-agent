@@ -56,6 +56,20 @@ export interface Ga4Client {
   }): Promise<Ga4EventRow[]>;
 }
 
+/** Sessions that may come from an AI assistant, with where they came from. */
+export interface AiSourceClient {
+  runAiSourceReport(input: { property: string; startDate: string; endDate: string }): Promise<
+    {
+      landingPagePlusQueryString: string;
+      date: string;
+      source: string;
+      medium: string;
+      sessions: number;
+      keyEvents: number;
+    }[]
+  >;
+}
+
 export interface SeoAnalyticsPullState {
   property?: string;
   dataThrough?: string;

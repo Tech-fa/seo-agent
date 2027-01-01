@@ -1,4 +1,4 @@
-# SEO lead tracking check (FR-SEO-DATA-07)
+# SEO lead tracking check (FR-SEO-DATA-12)
 
 Many sites record page views only. Zero key events then reads as "this page brings no leads" when nobody is measuring. Pack code: `api/src/agents/seo/lead-tracking/`.
 
@@ -33,7 +33,7 @@ It can need visitor consent. The mandatory guard rule `tracking-code-add` refuse
 ## "Not measured"
 
 - `seo.analytics_query` and `seo.onpage_important_urls` return `"not measured"` in place of a zero, with `keyEventTracking` giving the reason. A figure above zero is always kept.
-- `store.read` and views do the same through `unmeasuredFields` on the viewable collection (see `docs/views-spec.md`).
+- `store.read` and views do the same through `unmeasuredFields` on the viewable collection (see `docs/views-spec.md`), for landing pages and for visits from AI assistants.
 - `seo.lead_tracking_report` (read-only, shareable) gives the status, the fix and the actions. The seed view `landing-conversions` shows the same advice, and each pass summary has one line about it.
 
 ## Limits

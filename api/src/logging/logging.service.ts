@@ -30,6 +30,11 @@ export class LoggingService implements OnModuleDestroy {
       zippedArchive: false,
     });
 
+    // Winston does not pass these on. Unhandled, a full disk would end the app.
+    rotate.logStream.on('error', (error) => {
+      console.error('Could not write to the log file:', error);
+    });
+
     this.logger = winston.createLogger({
       level: 'info',
       format: winston.format.combine(

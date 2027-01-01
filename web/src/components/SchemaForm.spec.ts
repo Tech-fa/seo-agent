@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
+import { reactive } from 'vue';
 import SchemaForm from './SchemaForm.vue';
 
 const fullSchema = {
@@ -28,6 +29,30 @@ const fullSchema = {
 };
 
 describe('SchemaForm (AC-2)', () => {
+  it('shows a schema held in Vue state whose default is a list or a group', async () => {
+    const wrapper = mount(SchemaForm, {
+      props: {
+        schema: reactive({
+          type: 'object',
+          properties: {
+            hosts: { type: 'array', items: { type: 'string' }, default: ['a.example'] },
+            budgets: {
+              type: 'object',
+              properties: { pages: { type: 'integer', default: 2 } },
+              default: { pages: 2 },
+            },
+          },
+        }),
+        modelValue: reactive({ hosts: ['b.example'] }),
+      },
+    });
+    await wrapper.get('[data-testid="schema-form"]').trigger('submit');
+    expect(wrapper.emitted('submit')?.[0]?.[0]).toEqual({
+      hosts: ['b.example'],
+      budgets: { pages: 2 },
+    });
+  });
+
   it('blocks out-of-bounds numbers and submits valid JSON with defaults applied', async () => {
     const wrapper = mount(SchemaForm, {
       props: { schema: fullSchema },
