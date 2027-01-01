@@ -58,8 +58,10 @@ export function computeFindings(params: {
   crawlId: string;
   pages: PageFacts[];
   statusByUrl: Map<string, number>;
+  /** Addresses that robots.txt keeps this crawl out of, so nothing is known about them. */
+  unreadable: Set<string>;
 }): SeoFindingDocument[] {
-  const { crawlId, pages, statusByUrl } = params;
+  const { crawlId, pages, statusByUrl, unreadable } = params;
   const findings: SeoFindingDocument[] = [];
   const titleMap = new Map<string, string[]>();
 
@@ -97,7 +99,7 @@ export function computeFindings(params: {
       );
     }
 
-    if (page.canonical) {
+    if (page.canonical && !unreadable.has(page.canonical)) {
       const canonStatus = statusByUrl.get(page.canonical);
       // The crawl does not fetch other hosts; those are `wrong-domain` findings.
       const isElsewhere =
@@ -121,7 +123,7 @@ export function computeFindings(params: {
 
     for (const link of page.internalLinks) {
       const targetStatus = statusByUrl.get(link.href);
-      if (targetStatus === undefined || targetStatus >= 400) {
+      if (!unreadable.has(link.href) && (targetStatus === undefined || targetStatus >= 400)) {
         findings.push(
           makeFinding({
             crawlId,

@@ -38,6 +38,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 | FR-SEO-DATA-03 | The pack shall read a URL's index state with the URL Inspection API within its quota (2,000 a day per property; the pack keeps under 1,800). | M |
 | FR-SEO-DATA-04 | The pack shall read Core Web Vitals field data (CrUX) and lab data from the PageSpeed Insights API. | S |
 | FR-SEO-DATA-05 | When a GA4 property is linked, the pack shall pull organic and total sessions and key events by landing page daily. | S |
+| FR-SEO-DATA-11 | When a GA4 property is linked, the pack shall pull sessions and key events from known AI assistants by landing page daily, and say that these undercount AI visits. | S |
 | FR-SEO-DATA-06 | Data shown to the agent and to you states its freshness (Search Console lags about 2 to 3 days). | M |
 | FR-SEO-DATA-07 | After the main pull, the pack shall pull daily totals by page and device, by country, by search appearance, and by page for image search. A breakdown that fails does not stop the main pull or the other breakdowns. | M |
 | FR-SEO-DATA-08 | Read-only tools shall report pages that do clearly worse on mobile than the rest of the site does, clicks by country, rich features, image search, brand and non-brand queries, queries at positions 4 to 10, and pages for which Google chose another canonical. Small numbers are not reported as findings. | M |
@@ -50,6 +51,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 | FR-SEO-TECH-02 | For each URL the crawl records status, redirect chain, canonical, meta robots and `X-Robots-Tag`, title, meta description, H1, headings, internal links and JSON-LD; SPA pages are rendered in Chrome. | M |
 | FR-SEO-TECH-03 | The crawl flags duplicate and missing titles and descriptions, broken internal links, redirect chains over one hop, canonicals to non-200 URLs, and invalid JSON-LD (parse errors and missing required properties for common types). | M |
 | FR-SEO-TECH-04 | Each crawl is diffed against the previous one into new and resolved findings. | M |
+| FR-SEO-TECH-09 | Each crawl checks which documented AI crawlers `robots.txt` allows, search and answer crawlers apart from model training crawlers. The pack never changes `robots.txt` for this. | S |
 | FR-SEO-TECH-05 | Findings have severity, URL, evidence and state (open, fixed, accepted); findings the guard forbids fixing (canonical, redirect, noindex, robots, server status) are recommendations to you. | M |
 | FR-SEO-TECH-06 | Page experience checks mobile rendering (screenshot at 390 × 844, overflow and tiny text) and Core Web Vitals for the important URLs. | S |
 | FR-SEO-TECH-08 | The crawl compares the addresses the site gives for itself (canonical, Open Graph, Twitter, JSON-LD, sitemap, `robots.txt`) with the profile's domain, and checks that the other `www` form redirects to it in one step. It reports one finding per wrong host, higher when the host does not exist; the owner can accept a host in the settings. | M |
