@@ -3,7 +3,6 @@ import {
   collectAllowedSourcePaths,
   impressionsLast90Days,
   readSeoDiscoveryProfile,
-  readSeoRankings,
   touchedPathsFromEntries,
 } from './profile-access';
 import {
@@ -39,7 +38,6 @@ export function inspectSeoGuard(
   ctx: PackGuardContext,
 ): SeoGuardRefusal | null {
   const profile = readSeoDiscoveryProfile(ctx);
-  const rankings = readSeoRankings(ctx);
 
   if (detectsRobotsDisallowWidening(ctx.diff)) {
     return {
@@ -98,7 +96,7 @@ export function inspectSeoGuard(
 
     const urlPaths = pagePathsWithUrlChange(ctx.diff, ctx.entries, profile);
     for (const pagePath of urlPaths) {
-      const impressions = impressionsLast90Days(pagePath, rankings);
+      const impressions = impressionsLast90Days(ctx, pagePath);
       if (impressions > 0) {
         return {
           ruleId: SEO_GUARD_RULE_IDS.urlImpressions,

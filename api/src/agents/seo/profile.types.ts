@@ -36,10 +36,3 @@ export interface SeoDiscoveryProfile {
   changedFilesSinceDiscovery?: number;
   lastDiscoveryAt?: string;
 }
-
-export interface SeoRankingRow {
-  page: string;
-  date: string;
-  impressions: number;
-  clicks?: number;
-}

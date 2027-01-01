@@ -278,7 +278,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Code:** `api/src/agents/seo/search-console/totals.ts` — `seo_page_totals` (page × date) and `seo_site_totals` (date), pulled and stored in one transaction with `seo_rankings`. Spec: `docs/agents/seo/search-totals-spec.md`.
 - **Rule:** never add up `seo_rankings` for the clicks of a page or the site: Google leaves rare queries out. Use `totalsSource` once for a comparison, then `findPageRows` / `findSiteRows` with that source for both periods.
 - **Rule:** no `limit` on rows that are added up. `find` returns the oldest rows first, so a limit drops the newest days without a warning.
-- **Tests:** `api/test/search-totals.int-spec.ts`.
+- **Tests:** `api/test/search-totals.int-spec.ts`, `api/test/large-site.int-spec.ts` (more rows than the old limits).
 
 ## Search Console breakdowns and reports (SE-135)
 
@@ -361,7 +361,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **SDK:** `PackToolContext` includes `profile` and optional `services.browser` (wired from `ToolsService`).
 - **Spec:** `docs/agents/seo/crawl-spec.md`; fixture site `api/test/fixtures/crawl/fixture-server.ts`; tests `api/test/crawl.int-spec.ts`, `api/src/agents/seo/crawl/findings.spec.ts`.
 - **Gotcha:** Integration tests pass `politeness: { requestsPerSecond: 500 }` — production uses spec defaults only.
-- **Guard:** `api/src/agents/seo/guard/` — diff inspectors for robots, noindex, canonicals, redirects (HTML, Vite/Vue, Next/Nuxt/Astro, Netlify `_redirects`, `vercel.json`, nginx), sitemap removals, outside-source paths, and URL changes when `seo_rankings` shows 90-day impressions. Git passes `instanceProfile` and rankings snapshot via extended `PackGuardContext`.
+- **Guard:** `api/src/agents/seo/guard/` — diff inspectors for robots, noindex, canonicals, redirects (HTML, Vite/Vue, Next/Nuxt/Astro, Netlify `_redirects`, `vercel.json`, nginx), sitemap removals, outside-source paths, and URL changes when `seo_rankings` shows 90-day impressions. Git passes `instanceProfile`, and `rankingsOfPage(page, since)` to read the ranking rows of one page, via extended `PackGuardContext`.
 - **Fixtures:** `api/test/fixtures/sites/static` and `spa` (small git repos for manual discovery in `docs/verification/WI-3022.md`).
 - **Tests:** `api/src/agents/seo/*.spec.ts` (pack, guard, safety, discovery, headline).
 
@@ -380,6 +380,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- SE-169: The guard for changed page URLs reads the last 90 days of the page instead of the oldest 50,000 rows, and a test with more than 100,000 old rows covers the on-page, new-page and experience reads.
 - SE-168: `npm run lint` applies the pack boundary. The rule compares full paths, so it works from every folder and knows `core/agents` from a pack.
 - SE-153: Ids in `seo_rankings` and `seo_index_state` include the agent, and ranking rows name their property. Another property starts with a first run again. Read both collections with `instanceId`, because two agents on one property each keep their rows. Store inspections with `storeInspection`.
 - SE-136: Search Console totals by page and property, used by the headline, overview, weekly email, `rankings_query`, summary, important pages and verdicts; no 5,000-row limit on sums; share of clicks without a visible query.
