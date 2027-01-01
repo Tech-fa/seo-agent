@@ -170,11 +170,11 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 - **Google OAuth:** loopback redirect on `127.0.0.1` via `GoogleConnectionProvider`; tokens and client credentials in `$APP_HOME/secrets.json` (mode `600`; `main.ts` refuses looser permissions).
 - **Scopes:** union of `PLATFORM_GOOGLE_SCOPES` (`gmail.send`) and enabled packs' `requires.connections`; growth → `reconnect_needed` and affected instances `waiting` / `reconnect`.
-- **Service:** `ConnectionsService` — `getClient`, `request` (429/5xx backoff 1s→16s + jitter, optional daily quota), `listConnections`, connect/reconnect/disconnect.
+- **Service:** `ConnectionsService` — `getClient`, `request` (408/429/5xx backoff 1s→16s + jitter, none when the daily limit is used up; `onlyRetryRefused` for email, `maxRetries`; optional daily quota), `listConnections`, connect/reconnect/disconnect.
 - **API:** `GET/POST /api/connections`, `POST .../:provider/connect|reconnect|disconnect`.
 - **Console:** `web/src/views/settings/Connections.vue` on Settings.
 - **Spec:** `docs/connections-spec.md`; manual `docs/verification/WI-3013.md`.
-- **Tests:** `scopes.spec.ts`, `google-provider.spec.ts`, `request-wrapper.spec.ts`, `secrets.spec.ts`, `Connections.spec.ts`.
+- **Tests:** `scopes.spec.ts`, `google-provider.spec.ts`, `request-wrapper.spec.ts`, `secrets.spec.ts`, `api/test/google-retry.int-spec.ts`, `Connections.spec.ts`.
 
 ## Tasks (WI-3011)
 
@@ -356,6 +356,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- SE-152: Short failures at Google (408, 429, 5xx) are retried, a used-up daily limit is not, and an email is only repeated after a 429.
 - SE-131: Real proof required before a new page, owner questions with answers in the approvals queue, claim sources on repo approvals, and SDK `claimReviewer`, `services.readCommittedFile` and `services.requestApproval`.
 - SE-139: `seo.rankings_declines` finds pages that lose search traffic beyond the rest of the site, and the task `review_declining_page` reviews one.
 - SE-138: AI crawler access from `robots.txt` and visits from AI assistants, both in the `ai-visibility` view; `robots.txt` groups and wildcards follow Google's documentation.
