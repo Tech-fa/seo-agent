@@ -1,14 +1,11 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { testPack } from '../../../test/packs/test-pack';
 import { SqliteStore } from '../store/sqlite-store';
 import { StoreService } from '../store/store.service';
 import { AgentsService } from './agents.service';
-import {
-  DataDefinedDomainError,
-  DataDefinedErrorCode,
-} from './data-defined.errors';
+import { DataDefinedErrorCode } from './data-defined.errors';
 
 function createAgents(): AgentsService {
   const temp = mkdtempSync(join(tmpdir(), 'export-import-'));

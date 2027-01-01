@@ -73,7 +73,7 @@ describe('SEO crawl integration (AC-1, AC-2, AC-3)', () => {
     const config = createCrawlFixtureConfig();
     const server = await startCrawlFixtureServer(config);
     try {
-      const fetch = createFixtureFetch(server.origin);
+      const fetch = createFixtureFetch();
       const result = await runSeoCrawl({
         domain: server.origin,
         deps: { fetch },
@@ -116,7 +116,7 @@ describe('SEO crawl integration (AC-1, AC-2, AC-3)', () => {
     const config = createCrawlFixtureConfig();
     const server = await startCrawlFixtureServer(config);
     try {
-      const fetch = createFixtureFetch(server.origin);
+      const fetch = createFixtureFetch();
       const result = await runSeoCrawl({
         domain: server.origin,
         deps: { fetch },
@@ -149,7 +149,7 @@ describe('SEO crawl integration (AC-1, AC-2, AC-3)', () => {
     const store = new StoreService();
     store.attachForTests(sqlite);
     try {
-      const fetchV1 = createFixtureFetch(server.origin);
+      const fetchV1 = createFixtureFetch();
       const first = await runSeoCrawl({
         domain: server.origin,
         deps: { fetch: fetchV1 },
@@ -177,7 +177,7 @@ describe('SEO crawl integration (AC-1, AC-2, AC-3)', () => {
         pages: pagesV2,
         disallowPaths: ['/private'],
       });
-      const fetchV2 = createFixtureFetch(server2.origin);
+      const fetchV2 = createFixtureFetch();
       const previousFindings = loadPreviousFindings(store);
       const second = await runSeoCrawl({
         domain: server2.origin,
