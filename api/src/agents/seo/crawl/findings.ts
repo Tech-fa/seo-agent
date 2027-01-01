@@ -69,13 +69,14 @@ export function computeFindings(params: {
 }): SeoFindingDocument[] {
   const { crawlId, pages, statusByUrl, unreadable } = params;
   const findings: SeoFindingDocument[] = [];
-  const titleMap = new Map<string, string[]>();
+  /** Each page once, because two addresses can lead to one page. */
+  const titleMap = new Map<string, Set<string>>();
 
   for (const page of pages) {
     if (page.title) {
-      const list = titleMap.get(page.title) ?? [];
-      list.push(page.finalUrl);
-      titleMap.set(page.title, list);
+      const sameTitle = titleMap.get(page.title) ?? new Set<string>();
+      sameTitle.add(page.finalUrl);
+      titleMap.set(page.title, sameTitle);
     }
 
     if (page.status === 200 && !page.description) {
@@ -173,7 +174,8 @@ export function computeFindings(params: {
     }
   }
 
-  for (const [title, urls] of titleMap) {
+  for (const [title, sameTitle] of titleMap) {
+    const urls = [...sameTitle];
     if (urls.length < 2) {
       continue;
     }

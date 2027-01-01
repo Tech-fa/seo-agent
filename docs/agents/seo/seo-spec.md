@@ -117,7 +117,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 | ID | Requirement | P |
 |---|---|---|
 | FR-SEO-SAFE-01 | Allowed changes: titles, meta descriptions, headings and body copy of a page being differentiated or a new page, internal links, adding structured data, new pages. | M |
-| FR-SEO-SAFE-02 | Mandatory guard rules refuse a diff that changes the URL of a page with impressions in the last 90 days, adds or widens a `Disallow` in `robots.txt`, adds `noindex`, deletes a page or removes it from the sitemap, changes or removes a canonical, adds a redirect, adds tracking code to an existing file, or touches files outside the profile's page, content and sitemap sources. | M |
+| FR-SEO-SAFE-02 | Mandatory guard rules refuse a diff that changes the URL of a page with impressions in the last 90 days, adds or widens a `Disallow` in `robots.txt`, adds `noindex`, deletes a page or removes it from the sitemap, changes or removes a canonical, adds a redirect, adds tracking code to an existing file, or touches files outside the profile's page, content and sitemap sources (a `newPage` change may add one page file next to a known page, of the same type). | M |
 | FR-SEO-SAFE-03 | The pack never disavows links, never calls the Indexing API, and the browser refuses Google search result URLs for SEO instances. | M |
 | FR-SEO-SAFE-04 | A mandatory guard rule refuses a phone number, address, opening hours or service area that is neither on the site nor given by the owner; the agent asks instead. | M |
 
