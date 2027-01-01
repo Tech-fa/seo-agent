@@ -88,8 +88,10 @@ const SECTION_3_META: Record<
   'validate_schema': {
     name: 'Validate structured data',
     group: 'technical',
-    instructions: 'Review JSON-LD validation findings from the crawl.',
+    instructions:
+      'Call seo.findings_list with state open once for each category: invalid-jsonld, recommended-business-details, business-details-mismatch, google-business-profile-link and self-serving-reviews. Recommended means optional: say so when you report it. For every detail the site does not show, and for every difference, ask the owner in one message: run.report with needsYou true and the questions in waitingDetail. Never guess an address, phone number, opening hours, service area or profile link.',
     tools: ['seo.findings_list'],
+    seedVersion: 2,
   },
   'check_page_experience': {
     name: 'Check page experience',
@@ -169,10 +171,10 @@ const SECTION_3_META: Record<
     name: 'Add missing schema',
     group: 'on-page',
     instructions:
-      'Review the URL with seo.onpage_review. Add JSON-LD that matches visible content and passes crawl validation. Edit profile source files, then git.propose kind page with the URL as target.',
-    tools: ['seo.onpage_review', 'git.propose'],
+      'Review the URL with seo.onpage_review. Add JSON-LD that matches visible content and passes crawl validation. For a local business use the most specific schema.org type, and add a property from a recommended-business-details finding (seo.findings_list with that category) only with the value in its siteShows, or one the owner gave you. When there is none, ask the owner: run.report with needsYou true and the question in waitingDetail. Never invent an address, phone number, opening hours or service area, and never mark up reviews of the business itself. Edit profile source files, then git.propose kind page with the URL as target.',
+    tools: ['seo.onpage_review', 'seo.findings_list', 'git.propose'],
     limits: { budgetKey: 'pageChange', actionType: 'pageChange' },
-    seedVersion: 2,
+    seedVersion: 3,
   },
   'add_internal_links': {
     name: 'Add internal links',

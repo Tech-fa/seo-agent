@@ -1,3 +1,4 @@
+import type { PageBusinessDetails } from '../local-business/page-details';
 import type { LeadActionFact, LEAD_TRACKING_FINDING_CATEGORY } from '../lead-tracking/types';
 import type { AiCrawlerAccess } from './ai-crawlers';
 import type { HostStatus } from './wrong-domain';
@@ -31,6 +32,10 @@ export const CRAWL_FINDING_CATEGORIES = [
   'robots',
   'wrong-domain',
   'www-redirect',
+  'recommended-business-details',
+  'business-details-mismatch',
+  'google-business-profile-link',
+  'self-serving-reviews',
 ] as const;
 
 export type CrawlFindingCategory = (typeof CRAWL_FINDING_CATEGORIES)[number];
@@ -98,6 +103,8 @@ export interface PageFacts {
   jsonLd: JsonLdBlock[];
   /** Open Graph, Twitter and JSON-LD addresses. */
   addresses?: PageAddress[];
+  /** Contact details and profile links the page shows, when it shows any. */
+  business?: PageBusinessDetails;
   /** Missing on pages stored before the crawl looked for lead actions. */
   leadActions?: LeadActionFact[];
   fetchedAt: string;
@@ -130,7 +137,7 @@ export interface SeoFindingDocument {
   url: string;
   evidence: SeoFindingEvidence;
   state: FindingState;
-  /** When true, the guard forbids all or part of the fix, which is then for the owner. */
+  /** When true, all or part of the fix is for the owner: the guard forbids it, or only the owner knows the answer. */
   recommendation: boolean;
   fingerprint: string;
   firstSeenCrawlId: string;

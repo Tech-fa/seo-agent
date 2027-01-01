@@ -268,6 +268,10 @@ describe('SEO crawl integration (AC-1, AC-2, AC-3)', () => {
       'robots',
       'wrong-domain',
       'www-redirect',
+      'recommended-business-details',
+      'business-details-mismatch',
+      'google-business-profile-link',
+      'self-serving-reviews',
     ])('still marks a %s finding that is gone as fixed', async (category) => {
       store.put('seo_findings', finding('cwv-lcp'));
       store.put('seo_findings', finding(category));

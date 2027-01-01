@@ -4,6 +4,11 @@ import {
   SEO_ONPAGE_EVIDENCE_RULE_ID,
 } from '../onpage/evidence-gate';
 import {
+  BUSINESS_DETAILS_SOURCE_MESSAGE,
+  BUSINESS_DETAILS_SOURCE_RULE_ID,
+  checkBusinessDetailsSource,
+} from '../local-business/details-source-gate';
+import {
   checkNewPageQualityGate,
   SEO_NEWPAGE_QUALITY_RULE_ID,
 } from '../newpage/quality-gate';
@@ -64,6 +69,12 @@ export const seoGuardRules: PackGuardRule[] = [
     description: 'new_page_quality',
     mandatory: true,
     check: (ctx) => checkNewPageQualityGate(ctx),
+  },
+  {
+    id: BUSINESS_DETAILS_SOURCE_RULE_ID,
+    description: BUSINESS_DETAILS_SOURCE_MESSAGE,
+    mandatory: true,
+    check: (ctx) => checkBusinessDetailsSource(ctx),
   },
   {
     id: SEO_TRACKING_CODE_RULE_ID,

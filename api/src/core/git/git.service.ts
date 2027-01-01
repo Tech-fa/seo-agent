@@ -98,6 +98,32 @@ export class GitService implements IGitService {
       });
       guardSupplement = {
         rankings: rows.map((row) => row as Record<string, unknown>),
+        // Functions, because few changes need these many documents.
+        siteContactDetails: () =>
+          this.store
+            .find('seo_pages', {
+              filters: [{ path: 'instanceId', op: 'eq', value: input.instanceId }],
+              limit: 5000,
+            })
+            .map(({ business, jsonLd }) => ({ business, jsonLd })),
+        ownerMessages: () => [
+          ...this.store
+            .find('transcripts', {
+              filters: [
+                { path: 'instanceId', op: 'eq', value: input.instanceId },
+                { path: 'update.sessionUpdate', op: 'eq', value: 'user_message' },
+              ],
+              limit: 5000,
+            })
+            .map((doc) => (doc.update as { content?: { text?: string } }).content?.text ?? ''),
+          // Only the answer: the question is the agent's own text.
+          ...this.store
+            .find('seo_newpage_answers', {
+              filters: [{ path: 'instanceId', op: 'eq', value: input.instanceId }],
+              limit: 5000,
+            })
+            .map((doc) => String(doc.answer ?? '')),
+        ],
       };
       if (input.runId) {
         guardSupplement.newPageProof = this.store.find('seo_newpage_proof', {
