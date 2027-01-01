@@ -92,13 +92,16 @@ export class GitService implements IGitService {
       | undefined;
     let guardSupplement: Record<string, unknown> | undefined;
     if (input.kindId === 'seo') {
-      const rows = this.store.find('seo_rankings', {
-        filters: [{ path: 'instanceId', op: 'eq', value: input.instanceId }],
-        limit: 50_000,
-      });
       guardSupplement = {
-        rankings: rows.map((row) => row as Record<string, unknown>),
         // Functions, because few changes need these many documents.
+        rankingsOfPage: (page: string, since: string) =>
+          this.store.find('seo_rankings', {
+            instanceId: input.instanceId,
+            filters: [
+              { path: 'page', op: 'eq', value: page },
+              { path: 'date', op: 'gte', value: since },
+            ],
+          }),
         siteContactDetails: () =>
           this.store
             .find('seo_pages', {
