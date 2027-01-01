@@ -126,6 +126,13 @@ export interface PackHeadlineProvider {
   headline: (ctx: PackSummaryContext) => Promise<PackHeadlineMetric>;
 }
 
+/** The pack's own part of the weekly summary email, made from stored data. */
+export interface PackWeeklySummaryProvider {
+  title: string;
+  /** An empty list leaves the part out. */
+  lines: (ctx: PackSummaryContext) => Promise<string[]>;
+}
+
 export interface PackGuardContext {
   workspacePath: string;
   diff: string;
@@ -281,6 +288,7 @@ export interface AgentPack {
   tools?: PackToolDefinition[];
   summaryProviders?: PackSummaryProvider[];
   headlineProvider?: PackHeadlineProvider;
+  weeklySummaryProvider?: PackWeeklySummaryProvider;
   guardRules?: PackGuardRule[];
   claimReviewer?: PackClaimReviewer;
   actionTypes?: PackActionType[];

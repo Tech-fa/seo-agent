@@ -35,6 +35,8 @@ export interface ChangeRecord {
   liveAt?: string;
   window?: PackChangeWindow;
   verdict?: PackChangeVerdict;
+  /** When the evaluator gave the verdict; not set for changes kept because they have no evaluator. */
+  verdictAt?: string;
   evidence?: ChangeEvidence;
   evidenceViewId?: string;
   nextLiveCheckAt?: string;
