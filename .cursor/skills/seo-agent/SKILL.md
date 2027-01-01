@@ -380,6 +380,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- SE-170: The crawl follows a home page to the other `www` form (host, `robots.txt`, sitemap), and stops with a high `wrong-domain` finding when it leads to another domain. Earlier findings then stay open.
 - SE-168: `npm run lint` applies the pack boundary. The rule compares full paths, so it works from every folder and knows `core/agents` from a pack.
 - SE-153: Ids in `seo_rankings` and `seo_index_state` include the agent, and ranking rows name their property. Another property starts with a first run again. Read both collections with `instanceId`, because two agents on one property each keep their rows. Store inspections with `storeInspection`.
 - SE-136: Search Console totals by page and property, used by the headline, overview, weekly email, `rankings_query`, summary, important pages and verdicts; no 5,000-row limit on sums; share of clicks without a visible query.

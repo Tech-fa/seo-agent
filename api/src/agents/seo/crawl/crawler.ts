@@ -2,7 +2,7 @@ import { ulid } from 'ulid';
 import { aiCrawlerFindings, checkAiCrawlers } from './ai-crawlers';
 import { isUrlAllowed, parseRobotsTxt } from './robots';
 import { collectSitemapEntries } from './sitemap';
-import { normalizeUrl, parseHtmlPage, isInternalUrl } from './parse-html';
+import { normalizeUrl, parseHtmlPage, isInternalUrl, toSiteUrl } from './parse-html';
 import { mapWithConcurrency, createRateLimiter } from './rate-limit';
 import {
   buildStatusMap,
@@ -14,16 +14,24 @@ import {
 import {
   checkWwwRedirect,
   findSiteOrigin,
-  isHomeOnSite,
   groupForeignAddresses,
+  isSameDomain,
+  otherDomainFinding,
   profileDomainFinding,
   readAcceptedHosts,
   wrongDomainFindings,
   type DomainFinding,
+  type HomeAnswer,
   type HostStatus,
   type SitemapEntry,
 } from './wrong-domain';
-import type { CrawlDeps, CrawlResult, FetchResponse, PageFacts } from './types';
+import type {
+  CrawlDeps,
+  CrawlResult,
+  FetchResponse,
+  PageFacts,
+  SeoFindingDocument,
+} from './types';
 import {
   CRAWL_CONCURRENCY,
   CRAWL_MAX_URLS,
@@ -35,7 +43,7 @@ export interface RunCrawlParams {
   domain: string;
   deps: CrawlDeps;
   previousCrawlId?: string | null;
-  previousFindings?: import('./types').SeoFindingDocument[];
+  previousFindings?: SeoFindingDocument[];
   /** Hosts the owner allows the site to name as its own. */
   acceptedHosts?: unknown;
   /** Overrides for integration tests; production uses spec defaults. */
@@ -55,7 +63,8 @@ const MAX_HOST_LOOKUPS = 200;
 /** Compares every address the site gives for itself with its own domain. */
 async function checkDomain(params: {
   profile: URL;
-  home: PageFacts | undefined;
+  site: URL;
+  home: HomeAnswer | null;
   pages: PageFacts[];
   sitemapEntries: SitemapEntry[];
   robotsSitemaps: string[];
@@ -63,9 +72,8 @@ async function checkDomain(params: {
   fetch: CrawlDeps['fetch'];
   resolveHost: CrawlDeps['resolveHost'];
 }): Promise<DomainFinding[]> {
-  const { profile, home, acceptedHosts, resolveHost } = params;
-  const site = findSiteOrigin(profile, home);
-  const groups = groupForeignAddresses({ ...params, site });
+  const { profile, site, home, acceptedHosts, resolveHost } = params;
+  const groups = groupForeignAddresses(params);
 
   // When not even the site's own host is found, DNS is what fails.
   const canLookUp = (await resolveHost?.(site.hostname)) === 'ok';
@@ -82,7 +90,7 @@ async function checkDomain(params: {
   });
 
   // Without a home page to compare with, the chosen form is not known.
-  const redirects = isHomeOnSite(profile, home)
+  const redirects = home?.status === 200
     ? await checkWwwRedirect({ site, acceptedHosts, fetch: params.fetch, statusOf })
     : [];
   return [
@@ -92,9 +100,44 @@ async function checkDomain(params: {
   ];
 }
 
+/** Compares the findings with those of the previous crawl. */
+function finishCrawl(params: {
+  crawlId: string;
+  startedAt: string;
+  origin: URL;
+  pages: PageFacts[];
+  findings: SeoFindingDocument[];
+  aiCrawlers: CrawlResult['aiCrawlers'];
+  previousCrawlId: string | null;
+  previousFindings: SeoFindingDocument[];
+}): CrawlResult {
+  const { crawlId, startedAt, origin, pages, aiCrawlers } = params;
+  const { merged, newFindings, resolvedFindings } = diffFindings({
+    previous: params.previousFindings,
+    current: dedupeFindings(params.findings),
+  });
+  return {
+    crawl: {
+      id: crawlId,
+      domain: origin.hostname,
+      baseUrl: origin.origin,
+      startedAt,
+      finishedAt: new Date().toISOString(),
+      urlCount: pages.length,
+      previousCrawlId: params.previousCrawlId,
+    },
+    pages,
+    findings: merged,
+    aiCrawlers,
+    diff: { newFindings, resolvedFindings },
+  };
+}
+
 export async function runSeoCrawl(params: RunCrawlParams): Promise<CrawlResult> {
   const baseUrl = normalizeDomain(params.domain);
-  const origin = new URL(baseUrl);
+  const profile = new URL(baseUrl);
+  const previousCrawlId = params.previousCrawlId ?? null;
+  const previousFindings = params.previousFindings ?? [];
   const startedAt = new Date().toISOString();
   const crawlId = ulid();
   const limiter = createRateLimiter(
@@ -108,8 +151,41 @@ export async function runSeoCrawl(params: RunCrawlParams): Promise<CrawlResult> 
     return params.deps.fetch(url);
   };
 
-  const robotsRes = await fetchOne(`${origin.origin}/robots.txt`);
-  const robots = parseRobotsTxt(robotsRes.body, UA);
+  let robotsRes = await fetchOne(`${profile.origin}/robots.txt`);
+  let robots = parseRobotsTxt(robotsRes.body, UA);
+
+  // Where the home page leads decides which host is crawled.
+  const homeUrl = profile.href;
+  const homeRes = isUrlAllowed(robots, profile) ? await fetchOne(homeUrl) : null;
+  const reached = new URL(homeRes?.finalUrl ?? homeUrl);
+  reached.hash = '';
+  if (!isSameDomain(profile, reached)) {
+    return finishCrawl({
+      crawlId,
+      startedAt,
+      origin: profile,
+      pages: [],
+      findings: [
+        // Nothing was checked, so what was open is not known to be solved.
+        ...previousFindings.filter(({ state }) => state === 'open'),
+        makeFinding({ crawlId, ...otherDomainFinding(profile, reached) }),
+      ],
+      aiCrawlers: checkAiCrawlers({
+        otherHost: reached.hostname,
+        robots: robotsRes,
+        urls: [],
+        checkedAt: startedAt,
+      }),
+      previousCrawlId,
+      previousFindings,
+    });
+  }
+  const origin = new URL(reached.origin);
+  const redirectingHost = profile.hostname;
+  if (origin.origin !== profile.origin) {
+    robotsRes = await fetchOne(`${origin.origin}/robots.txt`);
+    robots = parseRobotsTxt(robotsRes.body, UA);
+  }
 
   const fetchText = async (url: string): Promise<string> => {
     try {
@@ -139,20 +215,18 @@ export async function runSeoCrawl(params: RunCrawlParams): Promise<CrawlResult> 
   const known = new Set<string>();
 
   const enqueue = (url: string): void => {
-    const normalized = normalizeUrl(url, origin);
+    const address = normalizeUrl(url, origin);
+    const normalized = address && toSiteUrl(address, origin.hostname, redirectingHost);
     if (!normalized) {
       return;
     }
-    if (known.size < CRAWL_MAX_URLS && isInternalUrl(normalized, origin.hostname)) {
+    if (known.size < CRAWL_MAX_URLS) {
       known.add(normalized);
     }
     if (queued.has(normalized) || visited.has(normalized)) {
       return;
     }
     if (queued.size + visited.size >= CRAWL_MAX_URLS) {
-      return;
-    }
-    if (!isInternalUrl(normalized, origin.hostname)) {
       return;
     }
     const u = new URL(normalized);
@@ -163,18 +237,7 @@ export async function runSeoCrawl(params: RunCrawlParams): Promise<CrawlResult> 
     queue.push(normalized);
   };
 
-  enqueue(baseUrl);
-  for (const url of sitemapUrls) {
-    enqueue(url);
-  }
-
-  const crawlPage = async (url: string): Promise<PageFacts | null> => {
-    const u = new URL(url);
-    if (!isUrlAllowed(robots, u)) {
-      return null;
-    }
-
-    const res = await fetchOne(url);
+  const readPage = async (url: string, res: FetchResponse): Promise<PageFacts> => {
     let html = res.body;
 
     let titleProbe = parseHtmlPage({
@@ -185,6 +248,7 @@ export async function runSeoCrawl(params: RunCrawlParams): Promise<CrawlResult> 
       headers: res.headers,
       html,
       originHost: origin.hostname,
+      redirectingHost,
       fetchedAt: new Date().toISOString(),
       renderedInChrome: false,
     });
@@ -199,6 +263,7 @@ export async function runSeoCrawl(params: RunCrawlParams): Promise<CrawlResult> 
         headers: res.headers,
         html,
         originHost: origin.hostname,
+        redirectingHost,
         fetchedAt: new Date().toISOString(),
         renderedInChrome: true,
       });
@@ -210,6 +275,17 @@ export async function runSeoCrawl(params: RunCrawlParams): Promise<CrawlResult> 
     }
     return page;
   };
+
+  // Already read, also when a link or the sitemap names the address it leads to.
+  visited.add(homeUrl).add(reached.href);
+  enqueue(reached.href);
+  for (const url of sitemapUrls) {
+    enqueue(url);
+  }
+  // The robots.txt of the host it leads to can forbid it after all.
+  if (homeRes && isUrlAllowed(robots, reached)) {
+    pages.push(await readPage(homeUrl, homeRes));
+  }
 
   while (queue.length > 0 && visited.size < CRAWL_MAX_URLS) {
     const batch: string[] = [];
@@ -223,12 +299,10 @@ export async function runSeoCrawl(params: RunCrawlParams): Promise<CrawlResult> 
     if (batch.length === 0) {
       break;
     }
-    const batchPages = await mapWithConcurrency(batch, concurrency, crawlPage);
-    for (const p of batchPages) {
-      if (p) {
-        pages.push(p);
-      }
-    }
+    const batchPages = await mapWithConcurrency(batch, concurrency, async (url) =>
+      readPage(url, await fetchOne(url)),
+    );
+    pages.push(...batchPages);
   }
 
   const statusByUrl = buildStatusMap(pages);
@@ -258,17 +332,15 @@ export async function runSeoCrawl(params: RunCrawlParams): Promise<CrawlResult> 
     statusByUrl.set(target, res.status);
   }
 
-  const home = pages.find(({ url }) => url === normalizeUrl(baseUrl, origin));
-  const homeHost = home ? new URL(home.finalUrl).hostname : origin.hostname;
   const aiCrawlers = checkAiCrawlers({
-    otherHost: homeHost === origin.hostname ? null : homeHost,
     robots: robotsRes,
     urls: [...known],
     checkedAt: startedAt,
   });
   const domainFindings = await checkDomain({
-    profile: origin,
-    home,
+    profile,
+    site: findSiteOrigin(profile, reached),
+    home: homeRes,
     pages,
     sitemapEntries,
     robotsSitemaps,
@@ -276,41 +348,26 @@ export async function runSeoCrawl(params: RunCrawlParams): Promise<CrawlResult> 
     fetch: fetchOne,
     resolveHost: params.deps.resolveHost,
   });
-  const rawFindings = [
+  const findings = [
     ...computeFindings({ crawlId, pages, statusByUrl, unreadable }),
     ...aiCrawlerFindings({
       crawlId,
       origin: origin.origin,
       access: aiCrawlers,
-      previous: params.previousFindings ?? [],
+      previous: previousFindings,
     }),
     ...domainFindings.map((finding) => makeFinding({ crawlId, ...finding })),
   ];
-  const currentFindings = dedupeFindings(rawFindings);
-  const { merged, newFindings, resolvedFindings } = diffFindings({
-    previous: params.previousFindings ?? [],
-    current: currentFindings,
-  });
-
-  const finishedAt = new Date().toISOString();
-  return {
-    crawl: {
-      id: crawlId,
-      domain: origin.hostname,
-      baseUrl: origin.origin,
-      startedAt,
-      finishedAt,
-      urlCount: pages.length,
-      previousCrawlId: params.previousCrawlId ?? null,
-    },
+  return finishCrawl({
+    crawlId,
+    startedAt,
+    origin,
     pages,
-    findings: merged,
+    findings,
     aiCrawlers,
-    diff: {
-      newFindings,
-      resolvedFindings,
-    },
-  };
+    previousCrawlId,
+    previousFindings,
+  });
 }
 
 export function assertUserAgent(headers: Record<string, string>): boolean {
