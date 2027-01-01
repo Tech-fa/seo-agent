@@ -30,6 +30,7 @@ export function buildToolContext(params: {
     workspaceId: params.instance.workspaceId,
     instanceId: params.instance.id,
     profile: params.instance.profile,
+    runId: params.run?.id,
     services: params.services,
     connections: params.connections,
     instances: params.instances,

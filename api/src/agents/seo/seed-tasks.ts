@@ -214,11 +214,24 @@ const SECTION_3_META: Record<
   'write_new_page': {
     name: 'Write a new page',
     group: 'new-pages',
-    instructions:
-      'Pick one gap cluster, run seo.newpage_intent_check, then author one page following the profile conventions with unique title, meta description, H1, at least 300 words of body copy, at least two internal links in to the new URL, and a sitemap entry. git.propose with kind newPage, action budget newPage, and targets listing the new page URL.',
-    tools: ['seo.newpage_intent_check', 'git.propose'],
+    instructions: [
+      'Pick one gap cluster from seo.newpage_gaps and run seo.newpage_intent_check.',
+      'Before writing anything, call seo.newpage_proof with the queries and bestPage of the cluster. It lists the projects, photos, testimonials, prices, FAQs and facts that really exist for the topic.',
+      'When it says ask_owner, do not write the page. Call seo.newpage_ask_owner with specific questions about what is missing, or pick another cluster and collect its own proof. When bestPage already covers part of the topic and there is too little for a separate page, recommend improving that page in your run.report summary.',
+      'When it says write, author one page following the profile conventions with unique title, meta description, H1, at least 300 words of body copy, at least two internal links in to the new URL, and a sitemap entry.',
+      'Make each main section answer one question a customer would ask: put the question in the heading and the direct answer in the first sentence or two, then the detail.',
+      'Never invent testimonials, reviews, projects, statistics, qualifications or locations. Use only what the proof says, quote customers word for word (read a text that ends in … in full first, by its id), and leave out what you cannot back up.',
+      'Then git.propose with kind newPage, action budget newPage, targets listing the new page URL, and claims listing every factual statement: text copied exactly from the page, and source set to the proof id behind it. Leave source out when nothing backs the statement, so the owner sees it.',
+    ].join('\n'),
+    tools: [
+      'seo.newpage_gaps',
+      'seo.newpage_intent_check',
+      'seo.newpage_proof',
+      'seo.newpage_ask_owner',
+      'git.propose',
+    ],
     limits: { budgetKey: 'newPage', actionType: 'newPage' },
-    seedVersion: 2,
+    seedVersion: 3,
   },
   'snapshot_links_diff': {
     name: 'Snapshot links and diff',

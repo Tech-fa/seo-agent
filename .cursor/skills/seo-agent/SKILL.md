@@ -306,10 +306,11 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 ## SEO new pages (WI-3029)
 
 - **Code:** `api/src/agents/seo/newpage/` — gap clustering from `seo_rankings` (90-day, ≥100 impressions), `intentCheck`, quality gate guard (`newpage-quality-gate`), weekly slot eligibility, tools `seo.newpage_gaps` and `seo.newpage_intent_check`.
+- **Proof (SE-131):** `seo.newpage_proof` (committed site content + owner answers), `seo.newpage_ask_owner` (approval `seo.newPageQuestion`), guard `newpage-missing-proof`, eligibility `newpage-open-question`, and `claimReviewer` that puts claim sources on the approval.
 - **Similarity:** 5-word shingled Jaccard ≤80% vs existing profile pages (D1).
 - **Live:** reuses WI-3027 `checkChangeLive` for `newPage` (200, indexable, `seo_sitemap_urls`).
 - **Spec:** `docs/agents/seo/newpage-spec.md`; manual `docs/verification/WI-3029.md`.
-- **Tests:** `newpage.spec.ts`, `quality-gate.spec.ts`, `newpage-flow.spec.ts`, `newpage-live.spec.ts`.
+- **Tests:** `newpage.spec.ts`, `quality-gate.spec.ts`, `newpage-flow.spec.ts`, `newpage-live.spec.ts`, `proof.spec.ts`, `claims.spec.ts`, `proof-flow.spec.ts`.
 
 ## SEO on-page evidence (WI-3028)
 
@@ -355,6 +356,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- SE-131: Real proof required before a new page, owner questions with answers in the approvals queue, claim sources on repo approvals, and SDK `claimReviewer`, `services.readCommittedFile` and `services.requestApproval`.
 - SE-139: `seo.rankings_declines` finds pages that lose search traffic beyond the rest of the site, and the task `review_declining_page` reviews one.
 - SE-138: AI crawler access from `robots.txt` and visits from AI assistants, both in the `ai-visibility` view; `robots.txt` groups and wildcards follow Google's documentation.
 - SE-135: Search Console by device, country, search appearance and image search, brand words, `seo.search_*` report tools and the `review_search_data` task. Stored URL inspections (the whole HTTP answer) are now read correctly by the index report.

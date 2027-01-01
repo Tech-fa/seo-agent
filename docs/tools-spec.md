@@ -22,6 +22,7 @@ Implements platform spec §3.6 (FR-TOOL-01 to FR-TOOL-04), FR-SES-02, and NFR-SE
 A pack tool cannot write platform collections. `PackToolContext.services` offers:
 
 - `browser`
+- `readCommittedFile`: a workspace file as last committed, or null. Uncommitted edits do not show.
 - `requestApproval`: queues one of the pack's declared action types for this instance, also when its mode is `auto`, and ends the pass as `needs_approval`.
 - `checkOutboundMail`: throws when the platform would refuse to send this email.
 

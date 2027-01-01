@@ -16,6 +16,7 @@ import { EventsService } from '../store/events.service';
 import { StoreService } from '../store/store.service';
 import { ViewsService } from '../views/views.service';
 import type { IViewsService } from '../views/views.service.interface';
+import { WORKSPACES_COLLECTION } from '../workspaces/workspace.types';
 import {
   appendToolCall,
   createBuiltinTools,
@@ -286,6 +287,15 @@ export class ToolsService implements IToolsService, OnModuleInit {
   private packToolServices(instance: InstanceRecord): PackToolServices {
     return {
       browser: this.browser,
+      readCommittedFile: async (path) => {
+        const workspace = this.store.get(
+          WORKSPACES_COLLECTION,
+          instance.workspaceId,
+        );
+        return typeof workspace?.realPath === 'string'
+          ? this.git.readCommittedFile(workspace.realPath, path)
+          : null;
+      },
       checkOutboundMail: (draft) =>
         this.mail.checkOutboundDraft({ kindId: instance.kindId, draft }),
       requestApproval: ({ actionTypeId, summary, draft }) => {

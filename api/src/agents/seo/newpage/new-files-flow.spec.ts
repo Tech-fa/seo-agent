@@ -18,6 +18,7 @@ import { createGitTools } from '../../../core/tools/git-tools';
 import { PassContextStore } from '../../../core/tools/pass-context.store';
 import { buildToolContext } from '../../../core/tools/tool-context';
 import seoPack from '../index';
+import { SEO_NEWPAGE_PROOF_COLLECTION } from './proof';
 
 const INSTANCE = 'inst-seo';
 const WORDS = Array.from({ length: 320 }, (_, i) => `unique${i}`).join(' ');
@@ -64,6 +65,11 @@ function setup(site: Record<string, string>, newPage: { path: string; file: stri
         },
       },
     },
+  });
+  // These tests are about files, so the pass has already found proof for the topic.
+  store.put(SEO_NEWPAGE_PROOF_COLLECTION, {
+    id: 'run-1:roof', runId: 'run-1', instanceId: INSTANCE, topicKey: 'roof',
+    queries: ['roof repair'], items: [], enough: true,
   });
   void passContext.beginChoice(INSTANCE, 'run-1', []);
   passContext.markTaskPhase(INSTANCE);
