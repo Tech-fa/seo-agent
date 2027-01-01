@@ -16,6 +16,12 @@ Each instance stores optional `settings.approvalModes` overrides (`auto` | `appr
 4. On the instance’s next pass, `executeApprovedForInstance` runs approved rows through the action executor before task choice. Rejections and execution failures appear in the pass prompt via the `platform.approvals` summary provider.
 5. Pending drafts expire after 14 days; local `agent/draft-<approvalId>` branches are deleted on execute, reject, or expiry.
 
+## Facts and questions
+
+- A `repo.change` draft may hold `claims` (text, status, source) when the pack has a `claimReviewer`. The console lists them above the diff, unproven ones first. A change the reviewer checked (for SEO, one that adds a page) is queued even in `auto` mode.
+- A draft with `questions` is shown as a form. Approving sends `draftPatch.answers` in the same order; the pack executor stores them.
+- Pack tools queue their own action types with `ctx.services.requestApproval`, because their store cannot write platform collections.
+
 ## Executors
 
 - `repo.change`: cherry-pick draft branch, re-run guard, build, push (`GitService.applyApprovedRepoDraft`).
@@ -27,5 +33,5 @@ Each instance stores optional `settings.approvalModes` overrides (`auto` | `appr
 | Method | Path | Purpose |
 |--------|------|---------|
 | GET | `/api/approvals` | Pending queue |
-| POST | `/api/approvals/:id/approve` | Approve; optional `draftPatch` for mail |
+| POST | `/api/approvals/:id/approve` | Approve; optional `draftPatch` for mail fields or `answers` |
 | POST | `/api/approvals/:id/reject` | Reject with `note` |

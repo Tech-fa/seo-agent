@@ -8,11 +8,15 @@ import {
 import { LISTEN_HOST, resolvePort } from '../../config/app.config';
 import type { AcpMcpServerConfig } from '../agent-session/acp.types';
 import { AgentsService } from '../agents/agents.service';
+import { namespaceActionTypeId } from '../agents/namespacing';
+import type { InstanceRecord } from '../instances/instance.types';
 import { InstancesService } from '../instances/instances.service';
+import type { PackToolServices } from '../sdk/pack-types';
 import { EventsService } from '../store/events.service';
 import { StoreService } from '../store/store.service';
 import { ViewsService } from '../views/views.service';
 import type { IViewsService } from '../views/views.service.interface';
+import { WORKSPACES_COLLECTION } from '../workspaces/workspace.types';
 import {
   appendToolCall,
   createBuiltinTools,
@@ -215,7 +219,7 @@ export class ToolsService implements IToolsService, OnModuleInit {
       events: this.events,
       run,
       workspaceWideReadOnly: tool?.workspaceWide && tool.readOnly,
-      browser: this.browser,
+      services: this.packToolServices(instance),
       connections: this.connections,
       instances: this.instances,
     });
@@ -278,6 +282,42 @@ export class ToolsService implements IToolsService, OnModuleInit {
         isError: true,
       };
     }
+  }
+
+  private packToolServices(instance: InstanceRecord): PackToolServices {
+    return {
+      browser: this.browser,
+      readCommittedFile: async (path) => {
+        const workspace = this.store.get(
+          WORKSPACES_COLLECTION,
+          instance.workspaceId,
+        );
+        return typeof workspace?.realPath === 'string'
+          ? this.git.readCommittedFile(workspace.realPath, path)
+          : null;
+      },
+      checkOutboundMail: (draft) =>
+        this.mail.checkOutboundDraft({ kindId: instance.kindId, draft }),
+      requestApproval: ({ actionTypeId, summary, draft }) => {
+        const actionType = namespaceActionTypeId(instance.kindId, actionTypeId);
+        const known = this.agents
+          .getActionTypes(instance.kindId)
+          .some((row) => row.namespacedId === actionType);
+        if (!known) {
+          throw new Error(`Unknown action type: ${actionType}`);
+        }
+        const approval = this.approvals.request({
+          workspaceId: instance.workspaceId,
+          instanceId: instance.id,
+          kindId: instance.kindId,
+          actionType,
+          summary,
+          draft,
+        });
+        this.passContext.markNeedsApproval(instance.id);
+        return { approvalId: approval.id };
+      },
+    };
   }
 
   private kindId(instanceId: string): string {

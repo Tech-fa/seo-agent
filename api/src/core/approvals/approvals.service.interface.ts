@@ -1,5 +1,8 @@
-import type { OutboundMailDraft } from '../mail/mail.service.interface';
-import type { ApprovalDraft, ApprovalRecord } from './approval.types';
+import type {
+  ApprovalDraft,
+  ApprovalDraftPatch,
+  ApprovalRecord,
+} from './approval.types';
 
 export interface RequestApprovalInput {
   id?: string;
@@ -19,7 +22,7 @@ export interface IApprovalsService {
 
   request(input: RequestApprovalInput): ApprovalRecord;
 
-  approve(id: string, draftPatch?: Partial<OutboundMailDraft>): Promise<ApprovalRecord>;
+  approve(id: string, draftPatch?: ApprovalDraftPatch): Promise<ApprovalRecord>;
 
   reject(id: string, note: string): Promise<ApprovalRecord>;
 

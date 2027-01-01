@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-const { Client } = require('@modelcontextprotocol/sdk/client');
-const { StdioClientTransport } = require('@modelcontextprotocol/sdk/client/stdio.js');
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
 const raw = process.env.MCP_PROBE_CONFIG;
 if (!raw) {

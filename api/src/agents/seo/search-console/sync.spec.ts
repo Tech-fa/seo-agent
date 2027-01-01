@@ -32,7 +32,11 @@ describe('daily Search Console pull for each agent and property', () => {
 
   const client = {
     listSites: async () => Object.keys(google),
-    querySearchAnalytics: async ({ siteUrl, startDate }) => {
+    querySearchAnalytics: async ({ siteUrl, startDate, dimensions }) => {
+      if (dimensions) {
+        // Only the breakdowns name their dimensions. These tests are about the main pull.
+        return [];
+      }
       requests.push({ siteUrl, startDate });
       const answer = google[siteUrl]!;
       if (answer instanceof Error) {

@@ -68,8 +68,9 @@ const SECTION_3_META: Record<
     name: 'Crawl the site',
     group: 'technical',
     instructions:
-      'Run a full technical crawl of the production domain and store page facts.',
-    tools: ['seo.crawl_run'],
+      'Run a full technical crawl of the production domain and store page facts. Report every entry of domainProblems to the owner. seo.findings_list with the category wrong-domain or www-redirect gives the places, and in next who has to correct them. Do not edit anything in this task.',
+    tools: ['seo.crawl_run', 'seo.findings_list'],
+    seedVersion: 2,
   },
   'flag_duplicate_missing_tags': {
     name: 'Flag duplicate and missing tags',
@@ -87,8 +88,10 @@ const SECTION_3_META: Record<
   'validate_schema': {
     name: 'Validate structured data',
     group: 'technical',
-    instructions: 'Review JSON-LD validation findings from the crawl.',
+    instructions:
+      'Call seo.findings_list with state open once for each category: invalid-jsonld, recommended-business-details, business-details-mismatch, google-business-profile-link and self-serving-reviews. Recommended means optional: say so when you report it. For every detail the site does not show, and for every difference, ask the owner in one message: run.report with needsYou true and the questions in waitingDetail. Never guess an address, phone number, opening hours, service area or profile link.',
     tools: ['seo.findings_list'],
+    seedVersion: 2,
   },
   'check_page_experience': {
     name: 'Check page experience',
@@ -133,9 +136,27 @@ const SECTION_3_META: Record<
     name: 'Review an important URL',
     group: 'on-page',
     instructions:
-      'Call seo.onpage_important_urls, pick one URL, then seo.onpage_review(url). Record gaps but do not edit yet unless a later task applies.',
-    tools: ['seo.onpage_important_urls', 'seo.onpage_review'],
-    seedVersion: 2,
+      'Call seo.onpage_important_urls, pick one URL, then seo.onpage_review(url). Record gaps but do not edit yet unless a later task applies. When key events read "not measured", call seo.lead_tracking_report and pass its message and howToFix on to the owner; do not judge a page by its key events and never add tracking code.',
+    tools: [
+      'seo.onpage_important_urls',
+      'seo.onpage_review',
+      'seo.lead_tracking_report',
+    ],
+    seedVersion: 3,
+  },
+  'review_declining_page': {
+    name: 'Review a declining page',
+    group: 'on-page',
+    instructions:
+      'Call seo.rankings_declines twice: as it is, and with compareWith last_year, which finds slow losses. If site shows that the whole site lost clicks, record that first. Pick one declining page that you did not review recently; skip shows the next ones. If there is none, record that and stop. lastYear shows the clicks of the same weeks a year ago: a similar drop then means a season. Without it, say that the season is unknown. When the page has no impressions now, call seo.index_inspect: it may be removed, redirected or not indexed, so do not judge its content. Otherwise review it: seo.onpage_review for its content, seo.onpage_ctr_gap when clicks fell but position did not, seo.onpage_link_candidates when position fell. Record the page, the numbers, the periods, the queries behind the drop and what you would improve. Do not edit in this task.',
+    tools: [
+      'seo.rankings_declines',
+      'seo.index_inspect',
+      'seo.onpage_review',
+      'seo.onpage_ctr_gap',
+      'seo.onpage_link_candidates',
+    ],
+    limits: { cooldownHours: 72, requiresData: ['rankings'] },
   },
   'rewrite_title_meta': {
     name: 'Rewrite weak title or meta',
@@ -150,10 +171,10 @@ const SECTION_3_META: Record<
     name: 'Add missing schema',
     group: 'on-page',
     instructions:
-      'Review the URL with seo.onpage_review. Add JSON-LD that matches visible content and passes crawl validation. Edit profile source files, then git.propose kind page with the URL as target.',
-    tools: ['seo.onpage_review', 'git.propose'],
+      'Review the URL with seo.onpage_review. Add JSON-LD that matches visible content and passes crawl validation. For a local business use the most specific schema.org type, and add a property from a recommended-business-details finding (seo.findings_list with that category) only with the value in its siteShows, or one the owner gave you. When there is none, ask the owner: run.report with needsYou true and the question in waitingDetail. Never invent an address, phone number, opening hours or service area, and never mark up reviews of the business itself. Edit profile source files, then git.propose kind page with the URL as target.',
+    tools: ['seo.onpage_review', 'seo.findings_list', 'git.propose'],
     limits: { budgetKey: 'pageChange', actionType: 'pageChange' },
-    seedVersion: 2,
+    seedVersion: 3,
   },
   'add_internal_links': {
     name: 'Add internal links',
@@ -173,6 +194,21 @@ const SECTION_3_META: Record<
     limits: { budgetKey: 'pageChange', actionType: 'pageChange' },
     seedVersion: 2,
   },
+  'review_search_data': {
+    name: 'Review the search data',
+    group: 'on-page',
+    instructions:
+      'Call seo.search_close_to_top and pick the queries whose page needs little work, then seo.search_devices and note the pages in weakOnMobile. Tell the owner how non-brand clicks changed (seo.search_brand_split), whether the clicks come from the countries the business serves (seo.search_countries), which rich features show (seo.search_appearance), what image search brings (seo.search_images), and where Google chose another canonical (seo.search_canonicals). Every answer has its own dataThrough: give it with the figures. When an answer says there is too little data or none, say that and draw no conclusion. Change nothing in this task.',
+    tools: [
+      'seo.search_close_to_top',
+      'seo.search_devices',
+      'seo.search_brand_split',
+      'seo.search_countries',
+      'seo.search_appearance',
+      'seo.search_images',
+      'seo.search_canonicals',
+    ],
+  },
   'find_gap_cluster': {
     name: 'Find a gap cluster',
     group: 'new-pages',
@@ -184,11 +220,24 @@ const SECTION_3_META: Record<
   'write_new_page': {
     name: 'Write a new page',
     group: 'new-pages',
-    instructions:
-      'Pick one gap cluster, run seo.newpage_intent_check, then author one page following the profile conventions with unique title, meta description, H1, at least 300 words of body copy, at least two internal links in to the new URL, and a sitemap entry. git.propose with kind newPage, action budget newPage, and targets listing the new page URL.',
-    tools: ['seo.newpage_intent_check', 'git.propose'],
+    instructions: [
+      'Pick one gap cluster from seo.newpage_gaps and run seo.newpage_intent_check.',
+      'Before writing anything, call seo.newpage_proof with the queries and bestPage of the cluster. It lists the projects, photos, testimonials, prices, FAQs and facts that really exist for the topic.',
+      'When it says ask_owner, do not write the page. Call seo.newpage_ask_owner with specific questions about what is missing, or pick another cluster and collect its own proof. When bestPage already covers part of the topic and there is too little for a separate page, recommend improving that page in your run.report summary.',
+      'When it says write, author one page following the profile conventions with unique title, meta description, H1, at least 300 words of body copy, at least two internal links in to the new URL, and a sitemap entry.',
+      'Make each main section answer one question a customer would ask: put the question in the heading and the direct answer in the first sentence or two, then the detail.',
+      'Never invent testimonials, reviews, projects, statistics, qualifications or locations. Use only what the proof says, quote customers word for word (read a text that ends in … in full first, by its id), and leave out what you cannot back up.',
+      'Then git.propose with kind newPage, action budget newPage, targets listing the new page URL, and claims listing every factual statement: text copied exactly from the page, and source set to the proof id behind it. Leave source out when nothing backs the statement, so the owner sees it.',
+    ].join('\n'),
+    tools: [
+      'seo.newpage_gaps',
+      'seo.newpage_intent_check',
+      'seo.newpage_proof',
+      'seo.newpage_ask_owner',
+      'git.propose',
+    ],
     limits: { budgetKey: 'newPage', actionType: 'newPage' },
-    seedVersion: 2,
+    seedVersion: 3,
   },
   'snapshot_links_diff': {
     name: 'Snapshot links and diff',

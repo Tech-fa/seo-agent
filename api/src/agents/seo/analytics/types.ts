@@ -22,6 +22,14 @@ export interface Ga4ReportRow {
   keyEventsTotal: number;
 }
 
+export interface Ga4EventRow {
+  name: string;
+  /** Times GA4 received the event. */
+  count: number;
+  /** How many of those counted as key events. */
+  keyEvents: number;
+}
+
 export interface Ga4Client {
   listAccountSummaries(): Promise<
     import('./property-match').AccountSummaryInput[]
@@ -37,6 +45,26 @@ export interface Ga4Client {
       date: string;
       sessions: number;
       engagedSessions: number;
+      keyEvents: number;
+    }[]
+  >;
+  /** Every event the property received, by name. */
+  runEventReport(input: {
+    property: string;
+    startDate: string;
+    endDate: string;
+  }): Promise<Ga4EventRow[]>;
+}
+
+/** Sessions that may come from an AI assistant, with where they came from. */
+export interface AiSourceClient {
+  runAiSourceReport(input: { property: string; startDate: string; endDate: string }): Promise<
+    {
+      landingPagePlusQueryString: string;
+      date: string;
+      source: string;
+      medium: string;
+      sessions: number;
       keyEvents: number;
     }[]
   >;

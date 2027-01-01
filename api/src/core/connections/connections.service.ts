@@ -7,6 +7,7 @@ import { AgentsService } from '../agents/agents.service';
 import { INSTANCES_COLLECTION, type InstanceState } from '../instances/instance.types';
 import { toInstanceRecord } from '../instances/instance.mapper';
 import type { PackConnectionRequirement } from '../sdk/pack-types';
+import { patchPlatformMailSettings } from '../mail/platform-mail-settings';
 import { StoreService } from '../store/store.service';
 import {
   CONNECTIONS_COLLECTION,
@@ -108,6 +109,7 @@ export class ConnectionsService implements IConnectionsService, OnModuleInit {
   disconnect(provider: string): void {
     this.requireProvider(provider);
     this.google.clearTokens();
+    this.forgetAccountEmail();
     this.persistConnection(
       provider,
       this.bodyForProvider(provider, {
@@ -116,6 +118,11 @@ export class ConnectionsService implements IConnectionsService, OnModuleInit {
       }),
     );
     this.applyReconnectWaits(provider);
+  }
+
+  /** The next connection can be another account; mail looks the address up again. */
+  private forgetAccountEmail(): void {
+    patchPlatformMailSettings(this.store, { connectedGoogleEmail: undefined });
   }
 
   async getClient(provider: string, scopes: string[]): Promise<OAuth2Client> {
@@ -163,6 +170,7 @@ export class ConnectionsService implements IConnectionsService, OnModuleInit {
 
     const flowPromise = waitForTokens
       .then((tokens) => {
+        this.forgetAccountEmail();
         const status = connectionStatusFromScopes(
           tokens.grantedScopes,
           scopes,

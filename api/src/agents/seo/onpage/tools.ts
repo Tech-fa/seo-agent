@@ -1,5 +1,7 @@
 import type { PackToolContext, PackToolDefinition } from '../../../core/sdk';
 import { SEO_ANALYTICS_COLLECTION } from '../analytics/types';
+import { LANDING_PAGE_NOT_SET } from '../experience/path-normalize';
+import { getLeadTracking, shownKeyEvents } from '../lead-tracking/store';
 import { SEO_PAGES_COLLECTION } from '../crawl/persist';
 import { SEO_RANKINGS_COLLECTION } from '../search-console/types';
 import {
@@ -29,7 +31,10 @@ function loadRankingRows(ctx: PackToolContext): import('./types').SeoRankingRow[
 
 function loadAnalyticsRows(ctx: PackToolContext) {
   const docs = ctx.store.find(SEO_ANALYTICS_COLLECTION, {
-    filters: [{ path: 'instanceId', op: 'eq', value: ctx.instanceId }],
+    filters: [
+      { path: 'instanceId', op: 'eq', value: ctx.instanceId },
+      { path: 'path', op: 'neq', value: LANDING_PAGE_NOT_SET },
+    ],
     limit: 100_000,
   });
   return docs.map((doc) => ({
@@ -52,7 +57,7 @@ export const onpageTools: PackToolDefinition[] = [
   {
     name: 'onpage_important_urls',
     description:
-      'List important URLs from the last 28 days ranked by clicks, impressions and key events.',
+      'List important URLs from the last 28 days ranked by clicks, impressions and key events. Key events of "not measured" mean the site does not record its leads: it is not a zero.',
     readOnly: true,
     shareable: true,
     inputSchema: {
@@ -68,7 +73,14 @@ export const onpageTools: PackToolDefinition[] = [
         0,
         limit,
       );
-      return { urls };
+      const { status, message } = getLeadTracking(ctx.store, ctx.instanceId);
+      return {
+        keyEventTracking: { status, message },
+        urls: urls.map((row) => ({
+          ...row,
+          keyEvents: shownKeyEvents(row.keyEvents, status),
+        })),
+      };
     },
   },
   {

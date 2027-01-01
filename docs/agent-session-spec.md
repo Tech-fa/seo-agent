@@ -36,7 +36,7 @@ Backoff delays: 10 s, 60 s, 300 s after failures. The fourth failure within 60 m
 
 ## Tests
 
-- `session-manager.spec.ts` — AC-1, AC-3 with `api/test/fake-acp-agent.js`.
+- `session-manager.spec.ts` — AC-1, AC-3 with `api/test/fake-acp-agent.mjs`.
 - `permission-policy.spec.ts` — AC-2.
 - `transcript.spec.ts` — AC-4.
 

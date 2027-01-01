@@ -63,13 +63,11 @@ export async function advanceChangeLifecycle(
         liveAt: new Date(nowMs).toISOString(),
         state: 'observing',
       };
+      ctx = { ...ctx, change: { ...ctx.change, liveAt: next.liveAt } };
       called.window = true;
       const window = await evaluator.window(ctx);
       next.window = window;
-      ctx = {
-        ...ctx,
-        change: { ...ctx.change, liveAt: next.liveAt, window },
-      };
+      ctx = { ...ctx, change: { ...ctx.change, window } };
     } else {
       next = {
         ...next,
@@ -80,8 +78,12 @@ export async function advanceChangeLifecycle(
   }
 
   if (next.state === 'observing') {
-    called.window = true;
-    const window = await evaluator.window(ctx);
+    let window = next.window;
+    // A window that is over stays as it is, or a late answer would open it again.
+    if (!window || nowMs < Date.parse(window.endAt)) {
+      called.window = true;
+      window = await evaluator.window(ctx);
+    }
     next = { ...next, window };
     ctx = {
       ...ctx,
@@ -102,6 +104,7 @@ export async function advanceChangeLifecycle(
     next = {
       ...next,
       verdict: normalized.verdict,
+      verdictAt: new Date(nowMs).toISOString(),
       evidence: normalized.evidence ?? next.evidence,
       state: 'complete',
     };

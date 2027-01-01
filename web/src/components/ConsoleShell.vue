@@ -42,6 +42,8 @@ import { RouterLink, RouterView } from 'vue-router';
   color: #0369a1;
 }
 .main {
+  /* A wide child, such as a diff, scrolls inside the page instead of widening it. */
+  min-width: 0;
   padding: 1.25rem 1.5rem;
 }
 </style>

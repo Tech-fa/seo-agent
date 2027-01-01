@@ -63,14 +63,15 @@ export function putPullState(
   });
 }
 
+/** The newest stored day of an agent, or only of its rows for `property`. */
 export function maxStoredRankingDate(
   store: IStoreService,
   instanceId: string,
-  property: string,
+  property?: string,
 ): string | null {
   const rows = store.find(SEO_RANKINGS_COLLECTION, {
     instanceId,
-    filters: [{ path: 'property', op: 'eq', value: property }],
+    filters: property ? [{ path: 'property', op: 'eq', value: property }] : [],
     sort: [{ path: 'date', direction: 'desc' }],
     limit: 1,
   });

@@ -27,6 +27,8 @@ Code: `api/src/core/loop/sleep-wake.ts`, wired from `LoopService`.
 
 On each loop tick, if the last backup in `platform_config.lastStoreBackupAt` is older than 24 hours, copy `store.sqlite` to `$APP_HOME/backups/store-YYYY-MM-DD.sqlite.bak` and prune to **14** files (D2).
 
+The copy is made synchronously, under a `.partial` name until it is complete. A failed backup is logged and shown in the console. It keeps the earlier backups, does not count as done, and is tried again after an hour.
+
 Manual backup anytime: `npm run backup-store -w api`.
 
 Code: `api/src/core/store/store-backup.ts`, `api/src/core/loop/backup-scheduler.ts`.
