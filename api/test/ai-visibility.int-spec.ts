@@ -184,9 +184,10 @@ describe('AI visibility', () => {
       expect(await blocked('User-agent: Amzn-SearchBot\nDisallow: /')).toBe('Amzn-SearchBot (Amazon)');
     });
 
-    it('does not call a site allowed when it redirects to another host', async () => {
-      const result = await crawl('', 200, '', 'https://www.acme.example/');
-      expect(result.aiCrawlers[0]).toMatchObject({ access: 'Unknown', rules: 'Not checked: the site redirects to www.acme.example' });
+    it('does not call a site allowed when it redirects to another domain', async () => {
+      const result = await crawl('', 200, '', 'https://new.example/');
+      expect(result.aiCrawlers[0]).toMatchObject({ access: 'Unknown', rules: 'Not checked: the site redirects to new.example' });
+      expect((await crawl('', 200, '', 'https://www.acme.example/')).aiCrawlers[0]).toMatchObject({ access: 'Allowed' });
       expect((await crawl('', 200, '', `${SITE}/home`)).aiCrawlers[0]).toMatchObject({ access: 'Allowed' });
     });
 
