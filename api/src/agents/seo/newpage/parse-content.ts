@@ -135,13 +135,18 @@ export function countInboundLinksToPath(
   workspacePath: string,
   profile: SeoDiscoveryProfile,
   targetPath: string,
+  /** File of the page, for a new page that the profile does not list. */
+  targetFile?: string,
 ): number {
   const path = comparablePath(targetPath);
   const target = {
     path,
-    sourceFiles: profile.pages
-      .filter((page) => comparablePath(page.path) === path)
-      .flatMap((page) => page.sourceFiles),
+    sourceFiles: [
+      ...profile.pages
+        .filter((page) => comparablePath(page.path) === path)
+        .flatMap((page) => page.sourceFiles),
+      ...(targetFile ? [targetFile] : []),
+    ],
   };
   const files = new Set<string>([
     ...profile.sources.links,

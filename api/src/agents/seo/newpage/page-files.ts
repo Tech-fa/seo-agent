@@ -35,6 +35,14 @@ export function hasUncheckedText(file: string, source: string): boolean {
   );
 }
 
+/** Can a file with this path hold a page, going by its name only? */
+export function hasPageFileName(file: string): boolean {
+  return (
+    !PART_OR_TEST.test(file) &&
+    (CODE_PAGE.test(file) || HTML_LIKE.test(file) || isMarkdownFile(file))
+  );
+}
+
 /** Is this file a page of the site, rather than a part, a style or data? */
 export function isPageFile(
   file: string,

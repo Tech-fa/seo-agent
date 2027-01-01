@@ -27,6 +27,8 @@ Markdown pages (`.md`, `.markdown`) go through the same checks:
 
 A link counts with or without a trailing slash, a query or an anchor. The guard sees every file in a new folder, not only the folder.
 
+Pack rule `outside-sources` refuses files that the discovery profile does not list. Discovery lists only files that exist, so a change of kind `newPage` may also add one page file that is not listed. It must be in the same folder, with the same extension, as a source file of a page in the profile. It must be the only page the change adds, and the targets must name its address, so that the quality gate checks it. A second unlisted file, a file in another folder, a file of another type, a code file that is no page, and a change to an existing unlisted file are still refused. The rule is checked again when the approved draft is applied.
+
 Pack rule `newpage-missing-proof` applies to every page file a pass adds, whatever change kind it is given. Parts of a page (components, partials, files without a title or H1) need no proof of their own. Legal, error and thank-you pages need none either when they are not proposed as `newPage`, but the owner still sees them. A page that appears only because a data file or a route changed is not recognised unless the change kind is `newPage`. The title, H1 and address of the page must name a topic for which `seo.newpage_proof` found enough proof in this run. A page that also names a topic with too little proof is refused. A mention in the body does not count.
 
 ## Real proof
@@ -65,5 +67,5 @@ Seed tasks `find_gap_cluster` and `write_new_page` call the tools above, then `g
 
 ## Verification
 
-- Unit: `api/src/agents/seo/newpage/newpage.spec.ts`, `quality-gate.spec.ts`, `newpage-flow.spec.ts`, `newpage-live.spec.ts`, `proof.spec.ts`, `claims.spec.ts`, `proof-flow.spec.ts`
+- Unit: `api/src/agents/seo/newpage/newpage.spec.ts`, `quality-gate.spec.ts`, `newpage-flow.spec.ts`, `newpage-live.spec.ts`, `proof.spec.ts`, `claims.spec.ts`, `proof-flow.spec.ts`, `new-files-flow.spec.ts`
 - Manual: `docs/verification/WI-3029.md`

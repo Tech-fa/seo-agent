@@ -381,6 +381,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 ## Changelog
 
 - SE-176: The guard for changed page URLs compares the whole addresses of Search Console by host and path, and uses page totals, so it also protects pages whose queries Google does not name.
+- SE-167: A `newPage` change may add one page file that the profile does not list, next to a known page and of the same type. Pack guard rules get `changeKind`, also when an approved draft is applied (`guardSupplement.proposeChangeKind` is only set during a pass).
 - SE-170: The crawl follows a home page to the other `www` form (host, `robots.txt`, sitemap), and stops with a high `wrong-domain` finding when it leads to another domain. Earlier findings then stay open.
 - SE-169: The guard for changed page URLs reads the last 90 days of the page instead of the oldest 50,000 rows, and a test with more than 100,000 old rows covers the on-page, new-page and experience reads.
 - SE-168: `npm run lint` applies the pack boundary. The rule compares full paths, so it works from every folder and knows `core/agents` from a pack.

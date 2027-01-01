@@ -137,6 +137,8 @@ export interface PackGuardContext {
   workspacePath: string;
   diff: string;
   entries?: PackGuardDiffEntry[];
+  /** Kind of the change, also when an approved draft is applied after the pass. */
+  changeKind?: string;
   /** Instance profile document (platform field map); packs read their discovery shape from `.value`. */
   instanceProfile?: Record<string, { value?: unknown }>;
   /** Optional pack-specific guard inputs (e.g. SEO rankings rows for URL rules). */
