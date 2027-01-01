@@ -1,9 +1,9 @@
 import type { PackGuardContext } from '../../../core/sdk';
 import {
-  collectAllowedSourcePaths,
   impressionsLast90Days,
+  isOnlyTheNewPage,
+  pathsOutsideSources,
   readSeoDiscoveryProfile,
-  touchedPathsFromEntries,
 } from './profile-access';
 import {
   detectsCanonicalRemovedOrChanged,
@@ -82,16 +82,12 @@ export function inspectSeoGuard(
   }
 
   if (profile) {
-    const allowed = collectAllowedSourcePaths(profile);
-    const touched = touchedPathsFromEntries(ctx.entries);
-    for (const path of touched) {
-      const norm = path.replace(/^\.\//, '').replace(/\\/g, '/');
-      if (!allowed.has(norm)) {
-        return {
-          ruleId: SEO_GUARD_RULE_IDS.outsideSources,
-          message: 'Refuse edits outside profile page, content and sitemap sources',
-        };
-      }
+    const outside = pathsOutsideSources(ctx, profile);
+    if (outside.length > 0 && !isOnlyTheNewPage(ctx, profile, outside)) {
+      return {
+        ruleId: SEO_GUARD_RULE_IDS.outsideSources,
+        message: 'Refuse edits outside profile page, content and sitemap sources',
+      };
     }
 
     const urlPaths = pagePathsWithUrlChange(ctx.diff, ctx.entries, profile);

@@ -71,6 +71,7 @@ export class GuardService {
             diff,
             workspacePath: inspectCtx.workspacePath,
             entries: input.packGuard?.entries ?? input.entries,
+            changeKind: inspectCtx.changeKind,
             instanceProfile: input.packGuard?.instanceProfile,
             guardSupplement: input.packGuard?.guardSupplement,
           });

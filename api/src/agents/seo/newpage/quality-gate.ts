@@ -119,15 +119,12 @@ export function checkNewPageQualityGate(ctx: PackGuardContext): boolean {
   }
 
   const injected = draftFromSupplement(ctx.guardSupplement);
+  const source = newPageSourcePath(ctx, profile, pagePath);
   const newPage =
     injected ??
-    (() => {
-      const source = newPageSourcePath(ctx, profile, pagePath);
-      if (!source) {
-        return null;
-      }
-      return parsePageContentFromFile(ctx.workspacePath, source, pagePath);
-    })();
+    (source
+      ? parsePageContentFromFile(ctx.workspacePath, source, pagePath)
+      : null);
 
   if (!newPage) {
     return false;
@@ -140,7 +137,12 @@ export function checkNewPageQualityGate(ctx: PackGuardContext): boolean {
   const inbound =
     typeof ctx.guardSupplement?.inboundLinkCount === 'number'
       ? ctx.guardSupplement.inboundLinkCount
-      : countInboundLinksToPath(ctx.workspacePath, profile, pagePath);
+      : countInboundLinksToPath(
+          ctx.workspacePath,
+          profile,
+          pagePath,
+          source ?? undefined,
+        );
 
   const existing =
     (Array.isArray(ctx.guardSupplement?.existingPages)
