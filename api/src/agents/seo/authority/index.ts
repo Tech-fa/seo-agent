@@ -15,15 +15,7 @@ export {
   evaluateUnlinkedMention,
   recordUnlinkedMention,
 } from './mentions-find';
-export {
-  requestSeoOutreachApproval,
-  validateOutreachDraftBody,
-  readMailSettingsFromStore,
-} from './outreach-draft';
-export {
-  directorySubmissionExecutor,
-  requestDirectorySubmissionApproval,
-} from './directory-submit';
+export { directorySubmissionExecutor } from './directory-submit';
 export {
   SEO_LINKS_COLLECTION,
   SEO_DIRECTORIES_COLLECTION,

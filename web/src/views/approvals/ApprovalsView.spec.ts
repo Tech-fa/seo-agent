@@ -98,4 +98,117 @@ describe('ApprovalsView (AC-3)', () => {
       expect.objectContaining({ method: 'POST' }),
     );
   });
+
+  function serve(row: Record<string, unknown>): void {
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(async (_input: RequestInfo, init?: RequestInit) =>
+      init?.method
+        ? jsonResponse({})
+        : jsonResponse({
+            approvals: [
+              { id: 'a1', instanceId: 'inst', workspaceId: 'ws', summary: 'S', status: 'pending', ...row },
+            ],
+          }),
+    );
+  }
+
+  it('shows the source of each claim and puts claims without one first', async () => {
+    serve({
+      actionType: REPO_CHANGE_ACTION_TYPE,
+      draft: {
+        unifiedDiff: '+page',
+        claims: [
+          { text: 'We did 14 jobs', status: 'sourced', sourceKind: 'project', sourceFrom: '/work', sourceText: '14 jobs done' },
+          { text: 'It costs $90', status: 'sourced', sourceKind: 'owner_answer', sourceFrom: 'What does it cost?', sourceText: '$90' },
+          { text: 'We won 5 awards', status: 'no_source' },
+          { text: 'Open since 1990', status: 'source_mismatch', sourceKind: 'fact', sourceFrom: '/about', sourceText: 'since 1998' },
+          { text: 'Fully certified', status: 'not_listed' },
+          { text: 'src/reviews.json', status: 'not_checked' },
+        ],
+      },
+    });
+    const wrapper = mount(ApprovalsView);
+    await flushPromises();
+    const claims = wrapper.get('[data-testid="claims-a1"]');
+    expect(claims.text()).toContain('4 of 6 have no confirmed source');
+    const rows = claims.findAll('li').map((li) => li.text());
+    expect(rows[0]).toContain('We won 5 awards');
+    expect(rows[0]).toContain('No source.');
+    expect(rows[1]).toContain('The source does not say all of this.');
+    expect(rows[2]).toContain('The agent did not mention this one.');
+    expect(rows[3]).toContain('could not be checked');
+    expect(rows[4]).toContain('Project on /work: “14 jobs done”');
+    expect(rows[4]).not.toContain('No source');
+    expect(rows[5]).toContain('Your answer to “What does it cost?”');
+    expect(wrapper.get('[data-testid="diff-a1"]').text()).toBe('+page');
+  });
+
+  it('shows no facts section for a change that was not checked', async () => {
+    serve({ actionType: REPO_CHANGE_ACTION_TYPE, draft: { unifiedDiff: '+line' } });
+    const wrapper = mount(ApprovalsView);
+    await flushPromises();
+    expect(wrapper.find('[data-testid="claims-a1"]').exists()).toBe(false);
+    expect(wrapper.get('[data-testid="approve-a1"]').text()).toBe('Approve');
+  });
+
+  it('shows the question form for new-page questions only', async () => {
+    serve({ actionType: 'other.action', draft: { questions: ['Which job?'] } });
+    const wrapper = mount(ApprovalsView);
+    await flushPromises();
+    expect(wrapper.find('[data-testid="questions-a1"]').exists()).toBe(false);
+    expect(wrapper.get('[data-testid="approve-a1"]').text()).toBe('Approve');
+  });
+
+  it('sends answers in the order of the questions, once there is one', async () => {
+    serve({
+      actionType: 'seo.newPageQuestion',
+      draft: { questions: ['Which job?', 'Which price?'], improvePage: '/about' },
+    });
+    const wrapper = mount(ApprovalsView);
+    await flushPromises();
+    expect(wrapper.get('[data-testid="questions-a1"]').text()).toContain('improving /about');
+    const send = wrapper.get('[data-testid="approve-a1"]');
+    expect(send.text()).toBe('Send answers');
+    expect(send.attributes('disabled')).toBeDefined();
+    await wrapper.get('[data-testid="answer-a1-1"]').setValue('$90');
+    expect(send.attributes('disabled')).toBeUndefined();
+    await send.trigger('click');
+    await flushPromises();
+    const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!;
+    expect(post[0]).toBe('/api/approvals/a1/approve');
+    expect(JSON.parse(String(post[1].body))).toEqual({
+      draftPatch: { answers: ['', '$90'] },
+    });
+  });
+
+  it('says that the check can miss facts, also when it found none', async () => {
+    for (const claims of [[], [{ text: 'A', status: 'sourced', sourceKind: 'site', sourceFrom: '/', sourceText: 'A' }]]) {
+      serve({ actionType: REPO_CHANGE_ACTION_TYPE, draft: { unifiedDiff: '+page', claims } });
+      const wrapper = mount(ApprovalsView);
+      await flushPromises();
+      expect(wrapper.get('[data-testid="claims-a1"]').text()).toContain('It can miss some');
+    }
+  });
+
+  it('keeps typed answers when another approval is handled', async () => {
+    const row = { instanceId: 'inst', workspaceId: 'ws', summary: 'S', status: 'pending' };
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(async (_input: RequestInfo, init?: RequestInit) =>
+      init?.method
+        ? jsonResponse({})
+        : jsonResponse({
+            approvals: [
+              { ...row, id: 'q1', actionType: 'seo.newPageQuestion', draft: { questions: ['Which job?'] } },
+              { ...row, id: 'r1', actionType: REPO_CHANGE_ACTION_TYPE, draft: { unifiedDiff: '+line' } },
+            ],
+          }),
+    );
+    const wrapper = mount(ApprovalsView);
+    await flushPromises();
+    await wrapper.get('[data-testid="answer-q1-0"]').setValue('The bakery');
+    await wrapper.get('[data-testid="reject-r1"]').trigger('click');
+    await flushPromises();
+    const box = wrapper.get('[data-testid="answer-q1-0"]').element as HTMLTextAreaElement;
+    expect(box.value).toBe('The bakery');
+  });
 });

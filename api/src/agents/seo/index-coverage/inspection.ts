@@ -9,7 +9,9 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 
 export function indexStatusResult(inspection: unknown): Record<string, unknown> | null {
   const root = asRecord(inspection);
-  const data = asRecord(root?.inspectionResult) ?? root;
+  // The Search Console client returns the whole HTTP answer, with the result in `data`.
+  const body = asRecord(root?.data) ?? root;
+  const data = asRecord(body?.inspectionResult) ?? body;
   return asRecord(data?.indexStatusResult);
 }
 

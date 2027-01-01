@@ -64,6 +64,10 @@ export interface IAgentsService {
 
   getActionTypes(kindId: string): RegisteredAgentPack['contributions']['actionTypes'];
 
+  getClaimReviewer(
+    kindId: string,
+  ): RegisteredAgentPack['contributions']['claimReviewer'];
+
   getActionExecutors(
     kindId: string,
   ): RegisteredAgentPack['contributions']['actionExecutors'];

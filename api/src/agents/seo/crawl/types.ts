@@ -1,3 +1,6 @@
+import type { AiCrawlerAccess } from './ai-crawlers';
+import type { HostStatus } from './wrong-domain';
+
 export const SEO_CRAWL_USER_AGENT = 'AgentPlatform-SEO-Crawler/1.0';
 
 export const CRAWL_MAX_URLS = 5000;
@@ -29,6 +32,8 @@ export type FindingCategory =
   | 'cwv-lcp'
   | 'cwv-inp'
   | 'cwv-cls'
+  | 'wrong-domain'
+  | 'www-redirect'
   | RecommendationCategory;
 
 export interface InternalLinkFact {
@@ -40,6 +45,31 @@ export interface JsonLdBlock {
   raw: string;
   parsed?: unknown;
   parseError?: string;
+}
+
+export type AddressPlace =
+  | 'canonical'
+  | 'og:url'
+  | 'og:image'
+  | 'twitter:url'
+  | 'twitter:image'
+  | 'JSON-LD @id'
+  | 'JSON-LD url'
+  | 'JSON-LD image'
+  | 'JSON-LD logo'
+  | 'sitemap'
+  | 'robots.txt';
+
+/**
+ * Whose address it should be: the site's own, that of an organization that may
+ * be the site's, or one that normally is on another host, such as an image.
+ */
+export type AddressOwner = 'site' | 'business' | 'other';
+
+export interface PageAddress {
+  place: AddressPlace;
+  url: string;
+  owner: AddressOwner;
 }
 
 export interface PageFacts {
@@ -56,6 +86,8 @@ export interface PageFacts {
   headings: string[];
   internalLinks: InternalLinkFact[];
   jsonLd: JsonLdBlock[];
+  /** Open Graph, Twitter and JSON-LD addresses. */
+  addresses?: PageAddress[];
   fetchedAt: string;
   renderedInChrome: boolean;
 }
@@ -86,7 +118,7 @@ export interface SeoFindingDocument {
   url: string;
   evidence: SeoFindingEvidence;
   state: FindingState;
-  /** When true, the agent must not auto-fix; category maps to guard-forbidden areas. */
+  /** When true, the guard forbids all or part of the fix, which is then for the owner. */
   recommendation: boolean;
   fingerprint: string;
   firstSeenCrawlId: string;
@@ -106,12 +138,15 @@ export interface FetchResponse {
 export interface CrawlDeps {
   fetch: (url: string) => Promise<FetchResponse>;
   renderInChrome?: (url: string) => Promise<string>;
+  /** Whether a host exists in DNS. Without it no host is reported as missing. */
+  resolveHost?: (hostname: string) => Promise<HostStatus>;
 }
 
 export interface CrawlResult {
   crawl: SeoCrawlRecord;
   pages: PageFacts[];
   findings: SeoFindingDocument[];
+  aiCrawlers: AiCrawlerAccess[];
   diff: FindingDiffResult;
 }
 

@@ -43,6 +43,9 @@ export interface IGitService {
     headRef: string,
   ): Promise<string>;
 
+  /** File content at HEAD, or null when it is not committed. */
+  readCommittedFile(workspacePath: string, path: string): Promise<string | null>;
+
   deleteDraftBranch(workspacePath: string, publishBranch: string, draftBranch: string): Promise<void>;
 
   revert(input: RevertInput): Promise<RevertOutcome>;

@@ -2,6 +2,7 @@ import type { IBrowserService } from '../browser/browser.service.interface';
 import type { IConnectionsService } from '../connections/connections.service.interface';
 import type { IEventsService } from '../store/events.service.interface';
 import type { IInstancesService } from '../instances/instances.service.interface';
+import type { OutboundMailDraft } from '../mail/mail.service.interface';
 import type { IStoreService } from '../store/store.service.interface';
 import type { PackEvaluator } from './evaluator';
 
@@ -57,6 +58,16 @@ export interface PackSeedTask {
 
 export interface PackToolServices {
   browser?: IBrowserService;
+  /** A workspace file as last committed, so uncommitted edits cannot pass for site content. */
+  readCommittedFile?: (path: string) => Promise<string | null>;
+  /** Throws when the platform would refuse to send this email. */
+  checkOutboundMail?: (draft: OutboundMailDraft) => void;
+  /** Queue a pack action type (local id) for the owner and end the pass as `needs_approval`. */
+  requestApproval?: (input: {
+    actionTypeId: string;
+    summary: string;
+    draft: Record<string, unknown>;
+  }) => { approvalId: string };
 }
 
 export interface PackToolContext {
@@ -64,6 +75,8 @@ export interface PackToolContext {
   events: IEventsService;
   workspaceId: string;
   instanceId: string;
+  /** Active pass run; absent outside a pass. */
+  runId?: string;
   /** Instance profile field map (`profile.read` shape). */
   profile?: Record<string, { value?: unknown }>;
   services?: PackToolServices;
@@ -122,6 +135,41 @@ export interface PackGuardContext {
   /** Optional pack-specific guard inputs (e.g. SEO rankings rows for URL rules). */
   guardSupplement?: Record<string, unknown>;
 }
+
+/** A factual statement in a proposed change and the evidence the agent gives for it. */
+export interface PackProposedClaim {
+  text: string;
+  source?: string;
+}
+
+export type PackClaimStatus =
+  | 'sourced'
+  /** The agent listed the claim without a known source. */
+  | 'no_source'
+  /** The named source does not say this. */
+  | 'source_mismatch'
+  /** Found in the change, but the agent did not list it. */
+  | 'not_listed'
+  /** `text` is a changed file whose content the check cannot read. */
+  | 'not_checked';
+
+export interface PackReviewedClaim {
+  text: string;
+  status: PackClaimStatus;
+  sourceKind?: string;
+  sourceFrom?: string;
+  sourceText?: string;
+}
+
+/**
+ * Checks the factual claims of a proposed change before it is committed.
+ * Returns null when the change needs no such check. A checked change always goes
+ * to the owner, because no check finds every claim.
+ * `guardSupplement.previousSources` holds the committed content of changed files.
+ */
+export type PackClaimReviewer = (
+  ctx: PackGuardContext,
+) => PackReviewedClaim[] | null;
 
 export interface PackGuardRule {
   id: string;
@@ -222,6 +270,7 @@ export interface AgentPack {
   summaryProviders?: PackSummaryProvider[];
   headlineProvider?: PackHeadlineProvider;
   guardRules?: PackGuardRule[];
+  claimReviewer?: PackClaimReviewer;
   actionTypes?: PackActionType[];
   actionExecutors?: PackActionExecutor[];
   budgets?: PackBudget[];

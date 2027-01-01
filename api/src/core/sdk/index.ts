@@ -22,6 +22,8 @@ export type {
   PackBudget,
   PackCapability,
   PackChangeContext,
+  PackClaimReviewer,
+  PackClaimStatus,
   PackChangeEvidence,
   PackChangeSnapshot,
   PackChangeVerdict,
@@ -40,6 +42,8 @@ export type {
   PackJob,
   PackJobContext,
   PackManifest,
+  PackProposedClaim,
+  PackReviewedClaim,
   PackSeedTask,
   PackSeedTaskLimits,
   PackSeedView,
@@ -47,6 +51,7 @@ export type {
   PackSummaryProvider,
   PackToolContext,
   PackToolDefinition,
+  PackToolServices,
   PackViewableCollection,
 } from './pack-types';
 export type { PackEvaluator as ChangeEvaluator } from './evaluator';
@@ -82,7 +87,7 @@ export type { IConnectionsService } from '../connections/connections.service.int
 export type { IGitService } from '../git/git.service.interface';
 export type { IInstancesService } from '../instances/instances.service.interface';
 export type { ILoopService } from '../loop/loop.service.interface';
-export type { IMailService } from '../mail/mail.service.interface';
+export type { IMailService, OutboundMailDraft } from '../mail/mail.service.interface';
 export type { ITasksService } from '../tasks/tasks.service.interface';
 export type { IToolsService } from '../tools/tools.service.interface';
 export type { IViewsService } from '../views/views.service.interface';
