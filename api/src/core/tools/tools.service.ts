@@ -296,12 +296,21 @@ export class ToolsService implements IToolsService, OnModuleInit {
           ? this.git.readCommittedFile(workspace.realPath, path)
           : null;
       },
+      checkOutboundMail: (draft) =>
+        this.mail.checkOutboundDraft({ kindId: instance.kindId, draft }),
       requestApproval: ({ actionTypeId, summary, draft }) => {
+        const actionType = namespaceActionTypeId(instance.kindId, actionTypeId);
+        const known = this.agents
+          .getActionTypes(instance.kindId)
+          .some((row) => row.namespacedId === actionType);
+        if (!known) {
+          throw new Error(`Unknown action type: ${actionType}`);
+        }
         const approval = this.approvals.request({
           workspaceId: instance.workspaceId,
           instanceId: instance.id,
           kindId: instance.kindId,
-          actionType: namespaceActionTypeId(instance.kindId, actionTypeId),
+          actionType,
           summary,
           draft,
         });

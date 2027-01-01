@@ -1,26 +1,31 @@
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import type { PackToolContext, PackToolDefinition } from '../../../core/sdk';
+import type {
+  OutboundMailDraft,
+  PackToolContext,
+  PackToolDefinition,
+  PackToolServices,
+} from '../../../core/sdk';
 import { getPullState } from '../search-console/rankings-store';
 import { diffLatestLinkSnapshots } from './links-diff';
 import { recordQualifiedDirectory } from './directory-qualify';
 import { recordUnlinkedMention } from './mentions-find';
-import { requestDirectorySubmissionApproval } from './directory-submit';
 import type { DirectorySubmissionDraft } from './types';
-import { requestSeoOutreachApproval } from './outreach-draft';
 import { runLinksSnapshot } from './links-snapshot';
 import {
   SEO_DIRECTORY_SUBMISSION_ACTION,
   SEO_OUTREACH_ACTION,
 } from './types';
 
-function instanceKindId(ctx: PackToolContext): string {
-  const instance = ctx.store.get('instances', ctx.instanceId);
-  return String(instance?.kindId ?? 'seo');
-}
-
-function namespacedAction(ctx: PackToolContext, localId: string): string {
-  return `${instanceKindId(ctx)}.${localId}`;
+function platformService<K extends keyof PackToolServices>(
+  ctx: PackToolContext,
+  name: K,
+): NonNullable<PackToolServices[K]> {
+  const service = ctx.services?.[name];
+  if (!service) {
+    throw new Error(`Platform service is not available: ${name}`);
+  }
+  return service;
 }
 
 async function resolveSearchConsoleProperty(
@@ -199,24 +204,25 @@ export const authorityTools: PackToolDefinition[] = [
       },
       required: ['to', 'subject', 'body', 'contactKind'],
     },
-    handler: async (ctx, input) =>
-      requestSeoOutreachApproval({
-        store: ctx.store,
-        events: ctx.events,
-        workspaceId: ctx.workspaceId,
-        instanceId: ctx.instanceId,
-        kindId: instanceKindId(ctx),
-        namespacedOutreachAction: namespacedAction(ctx, SEO_OUTREACH_ACTION),
-        draft: {
-          to: String(input.to),
-          subject: String(input.subject),
-          body: String(input.body),
-          contactKind:
-            String(input.contactKind) === 'follow_up' ? 'follow_up' : 'first',
-          summary:
-            typeof input.summary === 'string' ? input.summary : undefined,
-        },
-      }),
+    handler: async (ctx, input) => {
+      const draft: OutboundMailDraft = {
+        to: String(input.to),
+        subject: String(input.subject),
+        body: String(input.body),
+        contactKind:
+          String(input.contactKind) === 'follow_up' ? 'follow_up' : 'first',
+      };
+      platformService(ctx, 'checkOutboundMail')(draft);
+      const { approvalId } = platformService(ctx, 'requestApproval')({
+        actionTypeId: SEO_OUTREACH_ACTION,
+        summary:
+          typeof input.summary === 'string'
+            ? input.summary
+            : `Outreach to ${draft.to} (${draft.contactKind})`,
+        draft: { ...draft },
+      });
+      return { status: 'pending_approval', approvalId };
+    },
   },
   {
     name: 'directory_submit_draft',
@@ -256,18 +262,12 @@ export const authorityTools: PackToolDefinition[] = [
           ? (input.fields as DirectorySubmissionDraft['fields'])
           : [],
       };
-      return requestDirectorySubmissionApproval({
-        store: ctx.store,
-        events: ctx.events,
-        workspaceId: ctx.workspaceId,
-        instanceId: ctx.instanceId,
-        kindId: instanceKindId(ctx),
-        namespacedActionType: namespacedAction(
-          ctx,
-          SEO_DIRECTORY_SUBMISSION_ACTION,
-        ),
-        draft,
+      const { approvalId } = platformService(ctx, 'requestApproval')({
+        actionTypeId: SEO_DIRECTORY_SUBMISSION_ACTION,
+        summary: draft.summary,
+        draft: { ...draft },
       });
+      return { status: 'pending_approval', approvalId };
     },
   },
 ];

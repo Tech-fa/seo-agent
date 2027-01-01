@@ -52,11 +52,3 @@ export interface DirectorySubmissionDraft {
   fields: DirectoryFormFieldPlan[];
   submitSelector: string;
 }
-
-export interface OutreachDraftInput {
-  to: string;
-  subject: string;
-  body: string;
-  contactKind: 'first' | 'follow_up';
-  summary?: string;
-}
