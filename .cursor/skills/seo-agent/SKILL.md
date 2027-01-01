@@ -28,7 +28,7 @@ api/src/core/agents/       # registry, validation, namespacing, seed sync, GET /
 api/src/agents/<kind>/     # one pack per folder (index.ts exports default pack)
 api/src/load-agent-packs.ts  # runtime discovery (not under core — ESLint)
 api/test/packs/test-pack/  # contract test pack (every contribution type)
-api/scripts/backup.ts      # store.sqlite backup via SQLite backup API
+api/scripts/backup.ts      # store.sqlite backup via `VACUUM INTO`
 web/src/                   # Vue 3 console (no per-pack Vue)
 docs/platform-spec.md
 docs/work-items.json
@@ -257,7 +257,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 ## Operations (WI-3021, NFR-REL-03)
 
 - Spec: `docs/operations-spec.md`; manual reboot checklist `docs/verification/WI-3021.md`.
-- `LoopService` runs `maybeRunScheduledStoreBackup` each tick (`backup-scheduler.ts`); seeds ops fields via `writePlatformOperationsConfig` on start.
+- `LoopService` runs `StoreBackupScheduler.runIfDue` each tick (`backup-scheduler.ts`); seeds ops fields via `writePlatformOperationsConfig` on start.
 - `AgentSessionService.recheckSessionsAfterWake()` closes and reschedules sessions after sleep.
 
 ## SEO pack (WI-3022)

@@ -1,7 +1,6 @@
-import { existsSync } from 'node:fs';
-import { mkdtempSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { Test } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -46,5 +45,28 @@ describe('rotating error log (NFR-OBS-02)', () => {
     const logFile = logging.getLogFilePathForToday();
     expect(existsSync(join(appHome, 'logs'))).toBe(true);
     expect(existsSync(logFile)).toBe(true);
+  });
+
+  it('goes on when the log file cannot be written', async () => {
+    const logFileName = basename(app.get(LoggingService).getLogFilePathForToday());
+    process.env.APP_HOME = mkdtempSync(join(tmpdir(), 'agent-platform-test-'));
+    // A folder in the place of the log file.
+    mkdirSync(join(process.env.APP_HOME, 'logs', logFileName), { recursive: true });
+
+    const reported = new Promise((resolve) => {
+      jest.spyOn(console, 'error').mockImplementation((...args) => resolve(args));
+    });
+
+    const logging = new LoggingService();
+
+    expect(await reported).toEqual([
+      'Could not write to the log file:',
+      expect.objectContaining({ code: 'EISDIR' }),
+    ]);
+    logging.logError('still recorded');
+    expect(logging.getRecentErrors()).toEqual([
+      expect.objectContaining({ message: 'still recorded' }),
+    ]);
+    jest.restoreAllMocks();
   });
 });
