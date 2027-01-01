@@ -3,8 +3,6 @@ import type { AccountSummaryInput } from './property-match';
 import { AI_ASSISTANT_MEDIUM, AI_SOURCE_PATTERN } from './ai-assistants';
 import type { AiSourceClient, Ga4Client } from './types';
 
-const AI_REPORT_PAGE_ROWS = 100_000;
-
 /** Without a limit GA4 answers with 10,000 rows at most. It allows 250,000. */
 const REPORT_PAGE_ROWS = 100_000;
 
@@ -187,7 +185,7 @@ export function createGa4Client(connections: IConnectionsService): Ga4Client & A
                 'sessionSource',
                 'sessionMedium',
               ].map((dimensionName) => ({ dimension: { dimensionName } })),
-              limit: String(AI_REPORT_PAGE_ROWS),
+              limit: String(REPORT_PAGE_ROWS),
               offset: String(out.length),
             },
           }),
