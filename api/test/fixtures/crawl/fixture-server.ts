@@ -259,7 +259,7 @@ export async function startCrawlFixtureServer(
   };
 }
 
-export function createFixtureFetch(origin: string) {
+export function createFixtureFetch() {
   return async (url: string) => {
     let currentUrl = url;
     const redirectChain: string[] = [url];
