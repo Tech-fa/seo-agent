@@ -1,3 +1,5 @@
+import { losesCanonical } from './canonical';
+
 const ADDED_LINES_RE = /^\+(?!\+\+)(.*)$/gm;
 
 function addedLines(diff: string): string[] {
@@ -35,28 +37,8 @@ export function detectsNoindexAdded(diff: string): boolean {
 }
 
 export function detectsCanonicalRemovedOrChanged(diff: string): boolean {
-  const lowered = diff.toLowerCase();
-  if (lowered.includes('rel="canonical"') || lowered.includes("rel='canonical'")) {
-    if (/^-.*canonical/m.test(diff) && !/^\+.*canonical/m.test(diff)) {
-      return true;
-    }
-    if (
-      /^-.*canonical/m.test(diff) &&
-      /^\+.*canonical/m.test(diff) &&
-      !/^-.*canonical.*\n\+.*canonical/m.test(diff)
-    ) {
-      const removed = diff.split('\n').filter((l) => l.startsWith('-'));
-      const added = diff.split('\n').filter((l) => l.startsWith('+'));
-      const remCanon = removed.some((l) => /canonical/i.test(l));
-      const addCanon = added.some((l) => /canonical/i.test(l));
-      if (remCanon && addCanon) {
-        const remLine = removed.find((l) => /canonical/i.test(l)) ?? '';
-        const addLine = added.find((l) => /canonical/i.test(l)) ?? '';
-        if (remLine.trim() !== addLine.trim()) {
-          return true;
-        }
-      }
-    }
+  if (losesCanonical(diff)) {
+    return true;
   }
   if (
     diffTouchesPath(diff, 'next.config') ||
