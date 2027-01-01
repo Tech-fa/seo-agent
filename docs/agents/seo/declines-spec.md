@@ -16,19 +16,19 @@ The limits are the measurement thresholds of the agent, as in the ranking evalua
 | Reason | Rule |
 |---|---|
 | Clicks | The drop is over 25 percentage points more than the drop of the rest of the site |
-| Impressions | The same with 50 points, and clicks did not rise. Impressions vary more, and losing them costs less |
-| Position | Over 3 positions worse than the rest of the site, from position 20 or better, and clicks did not rise |
+| Impressions | The same with 50 points, and clicks did not rise by more than chance. Impressions vary more, and losing them costs less |
+| Position | Over 3 positions worse than the rest of the site, from position 20 or better, and clicks did not rise by more than chance |
 
 - **The rest of the site** is the page in the middle (the median) of all pages without a change since the start of the earlier period. One large page, or several that fall together, hardly move it. With fewer than five pages with enough data it is the sum of the other pages. When the rest grew, it counts as unchanged: a page that stayed the same lost nothing.
 - **Usual differences.** From five pages on, a drop must also be over twice the usual difference between pages of this site (three times for a position).
-- **Chance.** A drop in clicks or impressions must be over three times what chance does to a count. From 28 to 10 clicks is no decline, from 30 to 10 is. A page with about 10 clicks or fewer is never reported for clicks.
+- **Chance.** A drop in clicks or impressions, or a rise in clicks, must be over three times what chance does to a count. From 28 to 10 clicks is no decline, from 30 to 10 is. A page with about 10 clicks or fewer is never reported for clicks.
 - **Position** uses only the queries of both periods, each weighed by the smaller of its two impressions. Otherwise a page that starts to show for new queries at a low position would seem to fall.
 - **Spellings.** `/a`, `/a/` and `/a#part` are one page. Addresses with another query string are other pages.
 
 Not reported as a decline:
 
 - **Pages that changed recently:** a pushed change that is not complete, or one whose window touches the last period. The evaluator judges these, and a change that was just reverted needs time.
-- **Pages whose searches moved.** When other pages of the site won at least half of the loss on the same queries, the site did not lose it. They are named in `moved`, with the page that won most.
+- **Pages whose searches moved.** When other pages of the site won at least half of the loss on the same queries, the site did not lose it. They are named in `moved`, with the page that won most. A page that only fell in position kept its searches, so it is never called moved.
 
 ## Answer
 

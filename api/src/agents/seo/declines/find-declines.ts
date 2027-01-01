@@ -251,13 +251,18 @@ function positionTrend(pages: PageTotals[], minimum: number) {
   );
 }
 
+/** Whether two counts differ by more than chance does. */
+function exceedsChance(higher: number, lower: number): boolean {
+  return higher - lower > CHANCE_FACTOR * Math.sqrt(higher + lower);
+}
+
 /** Whether a page lost more than the others, than pages usually do, and than chance explains. */
 function isLoss({ before, now }: Comparison, trend: Trend, maxDropPercent: number): boolean {
   const expected = before * (1 - trend.worseBy / 100);
   return (
     percentDrop(before, now) - trend.worseBy >
       Math.max(maxDropPercent, USUAL_FACTOR * trend.usual) &&
-    expected - now > CHANCE_FACTOR * Math.sqrt(expected + now)
+    exceedsChance(expected, now)
   );
 }
 
@@ -327,8 +332,8 @@ function reasonsOf(
   if (isLoss(count('clicks'), trends.clicks(page), maxDrop)) {
     reasons.push('clicks');
   }
-  // A page that brings more visitors has no problem to solve.
-  if (page.now.clicks > page.before.clicks) {
+  // A page that brings more visitors has no problem to solve. One click more says nothing.
+  if (exceedsChance(page.now.clicks, page.before.clicks)) {
     return reasons;
   }
   if (isLoss(count('impressions'), trends.impressions(page), IMPRESSIONS_FACTOR * maxDrop)) {
@@ -384,7 +389,9 @@ export function findDeclines(params: {
   }
   const moved = new Map<PageTotals, string>();
   for (const { page, reasons } of fell) {
-    const to = movedTo(page, reasons.includes('clicks') ? 'clicks' : 'impressions', pagesOfQuery);
+    const metric = reasons.find((reason) => reason !== 'position');
+    // A page that only fell in position kept its searches.
+    const to = metric ? movedTo(page, metric, pagesOfQuery) : null;
     if (to !== null) {
       moved.set(page, to);
     }

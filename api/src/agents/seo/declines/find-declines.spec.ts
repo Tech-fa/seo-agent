@@ -220,8 +220,12 @@ describe('findDeclines', () => {
 
     it('do not matter, like position, when the page brings more visitors', () => {
       expect(reasons(page([100, 180], [5000, 1000]))).toBeUndefined();
-      expect(reasons(['/a', 'a', [100, 1000, 3], [101, 1000, 9]])).toBeUndefined();
-      expect(reasons(['/a', 'a', [100, 1000, 3], [100, 1000, 9]])).toEqual(['position']);
+      expect(reasons(['/a', 'a', [100, 1000, 3], [150, 1000, 9]])).toBeUndefined();
+    });
+
+    it('matter, like position, when clicks rose by no more than chance', () => {
+      expect(reasons(page([0, 1], [5000, 1000]))).toEqual(['impressions']);
+      expect(reasons(['/a', 'a', [100, 1000, 3], [101, 1000, 9]])).toEqual(['position']);
     });
 
     it('of the few other pages are ignored when they are too few', () => {
@@ -310,6 +314,11 @@ describe('findDeclines', () => {
       expect(names(won(79))).toEqual(['/a']);
       expect(won(80).moved).toEqual([{ page: '/a', to: '/b' }]);
       expect(won(200, 'other').moved).toEqual([]);
+    });
+
+    it('do not hide a page that only fell in position', () => {
+      const result = find([STEADY, ['/a', 'a', [50, 1000, 4], [50, 1100, 12]], ['/a', 'b', [0, 100, 4], [0, 90, 12]], ['/b', 'b', [0, 10], [0, 11]]]);
+      expect(result).toMatchObject({ declines: [{ page: '/a', reasons: ['position'] }], moved: [] });
     });
 
     it('do not count for more than was lost on a query', () => {
