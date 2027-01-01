@@ -5,6 +5,8 @@ Pack implementation lives under `api/src/agents/seo/crawl/`.
 ## Behaviour
 
 - Starts at the instance profile `domain` (normalized to `https://` when scheme omitted).
+- The home page decides which host is crawled. When it redirects to the same domain with or without `www`, the crawl uses the host it ends on, with the `robots.txt` and sitemap of that host. Links and sitemap addresses that still name the form in the profile are read on that host.
+- When the home page redirects to another domain (a subdomain too), the crawl stops: one high `wrong-domain` finding, no pages, AI crawler access Unknown. Findings that were open stay open, because nothing was checked. `acceptedHosts` does not change this.
 - Fetches `robots.txt` and honours `Disallow` / `Allow` for `AgentPlatform-SEO-Crawler/1.0`.
 - Reads `Sitemap` directives from `robots.txt`, and tries `/sitemap.xml` when there are none or they give no address; supports sitemap indexes.
 - Discovers URLs from sitemaps and by following internal links on the same host, up to **5,000** URLs.
@@ -35,7 +37,7 @@ The crawl compares every address the site gives for itself with the domain in th
 - The wrong `www` form, `http` on an `https` site, and a host only the developer can reach (`localhost`, `.local`, `.test`, a private IP address; always `high`) are reported in all these places. `sameAs` and the `schema.org` vocabulary are never read.
 - One `wrong-domain` finding per wrong host, with a count and per place a count and one example. For another host that exists, only the addresses that should be the site's own are counted. It is `high` when DNS says the host does not exist, else `medium`. A DNS failure is never read as "does not exist".
 - It is a recommendation when a canonical, the sitemap or `robots.txt` is among the places; `evidence.next` says what the owner has to correct and what the agent may correct.
-- `www-redirect`: the other `www` form has to redirect to the chosen one in a single step. Always a recommendation. It is not checked when the home page could not be read or is on another host.
+- `www-redirect`: the other `www` form has to redirect to the chosen one in a single step. Always a recommendation. It is not checked when the home page could not be read.
 - `seo.crawl_run` answers with one line per problem in `domainProblems`, which the crawl task reports to the owner.
 - The owner accepts a host with the setting `acceptedHosts`. The next crawl then marks its finding as fixed. The site's own host cannot be accepted, and `*` is not supported.
 - Limits: pages on another host are not crawled; at most 200 addresses per page and 200 hosts per crawl are looked up; an organization's old domain on a single inner page is not reported; a host that exists but shows an error or a parking page counts as existing.
@@ -43,4 +45,4 @@ The crawl compares every address the site gives for itself with the domain in th
 ## Verification
 
 - Integration: `api/test/crawl.int-spec.ts` (fixture HTTP site under `api/test/fixtures/crawl/`) and `api/test/crawl-tools.int-spec.ts`.
-- Unit: `findings.spec.ts`, `wrong-domain.spec.ts` and `resolve-host.spec.ts` in `api/src/agents/seo/crawl/`.
+- Unit: `findings.spec.ts`, `crawl-host.spec.ts` (redirect of the home page), `wrong-domain.spec.ts` and `resolve-host.spec.ts` in `api/src/agents/seo/crawl/`.

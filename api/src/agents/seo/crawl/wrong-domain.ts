@@ -3,6 +3,9 @@ import type { AddressOwner, AddressPlace, FindingSeverity, PageFacts } from './t
 
 export type HostStatus = 'ok' | 'missing' | 'unknown';
 
+/** Where the request for the home page ended. */
+export type HomeAnswer = Pick<PageFacts, 'status' | 'finalUrl'>;
+
 export interface SitemapEntry {
   url: string;
   sitemap: string;
@@ -99,21 +102,18 @@ function parse(address: string, base: URL): URL | null {
   return /^https?:$/.test(url.protocol) ? url : null;
 }
 
-/** The home page was read, on the profile's host or its other `www` form. */
-export function isHomeOnSite(profile: URL, home: PageFacts | undefined): home is PageFacts {
-  const host = home?.status === 200 ? new URL(home.finalUrl).host : null;
-  return host !== null && (host === profile.host || host === otherWwwForm(profile.host));
+/** The same domain, with or without `www`. */
+export function isSameDomain(profile: URL, reached: URL): boolean {
+  return (
+    reached.hostname === profile.hostname || reached.hostname === otherWwwForm(profile.hostname)
+  );
 }
 
 /**
- * The address the site really has. A profile that only differs in `www`, or
- * that names `http` for an `https` site, is corrected by where its home page leads.
+ * The address the site should have. `reached` is where its home page leads, and
+ * corrects a profile that differs in `www` or names `http` for an `https` site.
  */
-export function findSiteOrigin(profile: URL, home: PageFacts | undefined): URL {
-  if (!isHomeOnSite(profile, home)) {
-    return new URL(profile.origin);
-  }
-  const reached = new URL(home.finalUrl);
+export function findSiteOrigin(profile: URL, reached: URL): URL {
   const isHttps = profile.protocol === 'https:' || reached.protocol === 'https:';
   return new URL(`${isHttps ? 'https:' : 'http:'}//${reached.host}`);
 }
@@ -121,7 +121,7 @@ export function findSiteOrigin(profile: URL, home: PageFacts | undefined): URL {
 /** Groups the addresses that are not on the site's own domain by host. */
 export function groupForeignAddresses(params: {
   site: URL;
-  home: PageFacts | undefined;
+  home: HomeAnswer | null;
   pages: PageFacts[];
   sitemapEntries: SitemapEntry[];
   robotsSitemaps: string[];
@@ -295,30 +295,47 @@ export function wrongDomainFindings(
   });
 }
 
-/** The profile names a host whose home page leads to another one. */
+function redirectFinding(
+  profile: URL,
+  reached: URL,
+  severity: FindingSeverity,
+  effect = '',
+): DomainFinding {
+  return {
+    category: 'wrong-domain',
+    severity,
+    url: `${profile.origin}/`,
+    evidence: {
+      summary: `The profile says the site is at ${profile.host}, but its home page redirects to ${reached.host}.${effect}`,
+      host: reached.host,
+      next: 'Ask the owner which domain is right, then correct the domain in the profile.',
+    },
+    detail: 'profile',
+    recommendation: true,
+  };
+}
+
+/** The profile names the other `www` form of the host that the home page leads to. */
 export function profileDomainFinding(
   profile: URL,
-  home: PageFacts | undefined,
+  home: HomeAnswer | null,
   acceptedHosts: Set<string>,
 ): DomainFinding[] {
   const reached = home?.status === 200 ? new URL(home.finalUrl) : null;
   if (!reached || reached.host === profile.host || acceptedHosts.has(hostOf(reached))) {
     return [];
   }
-  return [
-    {
-      category: 'wrong-domain',
-      severity: 'medium',
-      url: `${profile.origin}/`,
-      evidence: {
-        summary: `The profile says the site is at ${profile.host}, but its home page redirects to ${reached.host}.`,
-        host: reached.host,
-        next: 'Ask the owner which domain is right, then correct the domain in the profile. Until then the crawl follows only links to the host in the profile.',
-      },
-      detail: 'profile',
-      recommendation: true,
-    },
-  ];
+  return [redirectFinding(profile, reached, 'medium')];
+}
+
+/** The crawl stopped. Reported for an accepted host too, or the owner would think all is well. */
+export function otherDomainFinding(profile: URL, reached: URL): DomainFinding {
+  return redirectFinding(
+    profile,
+    reached,
+    'high',
+    ' That is another domain, so the crawl stopped and did not check the site.',
+  );
 }
 
 /** `example.com` or `example.co.uk`, where visitors also try the `www` form. */

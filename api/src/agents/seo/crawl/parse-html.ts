@@ -33,6 +33,22 @@ export function isInternalUrl(url: string, originHost: string): boolean {
   }
 }
 
+/**
+ * The address on the site's own host, or null when it is on another site.
+ * `redirectingHost` is the other `www` form, which leads to the same pages.
+ */
+export function toSiteUrl(
+  url: string,
+  originHost: string,
+  redirectingHost?: string,
+): string | null {
+  const address = new URL(url);
+  if (address.hostname === redirectingHost) {
+    address.hostname = originHost;
+  }
+  return isInternalUrl(address.href, originHost) ? address.href : null;
+}
+
 export function parseHtmlPage(params: {
   url: string;
   finalUrl: string;
@@ -41,6 +57,7 @@ export function parseHtmlPage(params: {
   headers: Record<string, string>;
   html: string;
   originHost: string;
+  redirectingHost?: string;
   fetchedAt: string;
   renderedInChrome: boolean;
 }): PageFacts {
@@ -81,11 +98,13 @@ export function parseHtmlPage(params: {
       return;
     }
     const normalized = normalizeUrl(href, base);
-    if (!normalized || !isInternalUrl(normalized, params.originHost)) {
+    const internal =
+      normalized && toSiteUrl(normalized, params.originHost, params.redirectingHost);
+    if (!internal) {
       return;
     }
     internalLinks.push({
-      href: normalized,
+      href: internal,
       anchor: $(el).text().trim(),
     });
   });
