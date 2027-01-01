@@ -55,7 +55,7 @@ Core modules (spec §7): `store`, `workspaces`, `agents`, `instances`, `tasks`, 
 - `PermissionPolicy` allows in-workspace edits; denies git commit/push/reset/rebase/checkout/switch/branch delete/clean, rm of tracked paths, and paths outside the workspace. Decisions → `session.permission_decision` events.
 - Restarts: backoff 10 s / 60 s / 300 s; fourth failure in an hour → instance `waiting` / `session_unstable`. Failed pass → `run.failed` / `session_exited`.
 - Transcripts: `transcripts` collection via `TranscriptService` (per update, `instanceId`, `runId`, `recordedAt`).
-- Tests: `api/test/fake-acp-agent.js` + `session-manager.spec.ts`, `permission-policy.spec.ts`, `transcript.spec.ts`.
+- Tests: `api/test/fake-acp-agent.mjs` + `session-manager.spec.ts`, `permission-policy.spec.ts`, `transcript.spec.ts`.
 - Spike: `api/scripts/acp-spike.ts`; notes `docs/acp-notes.md`; spec `docs/agent-session-spec.md`; manual `docs/verification/WI-3006.md`.
 - **Conversation (WI-3008):** `GET /api/instances/:id/stream` (SSE + `Last-Event-ID`), `GET .../transcript`, `POST .../messages` (`cancelPass`, queue max 20). `InstanceStreamHub`, `messages.service.ts`, `stream.controller.ts`. Console `web/src/components/ConversationPanel.vue` (DOMPurify markdown, queue). Tests: `stream.controller.spec.ts`, `messages.service.spec.ts`, `ConversationPanel.spec.ts`.
 
@@ -220,7 +220,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 - **Kinds:** Documents in `agent_kinds` with `source: 'data'` (no `api/src/agents/<kind>` folder). Loaded at startup beside code packs; validated in `data-defined.validator.ts`; synthetic pack in `data-defined.pack.ts` (default evaluator: live on push, verdict keep; no custom guard weakeners).
 - **Tools:** Data-defined tasks may use platform builtins plus pack tools marked `shareable` (`api/src/core/sdk/pack-types.ts`). Catalog: `GET /api/agents/shareable-tools`.
-- **API:** `POST /api/agents` (create), `PATCH /api/agents/:kindId` (edit or enable/disable), `POST /api/agents/import`, `GET /api/agents/:kindId/export`. After writes, tool registry reloads via `ModuleRef` + lazy `require` in `agents.controller.ts` (avoids agents↔tools↔instances import cycle).
+- **API:** `POST /api/agents` (create), `PATCH /api/agents/:kindId` (edit or enable/disable), `POST /api/agents/import`, `GET /api/agents/:kindId/export`. After writes, tool registry reloads via `ModuleRef` in `agents.controller.ts`. The platform modules import each other (agents↔tools↔instances), so inject across them with `forwardRef`; `api/test/module-load-order.spec.ts` checks it.
 - **Git:** `git.propose` platform tool (`createGitTools` → full `GitService` guard/build/commit/push flow).
 - **Console:** `web/src/views/agents/` — list, **New agent**, editor with shareable tool picker (`AgentEditor.vue`).
 - **Example:** `docs/agents/examples/docs-keeper.json`; spec `docs/agents/data-defined-spec.md`.
