@@ -4,36 +4,23 @@ import { hostFromDomainValue } from '../search-console/property-match';
 import { normalizeLandingPath } from '../experience/path-normalize';
 import {
   analyticsPullWindow,
-  storeAnalyticsRows,
+  replaceAnalyticsRows,
 } from './analytics-store';
 import type { Ga4Client, Ga4ReportRow } from './types';
 
+type LandingPageRows = Awaited<ReturnType<Ga4Client['runLandingPageReport']>>;
+
+/** One row per page and day. Address variants of a page are added up. */
 function mergeReportRows(
-  organic: Awaited<ReturnType<Ga4Client['runLandingPageReport']>>,
-  total: Awaited<ReturnType<Ga4Client['runLandingPageReport']>>,
+  organic: LandingPageRows,
+  total: LandingPageRows,
   siteHost: string,
 ): Ga4ReportRow[] {
   const byKey = new Map<string, Ga4ReportRow>();
-
-  for (const row of total) {
+  const sumFor = (row: LandingPageRows[number]): Ga4ReportRow => {
     const path = normalizeLandingPath(row.landingPagePlusQueryString, siteHost);
     const key = `${path}\n${row.date}`;
-    byKey.set(key, {
-      path,
-      date: row.date,
-      sessionsTotal: row.sessions,
-      engagedSessionsTotal: row.engagedSessions,
-      keyEventsTotal: row.keyEvents,
-      sessionsOrganic: 0,
-      engagedSessionsOrganic: 0,
-      keyEventsOrganic: 0,
-    });
-  }
-
-  for (const row of organic) {
-    const path = normalizeLandingPath(row.landingPagePlusQueryString, siteHost);
-    const key = `${path}\n${row.date}`;
-    const existing = byKey.get(key) ?? {
+    const sum = byKey.get(key) ?? {
       path,
       date: row.date,
       sessionsTotal: 0,
@@ -43,12 +30,22 @@ function mergeReportRows(
       engagedSessionsOrganic: 0,
       keyEventsOrganic: 0,
     };
-    existing.sessionsOrganic = row.sessions;
-    existing.engagedSessionsOrganic = row.engagedSessions;
-    existing.keyEventsOrganic = row.keyEvents;
-    byKey.set(key, existing);
-  }
+    byKey.set(key, sum);
+    return sum;
+  };
 
+  for (const row of total) {
+    const sum = sumFor(row);
+    sum.sessionsTotal += row.sessions;
+    sum.engagedSessionsTotal += row.engagedSessions;
+    sum.keyEventsTotal += row.keyEvents;
+  }
+  for (const row of organic) {
+    const sum = sumFor(row);
+    sum.sessionsOrganic += row.sessions;
+    sum.engagedSessionsOrganic += row.engagedSessions;
+    sum.keyEventsOrganic += row.keyEvents;
+  }
   return [...byKey.values()];
 }
 
@@ -84,12 +81,15 @@ export async function pullGa4Analytics(
   ]);
 
   const merged = mergeReportRows(organic, total, siteHost);
-  storeAnalyticsRows(
-    store,
-    input.instanceId,
-    input.workspaceId,
-    merged,
-    dataThrough,
-  );
+  // No rows at all points to a wrong property or lost access, so keep what is stored.
+  if (merged.length > 0) {
+    replaceAnalyticsRows(store, {
+      instanceId: input.instanceId,
+      workspaceId: input.workspaceId,
+      startDate,
+      dataThrough,
+      rows: merged,
+    });
+  }
   return { rowCount: merged.length, dataThrough };
 }

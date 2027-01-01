@@ -11,6 +11,9 @@ export function normalizePageUrl(raw: string): string {
   return `${url.origin}${url.pathname}`;
 }
 
+/** GA4's name for sessions without a landing page. They are not visits to the home page. */
+export const LANDING_PAGE_NOT_SET = '(not set)';
+
 /** Normalise GA4 `landingPagePlusQueryString` to a path (leading slash, no trailing slash except /). */
 export function normalizeLandingPath(
   landingPagePlusQueryString: string,
@@ -18,15 +21,15 @@ export function normalizeLandingPath(
 ): string {
   const host = siteHost.toLowerCase();
   const trimmed = landingPagePlusQueryString.trim();
-  if (!trimmed || trimmed === '(not set)') {
-    return '/';
-  }
-  if (trimmed.includes('://')) {
-    return new URL(normalizePageUrl(trimmed)).pathname || '/';
+  if (!trimmed || trimmed === LANDING_PAGE_NOT_SET) {
+    return LANDING_PAGE_NOT_SET;
   }
   const pathPart = trimmed.split('?')[0] ?? trimmed;
   const path = pathPart.startsWith('/') ? pathPart : `/${pathPart}`;
   try {
+    if (/^https?:\/\//i.test(trimmed)) {
+      return new URL(normalizePageUrl(trimmed)).pathname || '/';
+    }
     return new URL(normalizePageUrl(`https://${host}${path}`)).pathname || '/';
   } catch {
     return '/';

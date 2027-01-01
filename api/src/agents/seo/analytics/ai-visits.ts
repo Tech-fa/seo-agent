@@ -28,8 +28,6 @@ export const SEO_AI_VISIT_PAGES_COLLECTION = 'seo_ai_visit_pages' as const;
 const TOP_PAGES = 100;
 export const AI_VISITS_WINDOW_DAYS = 28;
 
-const NOT_SET = '(not set)';
-
 interface AiVisitDay {
   page: string;
   assistant: string;
@@ -96,12 +94,10 @@ export async function pullAiVisits(
     (await client.runAiSourceReport({ property, startDate, endDate: through })).flatMap(
       (row): AiVisitDay[] => {
         const assistant = assistantFor(row.source, row.medium);
-        const page = row.landingPagePlusQueryString.trim();
         return assistant
           ? [
               {
-                // Without a landing page it is not a visit to the home page.
-                page: page && page !== NOT_SET ? normalizeLandingPath(page, siteHost) : NOT_SET,
+                page: normalizeLandingPath(row.landingPagePlusQueryString, siteHost),
                 assistant,
                 date: row.date,
                 sessions: row.sessions,

@@ -3,7 +3,8 @@ import type { AccountSummaryInput } from './property-match';
 import { AI_ASSISTANT_MEDIUM, AI_SOURCE_PATTERN } from './ai-assistants';
 import type { AiSourceClient, Ga4Client } from './types';
 
-const AI_REPORT_PAGE_ROWS = 100_000;
+/** Without a limit GA4 answers with 10,000 rows at most. It allows 250,000. */
+const REPORT_PAGE_ROWS = 100_000;
 
 function parseAccountSummaries(data: unknown): AccountSummaryInput[] {
   const root = data && typeof data === 'object' ? (data as Record<string, unknown>) : {};
@@ -86,37 +87,53 @@ export function createGa4Client(connections: IConnectionsService): Ga4Client & A
           }
         : undefined;
 
-      const res = await connections.request(() =>
-        data.properties.runReport({
-          property,
-          requestBody: {
-            dateRanges: [{ startDate, endDate }],
-            dimensions: [
-              { name: 'date' },
-              { name: 'landingPagePlusQueryString' },
-            ],
-            metrics: [
-              { name: 'sessions' },
-              { name: 'engagedSessions' },
-              { name: 'keyEvents' },
-            ],
-            dimensionFilter,
-          },
-        }),
-      );
-
-      const rows = res.data.rows ?? [];
-      return rows.map((row) => {
-        const dims = row.dimensionValues ?? [];
-        const metrics = row.metricValues ?? [];
-        return {
-          date: formatGa4Date(dims[0]?.value ?? ''),
-          landingPagePlusQueryString: dims[1]?.value ?? '/',
-          sessions: Number(metrics[0]?.value ?? 0),
-          engagedSessions: Number(metrics[1]?.value ?? 0),
-          keyEvents: Number(metrics[2]?.value ?? 0),
-        };
-      });
+      const out: Awaited<ReturnType<Ga4Client['runLandingPageReport']>> = [];
+      for (;;) {
+        const res = await connections.request(() =>
+          data.properties.runReport({
+            property,
+            requestBody: {
+              dateRanges: [{ startDate, endDate }],
+              dimensions: [
+                { name: 'date' },
+                { name: 'landingPagePlusQueryString' },
+              ],
+              metrics: [
+                { name: 'sessions' },
+                { name: 'engagedSessions' },
+                { name: 'keyEvents' },
+              ],
+              dimensionFilter,
+              // A fixed order, so that no row is missed between two pages. Newest
+              // days first, because views show the rows that were stored first.
+              orderBys: [
+                { dimension: { dimensionName: 'date' }, desc: true },
+                { dimension: { dimensionName: 'landingPagePlusQueryString' } },
+              ],
+              limit: String(REPORT_PAGE_ROWS),
+              offset: String(out.length),
+            },
+          }),
+        );
+        const rows = res.data.rows ?? [];
+        for (const { dimensionValues: dims = [], metricValues: metrics = [] } of rows) {
+          out.push({
+            date: formatGa4Date(dims[0]?.value ?? ''),
+            landingPagePlusQueryString: dims[1]?.value ?? '',
+            sessions: Number(metrics[0]?.value ?? 0),
+            engagedSessions: Number(metrics[1]?.value ?? 0),
+            keyEvents: Number(metrics[2]?.value ?? 0),
+          });
+        }
+        if (out.length >= (res.data.rowCount ?? 0)) {
+          return out;
+        }
+        if (rows.length === 0) {
+          throw new Error(
+            `GA4 sent ${out.length} of ${res.data.rowCount} landing page rows`,
+          );
+        }
+      }
     },
 
     async runAiSourceReport({ property, startDate, endDate }) {
@@ -168,7 +185,7 @@ export function createGa4Client(connections: IConnectionsService): Ga4Client & A
                 'sessionSource',
                 'sessionMedium',
               ].map((dimensionName) => ({ dimension: { dimensionName } })),
-              limit: String(AI_REPORT_PAGE_ROWS),
+              limit: String(REPORT_PAGE_ROWS),
               offset: String(out.length),
             },
           }),
