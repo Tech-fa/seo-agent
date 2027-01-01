@@ -361,7 +361,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **SDK:** `PackToolContext` includes `profile` and optional `services.browser` (wired from `ToolsService`).
 - **Spec:** `docs/agents/seo/crawl-spec.md`; fixture site `api/test/fixtures/crawl/fixture-server.ts`; tests `api/test/crawl.int-spec.ts`, `api/src/agents/seo/crawl/findings.spec.ts`.
 - **Gotcha:** Integration tests pass `politeness: { requestsPerSecond: 500 }` — production uses spec defaults only.
-- **Guard:** `api/src/agents/seo/guard/` — diff inspectors for robots, noindex, canonicals, redirects (HTML, Vite/Vue, Next/Nuxt/Astro, Netlify `_redirects`, `vercel.json`, nginx), sitemap removals, outside-source paths, and URL changes when `seo_rankings` shows 90-day impressions. Git passes `instanceProfile`, and `rankingsOfPage(page, since)` to read the ranking rows of one page, via extended `PackGuardContext`.
+- **Guard:** `api/src/agents/seo/guard/` — diff inspectors for robots, noindex, canonicals, redirects (HTML, Vite/Vue, Next/Nuxt/Astro, Netlify `_redirects`, `vercel.json`, nginx), sitemap removals, outside-source paths, and URL changes of a page with impressions in the last 90 days (page totals, or query rows when there are none; compared by path on the site's host, with or without `www`). Git passes `instanceProfile`, and `searchData` (store and instance id) in `guardSupplement`, via extended `PackGuardContext`.
 - **Fixtures:** `api/test/fixtures/sites/static` and `spa` (small git repos for manual discovery in `docs/verification/WI-3022.md`).
 - **Tests:** `api/src/agents/seo/*.spec.ts` (pack, guard, safety, discovery, headline).
 
@@ -380,6 +380,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- SE-176: The guard for changed page URLs compares the whole addresses of Search Console by host and path, and uses page totals, so it also protects pages whose queries Google does not name.
 - SE-167: A `newPage` change may add one page file that the profile does not list, next to a known page and of the same type. Pack guard rules get `changeKind`, also when an approved draft is applied (`guardSupplement.proposeChangeKind` is only set during a pass).
 - SE-170: The crawl follows a home page to the other `www` form (host, `robots.txt`, sitemap), and stops with a high `wrong-domain` finding when it leads to another domain. Earlier findings then stay open.
 - SE-169: The guard for changed page URLs reads the last 90 days of the page instead of the oldest 50,000 rows, and a test with more than 100,000 old rows covers the on-page, new-page and experience reads.

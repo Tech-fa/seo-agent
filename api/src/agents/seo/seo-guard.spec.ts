@@ -1,10 +1,14 @@
 import type { PackGuardContext } from '../../core/sdk';
+import { SqliteStore } from '../../core/store/sqlite-store';
+import { StoreService } from '../../core/store/store.service';
 import { exampleDiscoveryProfile } from './discovery';
 import {
   inspectSeoGuard,
   SEO_GUARD_RULE_IDS,
   seoGuardAllowsChange,
 } from './guard';
+import { addDays, formatIsoDate } from './search-console/dates';
+import { storeTotals } from './search-console/totals';
 
 function ctx(
   diff: string,
@@ -73,20 +77,6 @@ describe('seo guard (AC-2)', () => {
         }),
       )?.ruleId,
     ).toBe(SEO_GUARD_RULE_IDS.outsideSources);
-
-    const rankingsOfPage = (page: string) => (page === '/about' ? [{ impressions: 50 }] : []);
-    const urlProfile = exampleDiscoveryProfile();
-    urlProfile.pages = [{ path: '/about', sourceFiles: ['src/main.ts'] }];
-    urlProfile.sources.titles = ['src/main.ts'];
-    expect(
-      inspectSeoGuard(
-        ctx("--- a/src/main.ts\n+++ b/src/main.ts\n-  { path: '/about', component: About,\n+  { path: '/about-us', component: About,", {
-          entries: [{ path: 'src/main.ts', change: 'modified' }],
-          instanceProfile: { seoDiscovery: { value: urlProfile } },
-          guardSupplement: { rankingsOfPage },
-        }),
-      )?.ruleId,
-    ).toBe(SEO_GUARD_RULE_IDS.urlImpressions);
   });
 
   it('allows safe on-page edits and new pages', () => {
@@ -114,5 +104,99 @@ describe('seo guard (AC-2)', () => {
     for (const [diff, path] of cases) {
       expect(seoGuardAllowsChange(withNew(diff, path))).toBe(true);
     }
+  });
+});
+
+describe('the guard for changed page URLs', () => {
+  const daysAgo = (days: number): string => formatIsoDate(addDays(new Date(), -days));
+  let sqlite: SqliteStore;
+  let store: StoreService;
+
+  beforeEach(() => {
+    sqlite = new SqliteStore(':memory:');
+    store = new StoreService();
+    store.attachForTests(sqlite);
+  });
+
+  afterEach(() => sqlite.close());
+
+  const putQueryRow = (page: string, date = daysAgo(10), instanceId = 'i'): void => {
+    store.put('seo_rankings', { workspaceId: 'w', instanceId, page, query: 'q', date, impressions: 50 });
+  };
+  const putPageTotal = (page: string, date: string): void => {
+    const figures = { clicks: 0, impressions: 50, ctr: 0, position: 8 };
+    storeTotals(store, {
+      instanceId: 'i', workspaceId: 'w', property: 'sc-domain:example.com', startDate: daysAgo(480),
+      pageRows: [{ keys: [page, date], ...figures }],
+      siteRows: [{ keys: [date], ...figures }],
+    });
+  };
+  /** The site is https://example.com. */
+  const refusedRule = (path = '/about'): string | undefined => {
+    const profile = exampleDiscoveryProfile();
+    profile.pages = [{ path, sourceFiles: ['src/main.ts'] }];
+    profile.sources.titles = ['src/main.ts'];
+    return inspectSeoGuard(
+      ctx(`--- a/src/main.ts\n+++ b/src/main.ts\n-  { path: '${path}' },\n+  { path: '/moved' },`, {
+        entries: [{ path: 'src/main.ts', change: 'modified' }],
+        instanceProfile: { seoDiscovery: { value: profile } },
+        guardSupplement: { searchData: { store, instanceId: 'i' } },
+      }),
+    )?.ruleId;
+  };
+
+  it('refuses for a page that Search Console names by its whole address', () => {
+    putQueryRow('https://example.com/about');
+    expect(refusedRule()).toBe(SEO_GUARD_RULE_IDS.urlImpressions);
+  });
+
+  it('refuses when only the stored address ends with a slash', () => {
+    putQueryRow('https://example.com/about/');
+    expect(refusedRule('/about')).toBe(SEO_GUARD_RULE_IDS.urlImpressions);
+  });
+
+  it('refuses when only the path in the profile ends with a slash', () => {
+    putQueryRow('https://example.com/about');
+    expect(refusedRule('/about/')).toBe(SEO_GUARD_RULE_IDS.urlImpressions);
+  });
+
+  it('refuses for the home page', () => {
+    putQueryRow('https://example.com/');
+    expect(refusedRule('/')).toBe(SEO_GUARD_RULE_IDS.urlImpressions);
+  });
+
+  it('refuses for the www form of the host', () => {
+    putQueryRow('https://www.example.com/about');
+    expect(refusedRule()).toBe(SEO_GUARD_RULE_IDS.urlImpressions);
+  });
+
+  it('refuses for a page whose queries Google does not name', () => {
+    putPageTotal('https://example.com/about', daysAgo(10));
+    expect(refusedRule()).toBe(SEO_GUARD_RULE_IDS.urlImpressions);
+  });
+
+  it('allows it for the same path on another host', () => {
+    putQueryRow('https://blog.example.com/about');
+    expect(refusedRule()).toBeUndefined();
+  });
+
+  it('allows it when only another page has impressions', () => {
+    putQueryRow('https://example.com/about/team');
+    expect(refusedRule()).toBeUndefined();
+  });
+
+  it('allows it when the query rows are older than 90 days', () => {
+    putQueryRow('https://example.com/about', daysAgo(91));
+    expect(refusedRule()).toBeUndefined();
+  });
+
+  it('allows it when the page totals are older than 90 days', () => {
+    putPageTotal('https://example.com/about', daysAgo(91));
+    expect(refusedRule()).toBeUndefined();
+  });
+
+  it('does not read the rows of another agent', () => {
+    putQueryRow('https://example.com/about', daysAgo(10), 'other');
+    expect(refusedRule()).toBeUndefined();
   });
 });
