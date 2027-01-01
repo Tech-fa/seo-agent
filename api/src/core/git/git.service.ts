@@ -11,6 +11,7 @@ import {
   collectLatestCommitDiff,
   collectWorkingTreeDiff,
   mergeProposeTargets,
+  PATCH_OPTIONS,
 } from './diff-collect';
 import { defaultGitExec, type GitExecFn } from './git-exec';
 import type {
@@ -198,14 +199,14 @@ export class GitService implements IGitService {
 
   async propose(input: ProposeInput): Promise<ProposeOutcome> {
     const { workspacePath, publishBranch } = input;
-    const { entries, unifiedDiff } = await collectWorkingTreeDiff(
+    const { entries, unifiedDiff, diffProblem } = await collectWorkingTreeDiff(
       this.git,
       workspacePath,
     );
     const changedCount = entries.length;
     mergeProposeTargets(workspacePath, entries, input.targets);
 
-    if (entries.length === 0) {
+    if (entries.length === 0 && diffProblem === null) {
       return { ok: false, detail: 'no changes' };
     }
 
@@ -229,6 +230,7 @@ export class GitService implements IGitService {
         changeKind: input.changeKind,
         entries,
         unifiedDiff,
+        diffProblem,
         isRevert: input.isRevert ?? false,
         deletionAllowance: this.deletionAllowance(input.kindId, input.changeKind),
         packRules,
@@ -379,6 +381,7 @@ export class GitService implements IGitService {
   ): Promise<string> {
     const diff = await this.git(workspacePath, [
       'diff',
+      ...PATCH_OPTIONS,
       `${baseRef}...${headRef}`,
     ]);
     return diff.stdout;
@@ -437,6 +440,7 @@ export class GitService implements IGitService {
       changeKind: input.changeKind,
       entries: picked.entries,
       unifiedDiff: picked.unifiedDiff,
+      diffProblem: picked.diffProblem,
       isRevert: false,
       deletionAllowance: this.deletionAllowance(input.kindId, input.changeKind),
       packRules,
@@ -588,6 +592,7 @@ export class GitService implements IGitService {
       changeKind: 'revert',
       entries: reverted.entries,
       unifiedDiff: reverted.unifiedDiff,
+      diffProblem: reverted.diffProblem,
       isRevert: true,
       deletionAllowance: Number.MAX_SAFE_INTEGER,
       packRules: this.agents.getGuardRules(input.kindId),

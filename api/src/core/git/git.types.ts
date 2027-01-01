@@ -33,6 +33,13 @@ export interface DiffEntry {
   change: DiffChangeType;
 }
 
+export interface CollectedDiff {
+  entries: DiffEntry[];
+  unifiedDiff: string;
+  /** Why `unifiedDiff` does not show the whole change, or null when it does. */
+  diffProblem: string | null;
+}
+
 export interface GuardRefusal {
   ruleId: string;
   message: string;

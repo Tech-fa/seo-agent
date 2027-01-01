@@ -13,6 +13,7 @@ export interface RunGuardInput {
   changeKind: string;
   entries: DiffEntry[];
   unifiedDiff: string;
+  diffProblem: string | null;
   isRevert: boolean;
   deletionAllowance: number;
   packRules: (PackGuardRule & { namespacedId: string })[];
@@ -47,6 +48,7 @@ export class GuardService {
       workspacePath: input.workspacePath,
       changeKind: input.changeKind,
       paths: input.entries,
+      diffProblem: input.diffProblem,
       isRevert: input.isRevert,
     };
 

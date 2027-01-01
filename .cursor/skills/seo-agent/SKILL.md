@@ -81,6 +81,7 @@ Core modules (spec §7): `store`, `workspaces`, `agents`, `instances`, `tasks`, 
 
 - **GitService** (`api/src/core/git/`): preflight, propose, applyDraft, revert, `patchGuardSettings`. Git via `git-exec.ts` (child_process argument arrays only; no `--force`; `git-exec.spec.ts` asserts safety).
 - **Guard:** platform rules in `guard/platform-rules.ts` plus pack `guardRules` (fail-closed); optional workspace extras; refusals restore the tree and record via `ChangesService` / `guard.refused` events.
+- **Diff text:** make every diff for the guard with `PATCH_OPTIONS` (`diff-collect.ts`). A diff that fails, is over 10 MB or hides a page as binary sets `diffProblem`, and `platform.readable-diff` refuses it. Never fall back to an empty diff.
 - **Tool:** `git.propose` in `api/src/core/tools/git-tools.ts` (pass context supplies workspace path, publish branch, build command, origin).
 - **SDK:** `api/src/core/sdk/guard-rule.ts` (`GuardRule.inspect`).
 - **Tests:** `preflight.spec.ts`, `guard.spec.ts`, `guard-rules.spec.ts`, `api/test/git.int-spec.ts`, `api/test/fixtures/git/repo-harness.ts`.
@@ -380,6 +381,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- SE-177: The guard refuses a change when the diff cannot be read, is over 10 MB or hides a page as binary (`-diff`, UTF-16), and makes the diff with fixed options whatever the git settings are.
 - SE-170: The crawl follows a home page to the other `www` form (host, `robots.txt`, sitemap), and stops with a high `wrong-domain` finding when it leads to another domain. Earlier findings then stay open.
 - SE-169: The guard for changed page URLs reads the last 90 days of the page instead of the oldest 50,000 rows, and a test with more than 100,000 old rows covers the on-page, new-page and experience reads.
 - SE-168: `npm run lint` applies the pack boundary. The rule compares full paths, so it works from every folder and knows `core/agents` from a pack.

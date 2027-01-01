@@ -1,7 +1,24 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { GitExecFn } from './git-exec';
-import type { DiffEntry } from './git.types';
+import { GitExecError, type GitExecFn } from './git-exec';
+import type { CollectedDiff, DiffEntry } from './git.types';
+
+/** The guard reads the diff as text, so the git settings of a person or repository must not change it. */
+const FIXED_OPTIONS = ['--no-color', '--no-relative', '--find-renames'];
+export const PATCH_OPTIONS = [
+  ...FIXED_OPTIONS,
+  '--no-ext-diff',
+  '--no-textconv',
+  '--unified=3',
+  '--inter-hunk-context=0',
+  '--src-prefix=a/',
+  '--dst-prefix=b/',
+  '--submodule=short',
+];
+
+/** Files that are never text. SVG is not here: it is text, and can hold links and scripts. */
+const BINARY_ASSET =
+  /\.(png|jpe?g|gif|webp|avif|ico|bmp|tiff?|heic|woff2?|ttf|otf|eot|pdf|mp4|webm|mov|mp3|ogg|wav)$/i;
 
 /** Include propose targets that exist on disk but git will not index (e.g. `.git/` segments). */
 export function mergeProposeTargets(
@@ -47,11 +64,46 @@ function withPlainPaths(git: GitExecFn): GitExecFn {
   return (cwd, args) => git(cwd, ['-c', 'core.quotepath=false', ...args]);
 }
 
+function describeFailure(error: unknown): string {
+  const reason = error instanceof GitExecError ? error.reason : String(error);
+  return `Cannot read the diff: ${reason}`;
+}
+
+/** The first file whose text the diff does not show: marked `-diff`, UTF-16, or not text at all. */
+function findHiddenFile(unifiedDiff: string): string | null {
+  // Lines of a file start with "+", "-" or a space, so only git itself writes these two.
+  for (const part of `\n${unifiedDiff}`.split('\ndiff --git ').slice(1)) {
+    // With the attribute `diff`, git prints UTF-16 as if it were text: every other byte is NUL.
+    if (!part.includes('\nBinary files ') && !part.includes('\0')) continue;
+    const names = part.split('\n', 1)[0]!.replace(/"$/, '');
+    if (!BINARY_ASSET.test(names)) {
+      return `Cannot check ${names.slice(names.lastIndexOf('b/') + 2)}: git does not show it as readable text. Save it as UTF-8, without the attribute -diff`;
+    }
+  }
+  return null;
+}
+
+/** A new file is not in `git diff HEAD`. */
+async function diffNewFile(git: GitExecFn, cwd: string, path: string): Promise<string> {
+  try {
+    const part = await git(cwd, ['diff', ...PATCH_OPTIONS, '--no-index', '--', '/dev/null', path]);
+    return part.stdout;
+  } catch (error: unknown) {
+    // Exit code 1 means the files differ, but also that git could not open one. Then it prints no diff.
+    if (error instanceof GitExecError && error.exitCode === 1 && error.stdout) {
+      return error.stdout;
+    }
+    throw error;
+  }
+}
+
 export async function collectWorkingTreeDiff(
   gitExec: GitExecFn,
   cwd: string,
-): Promise<{ entries: DiffEntry[]; unifiedDiff: string }> {
+): Promise<CollectedDiff> {
   const git = withPlainPaths(gitExec);
+  // Collecting goes on after a failure: the entries say which files to restore.
+  const failures: string[] = [];
   let statusOut = '';
   try {
     // Without --untracked-files=all a new folder is one "dir/" entry, and path
@@ -59,8 +111,8 @@ export async function collectWorkingTreeDiff(
     // Without -z, names with spaces or accents come quoted and match no path.
     const r = await git(cwd, ['status', '--porcelain', '--untracked-files=all', '-z']);
     statusOut = r.stdout;
-  } catch {
-    statusOut = '';
+  } catch (error: unknown) {
+    failures.push(describeFailure(error));
   }
 
   const entries: DiffEntry[] = [];
@@ -93,12 +145,12 @@ export async function collectWorkingTreeDiff(
     }
   }
 
-  let unifiedDiff = '';
+  const diffChunks: string[] = [];
   try {
-    const diff = await git(cwd, ['diff', 'HEAD']);
-    unifiedDiff = diff.stdout;
-  } catch {
-    unifiedDiff = '';
+    const diff = await git(cwd, ['diff', ...PATCH_OPTIONS, 'HEAD']);
+    diffChunks.push(diff.stdout);
+  } catch (error: unknown) {
+    failures.push(describeFailure(error));
   }
   try {
     const untracked = await git(cwd, [
@@ -113,39 +165,38 @@ export async function collectWorkingTreeDiff(
         entries.push({ path: line, change: 'added' });
       }
     }
-  } catch {
-    // ignore
+  } catch (error: unknown) {
+    failures.push(describeFailure(error));
   }
 
-  const diffChunks: string[] = unifiedDiff ? [unifiedDiff] : [];
   for (const entry of entries) {
     if (entry.change !== 'added') continue;
     try {
-      const part = await git(cwd, ['diff', '--no-index', '/dev/null', entry.path]);
-      diffChunks.push(part.stdout);
+      diffChunks.push(await diffNewFile(git, cwd, entry.path));
     } catch (error: unknown) {
-      const err = error as { stdout?: string };
-      if (err.stdout) diffChunks.push(err.stdout);
+      failures.push(describeFailure(error));
     }
   }
-  unifiedDiff = diffChunks.filter(Boolean).join('\n') || entries.map((e) => `${e.change}\t${e.path}`).join('\n');
+  const unifiedDiff = diffChunks.filter(Boolean).join('\n');
 
-  return { entries, unifiedDiff };
+  return { entries, unifiedDiff, diffProblem: failures[0] ?? findHiddenFile(unifiedDiff) };
 }
 
 export async function collectLatestCommitDiff(
   gitExec: GitExecFn,
   cwd: string,
-): Promise<{ entries: DiffEntry[]; unifiedDiff: string }> {
+): Promise<CollectedDiff> {
   const git = withPlainPaths(gitExec);
-  const parent = await git(cwd, ['rev-parse', 'HEAD^']);
-  const base = parent.stdout.trim();
-  const nameStatus = await git(cwd, ['diff', '--name-status', base, 'HEAD']);
   const entries: DiffEntry[] = [];
-  for (const line of nameStatus.stdout.split('\n')) {
-    const entry = parseNameStatusLine(line);
-    if (entry) entries.push(entry);
+  try {
+    const nameStatus = await git(cwd, ['diff', ...FIXED_OPTIONS, '--name-status', 'HEAD^', 'HEAD']);
+    for (const line of nameStatus.stdout.split('\n')) {
+      const entry = parseNameStatusLine(line);
+      if (entry) entries.push(entry);
+    }
+    const { stdout } = await git(cwd, ['diff', ...PATCH_OPTIONS, 'HEAD^', 'HEAD']);
+    return { entries, unifiedDiff: stdout, diffProblem: findHiddenFile(stdout) };
+  } catch (error: unknown) {
+    return { entries, unifiedDiff: '', diffProblem: describeFailure(error) };
   }
-  const unified = await git(cwd, ['diff', base, 'HEAD']);
-  return { entries, unifiedDiff: unified.stdout };
 }
