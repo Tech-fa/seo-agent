@@ -133,7 +133,7 @@ defineExpose({ applyStreamPayload });
 }
 .layout {
   display: grid;
-  grid-template-columns: 12rem 1fr;
+  grid-template-columns: 12rem minmax(0, 1fr);
   gap: 1rem;
 }
 .view-list {

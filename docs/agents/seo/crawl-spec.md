@@ -10,7 +10,7 @@ Pack implementation lives under `api/src/agents/seo/crawl/`.
 - Discovers URLs from sitemaps and by following internal links on the same host, up to **5,000** URLs.
 - Politeness: **4** concurrent fetches, **5** requests per second, custom user agent.
 - When initial HTML has no `<title>`, optionally re-fetches through the platform browser (`PackToolContext.services.browser`).
-- Per URL stores: status, redirect chain, canonical, meta robots, `X-Robots-Tag`, title, meta description, H1, headings, internal links (with anchor text), JSON-LD blocks, and the contact details the page shows.
+- Per URL stores: status, redirect chain, canonical, meta robots, `X-Robots-Tag`, title, meta description, H1, headings, internal links (with anchor text), JSON-LD blocks, lead actions (`tel:` and `mailto:` links, forms; see `lead-tracking-spec.md`), and the contact details the page shows.
 - Raises findings for duplicate/missing descriptions (200 pages), broken internal links, redirect chains over one hop, canonicals targeting non-200 URLs on the same host, and invalid JSON-LD (parse errors or missing required fields for common types in `schema-rules.ts`, for every value of `@type`).
 - Checks the site's own local business: recommended details, differences between pages, Google Business Profile link and reviews of itself. See `docs/agents/seo/local-business-spec.md`.
 - Guard-forbidden fix areas (`canonical`, `redirect`, `noindex`, `robots`, `status-code`) are stored as **recommendations** (`recommendation: true`).

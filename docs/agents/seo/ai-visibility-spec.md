@@ -19,6 +19,7 @@ Not listed: Googlebot and Bingbot (ordinary search crawlers) and CCBot (Common C
 - The daily GA4 job also asks for sessions and key events by date, landing page, session source and session medium. The first run reads 16 months, later runs replace the last days.
 - `analytics/ai-assistants.ts` decides which source is which assistant, by its host. Sources that GA4 itself marked with the medium `ai-assistant` count too, also when the list does not know them.
 - `seo_ai_visit_days` has a row for each date, page and assistant. For the view, `seo_ai_visit_sources` has the total of each assistant over 28 days, and `seo_ai_visit_pages` the 100 landing pages with most visits.
+- Zero key events read "not measured" while the site does not record its leads: see `lead-tracking-spec.md`.
 - A failure of this pull does not stop the pull of landing pages, or the other agents. The job reports it at the end.
 - **Referrals undercount AI visits.** Many arrive without a source, and AI answers in Google Search count as Google. The view says so.
 

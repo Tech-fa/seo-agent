@@ -287,19 +287,19 @@ describe('AI visibility', () => {
       );
       expect(table('Visits by AI assistant')).toMatchObject([
         { assistant: 'ChatGPT', sessions: 9, keyEvents: 1.5, from: '2026-11-23', through: '2026-12-20' },
-        { assistant: 'Claude', sessions: 3, keyEvents: 0 },
-        { assistant: 'Perplexity', sessions: 1, keyEvents: 0 },
+        { assistant: 'Claude', sessions: 3, keyEvents: 'not measured' },
+        { assistant: 'Perplexity', sessions: 1, keyEvents: 'not measured' },
       ]);
       expect(table(PAGES_TABLE)).toMatchObject([
         { page: '/Blog/a', sessions: 10, keyEvents: 1.5, assistants: 'ChatGPT, Perplexity' },
-        { page: '(not set)', sessions: 2, keyEvents: 0 },
-        { page: '/', sessions: 1, keyEvents: 0 },
+        { page: '(not set)', sessions: 2, keyEvents: 'not measured' },
+        { page: '/', sessions: 1, keyEvents: 'not measured' },
       ]);
     });
 
     it('shows only the last 28 days', async () => {
       await pull([row('2026-11-22', '/a', 'claude.ai', 100), row('2026-11-23', '/a', 'claude.ai', 1), row('2026-12-20', '/a', 'claude.ai', 2)]);
-      expect(table('Visits by AI assistant')).toMatchObject([{ assistant: 'Claude', sessions: 3, keyEvents: 0 }]);
+      expect(table('Visits by AI assistant')).toMatchObject([{ assistant: 'Claude', sessions: 3, keyEvents: 'not measured' }]);
       expect(store.count('seo_ai_visit_days', {})).toBe(3);
     });
 
@@ -310,7 +310,7 @@ describe('AI visibility', () => {
       expect(store.find('seo_ai_visit_days', {}).map(({ date, sessions }) => [date, sessions]).sort()).toEqual([
         ['2026-12-16', 1], ['2026-12-18', 3],
       ]);
-      expect(table(PAGES_TABLE)).toMatchObject([{ page: '/a', sessions: 4, keyEvents: 0 }]);
+      expect(table(PAGES_TABLE)).toMatchObject([{ page: '/a', sessions: 4, keyEvents: 'not measured' }]);
     });
 
     it('is due again with a new day of data, or another property', async () => {
@@ -387,12 +387,12 @@ describe('AI visibility', () => {
       });
       const run = (): Promise<void> => runGa4AnalyticsJob({ store, connections } as unknown as PackJobContext);
       await expect(run()).rejects.toThrow('AI report failed');
-      expect(google.runReport).toHaveBeenCalledTimes(6);
+      expect(google.runReport).toHaveBeenCalledTimes(8);
       expect(store.get('seo_analytics_pull_state', 'a')).not.toBeNull();
       isDown = false;
       await run();
       // Only the one that failed.
-      expect(google.runReport).toHaveBeenCalledTimes(7);
+      expect(google.runReport).toHaveBeenCalledTimes(9);
     });
 
     it('shows full totals and the top pages on a large site', async () => {
@@ -417,10 +417,10 @@ describe('AI visibility', () => {
           : {},
       }));
       await runGa4AnalyticsJob({ store, connections } as unknown as PackJobContext);
-      expect(google.runReport).toHaveBeenCalledTimes(3);
+      expect(google.runReport).toHaveBeenCalledTimes(4);
       expect(table('Visits by AI assistant')).toMatchObject([{ assistant: 'ChatGPT', sessions: 3, keyEvents: 1 }]);
       await runGa4AnalyticsJob({ store, connections } as unknown as PackJobContext);
-      expect(google.runReport).toHaveBeenCalledTimes(3);
+      expect(google.runReport).toHaveBeenCalledTimes(4);
     });
 
     it('come with the crawlers in one valid view, which says that they are too low', async () => {

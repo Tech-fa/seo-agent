@@ -4,6 +4,7 @@ import type { IInstancesService } from '../instances/instances.service.interface
 import type { IStoreService } from '../store/store.service.interface';
 import type { IChangesService } from '../changes/changes.service.interface';
 import type { IViewsService } from '../views/views.service.interface';
+import { showUnmeasured, unmeasuredFields } from '../views/view.collections';
 import type { PassContextStore } from './pass-context.store';
 import type { RegisteredTool, RunRecord } from './tool.types';
 
@@ -22,7 +23,8 @@ export function createBuiltinTools(deps: {
   return [
     {
       name: 'store.read',
-      description: 'Read documents from this instance pack collections.',
+      description:
+        'Read documents from this instance pack collections. A figure of "not measured" is not a zero: nothing records it.',
       readOnly: true,
       inputSchema: {
         type: 'object',
@@ -35,14 +37,24 @@ export function createBuiltinTools(deps: {
       },
       handler: async (ctx, input) => {
         const collection = String(input.collection);
+        const unmeasured = unmeasuredFields(
+          collection,
+          ctx.instance.kindId,
+          deps.agents,
+          {
+            store: ctx.store,
+            workspaceId: ctx.instance.workspaceId,
+            instanceId: ctx.instance.id,
+          },
+        );
         if (input.id) {
           const doc = ctx.store.get(collection, String(input.id));
-          return doc ? { documents: [doc] } : { documents: [] };
+          return { documents: showUnmeasured(doc ? [doc] : [], unmeasured) };
         }
         const limit =
           typeof input.limit === 'number' ? input.limit : undefined;
         const documents = ctx.store.find(collection, { limit });
-        return { documents };
+        return { documents: showUnmeasured(documents, unmeasured) };
       },
     },
     {

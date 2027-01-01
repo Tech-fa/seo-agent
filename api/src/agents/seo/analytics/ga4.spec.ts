@@ -45,6 +45,7 @@ describe('ga4 property match and pull (AC-3)', () => {
         pullCount += 1;
         return organicOnly ? [...ga4OrganicRows] : [...ga4TotalRows];
       },
+      runEventReport: async () => [],
     };
 
     await pullGa4Analytics(client, store, {
@@ -96,6 +97,7 @@ describe('ga4 property match and pull (AC-3)', () => {
     const pull = (organic: Row[], total: Row[], instance = instanceId) =>
       pullGa4Analytics(
         {
+          runEventReport: async () => [],
           listAccountSummaries: async () => [],
           runLandingPageReport: async ({ organicOnly, startDate }) => {
             asked.push(startDate);
@@ -176,7 +178,7 @@ describe('ga4 property match and pull (AC-3)', () => {
       const tool = onpageTools.find(({ name }) => name === 'onpage_important_urls')!;
       const result = await tool.handler({ store, instanceId } as unknown as PackToolContext, {});
 
-      expect(result).toEqual({ urls: [expect.objectContaining({ url: '/', keyEvents: 100 })] });
+      expect(result).toMatchObject({ urls: [{ url: '/', keyEvents: 100 }] });
     });
 
     it('reads addresses with another address in the query', async () => {

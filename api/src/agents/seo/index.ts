@@ -40,6 +40,11 @@ import {
 import { writeNewPageTaskEligibility } from './newpage/budget-slot';
 import { authorityTools, directorySubmissionExecutor } from './authority';
 import { SEO_DIRECTORY_SUBMISSION_ACTION } from './authority/types';
+import {
+  getLeadTracking,
+  leadTrackingTools,
+  unmeasuredKeyEvents,
+} from './lead-tracking';
 import { seoSettingsSchema } from './settings-schema';
 
 const seoPack = defineAgentPack({
@@ -94,7 +99,7 @@ const seoPack = defineAgentPack({
     {
       slug: 'technical-findings',
       title: 'Technical findings',
-      seedVersion: 1,
+      seedVersion: 2,
       body: {
         widgets: [
           {
@@ -106,7 +111,9 @@ const seoPack = defineAgentPack({
               sort: [{ path: 'severity', direction: 'desc' }],
               limit: 100,
             },
-            columns: ['category', 'severity', 'url', 'recommendation', 'evidence'],
+            options: {
+              columns: ['category', 'severity', 'url', 'recommendation', 'evidence'],
+            },
           },
         ],
       },
@@ -114,9 +121,18 @@ const seoPack = defineAgentPack({
     {
       slug: 'landing-conversions',
       title: 'Landing page conversions',
-      seedVersion: 1,
+      seedVersion: 2,
       body: {
         widgets: [
+          {
+            type: 'list',
+            title: 'Does this site track its leads?',
+            query: { collection: 'seo_lead_tracking', limit: 1 },
+            options: {
+              labelField: 'advice',
+              emptyText: 'Not checked yet. The check runs once a day.',
+            },
+          },
           {
             type: 'table',
             title: 'Key events by landing page (28 days)',
@@ -125,14 +141,16 @@ const seoPack = defineAgentPack({
               sort: [{ path: 'keyEventsOrganic', direction: 'desc' }],
               limit: 50,
             },
-            columns: [
-              'path',
-              'date',
-              'sessionsOrganic',
-              'keyEventsOrganic',
-              'sessionsTotal',
-              'keyEventsTotal',
-            ],
+            options: {
+              columns: [
+                'path',
+                'date',
+                'sessionsOrganic',
+                'keyEventsOrganic',
+                'sessionsTotal',
+                'keyEventsTotal',
+              ],
+            },
           },
         ],
       },
@@ -165,6 +183,12 @@ const seoPack = defineAgentPack({
         });
         return `Open technical findings: ${count}`;
       },
+    },
+    {
+      id: 'lead_tracking',
+      title: 'Lead tracking',
+      summarize: async (ctx) =>
+        getLeadTracking(ctx.store, ctx.instanceId).message,
     },
     {
       id: 'index_state',
@@ -248,6 +272,7 @@ const seoPack = defineAgentPack({
     ...seoCrawlTools,
     ...experienceTools,
     ...analyticsTools,
+    ...leadTrackingTools,
     ...indexCoverageTools,
     ...onpageTools,
     ...newPageTools,
@@ -287,16 +312,27 @@ const seoPack = defineAgentPack({
     { name: 'pages', description: 'Crawl page facts' },
     { name: 'crawls', description: 'Crawl run metadata' },
     { name: 'psi', description: 'PageSpeed Insights CrUX and lab snapshots' },
-    { name: 'analytics', description: 'GA4 sessions and key events by landing page' },
+    {
+      name: 'analytics',
+      description: 'GA4 sessions and key events by landing page',
+      unmeasuredFields: unmeasuredKeyEvents('keyEventsOrganic', 'keyEventsTotal'),
+    },
+    { name: 'lead_tracking', description: 'Whether the site records its leads' },
     { name: 'ai_crawlers', description: 'Which AI crawlers robots.txt allows, at the last crawl' },
-    { name: 'ai_visit_sources', description: 'Visits by AI assistant, last 28 days' },
+    {
+      name: 'ai_visit_sources',
+      description: 'Visits by AI assistant, last 28 days',
+      unmeasuredFields: unmeasuredKeyEvents('keyEvents'),
+    },
     {
       name: 'ai_visit_pages',
       description: 'Landing pages with most visits from AI assistants, last 28 days',
+      unmeasuredFields: unmeasuredKeyEvents('keyEvents'),
     },
     {
       name: 'ai_visit_days',
       description: 'Visits from AI assistants by date and landing page',
+      unmeasuredFields: unmeasuredKeyEvents('keyEvents'),
     },
     { name: 'links', description: 'Search Console links snapshots' },
     { name: 'directories', description: 'Qualified directory candidates' },

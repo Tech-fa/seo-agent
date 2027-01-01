@@ -42,6 +42,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 | FR-SEO-DATA-06 | Data shown to the agent and to you states its freshness (Search Console lags about 2 to 3 days). | M |
 | FR-SEO-DATA-07 | After the main pull, the pack shall pull daily totals by page and device, by country, by search appearance, and by page for image search. A breakdown that fails does not stop the main pull or the other breakdowns. | M |
 | FR-SEO-DATA-08 | Read-only tools shall report pages that do clearly worse on mobile than the rest of the site does, clicks by country, rich features, image search, brand and non-brand queries, queries at positions 4 to 10, and pages for which Google chose another canonical. Small numbers are not reported as findings. | M |
+| FR-SEO-DATA-12 | When a site has phone links, email links or forms but GA4 received no key event in 28 days, the pack raises a recommendation, and views and tool answers show "not measured" instead of zero. The agent never adds tracking code. | S |
 
 ### 2.3 Technical health (TECH)
 
@@ -115,7 +116,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 | ID | Requirement | P |
 |---|---|---|
 | FR-SEO-SAFE-01 | Allowed changes: titles, meta descriptions, headings and body copy of a page being differentiated or a new page, internal links, adding structured data, new pages. | M |
-| FR-SEO-SAFE-02 | Mandatory guard rules refuse a diff that changes the URL of a page with impressions in the last 90 days, adds or widens a `Disallow` in `robots.txt`, adds `noindex`, deletes a page or removes it from the sitemap, changes or removes a canonical, adds a redirect, or touches files outside the profile's page, content and sitemap sources. | M |
+| FR-SEO-SAFE-02 | Mandatory guard rules refuse a diff that changes the URL of a page with impressions in the last 90 days, adds or widens a `Disallow` in `robots.txt`, adds `noindex`, deletes a page or removes it from the sitemap, changes or removes a canonical, adds a redirect, adds tracking code to an existing file, or touches files outside the profile's page, content and sitemap sources. | M |
 | FR-SEO-SAFE-03 | The pack never disavows links, never calls the Indexing API, and the browser refuses Google search result URLs for SEO instances. | M |
 | FR-SEO-SAFE-04 | A mandatory guard rule refuses a phone number, address, opening hours or service area that is neither on the site nor given by the owner; the agent asks instead. | M |
 

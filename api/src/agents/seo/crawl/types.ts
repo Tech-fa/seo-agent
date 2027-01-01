@@ -1,4 +1,5 @@
 import type { PageBusinessDetails } from '../local-business/page-details';
+import type { LeadActionFact, LEAD_TRACKING_FINDING_CATEGORY } from '../lead-tracking/types';
 import type { AiCrawlerAccess } from './ai-crawlers';
 import type { HostStatus } from './wrong-domain';
 
@@ -47,6 +48,7 @@ export type FindingCategory =
   | 'cwv-lcp'
   | 'cwv-inp'
   | 'cwv-cls'
+  | typeof LEAD_TRACKING_FINDING_CATEGORY
   | RecommendationCategory;
 
 export interface InternalLinkFact {
@@ -103,6 +105,8 @@ export interface PageFacts {
   addresses?: PageAddress[];
   /** Contact details and profile links the page shows, when it shows any. */
   business?: PageBusinessDetails;
+  /** Missing on pages stored before the crawl looked for lead actions. */
+  leadActions?: LeadActionFact[];
   fetchedAt: string;
   renderedInChrome: boolean;
 }

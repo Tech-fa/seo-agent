@@ -233,9 +233,20 @@ export interface PackSeedView {
   body: Record<string, unknown>;
 }
 
+export interface PackViewableCollectionContext {
+  store: IStoreService;
+  workspaceId: string;
+  instanceId: string;
+}
+
 export interface PackViewableCollection {
   name: string;
   description?: string;
+  /**
+   * Number fields that nothing records for this instance right now. Views show
+   * their zeros as "not measured".
+   */
+  unmeasuredFields?: (ctx: PackViewableCollectionContext) => string[];
 }
 
 export interface PackJobContext {

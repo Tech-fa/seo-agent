@@ -9,6 +9,7 @@ import {
   Legend,
 } from 'chart.js';
 import { onMounted, onUnmounted, ref } from 'vue';
+import { toChartValues } from './chartValues';
 import type { ViewWidget } from './viewTypes';
 
 Chart.register(
@@ -28,6 +29,7 @@ const props = defineProps<{
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 let chart: Chart | null = null;
 const error = ref<string | null>(null);
+const notMeasured = ref(false);
 
 onMounted(async () => {
   if (!props.widget.query || !canvasRef.value) {
@@ -48,7 +50,11 @@ onMounted(async () => {
     const metric = props.widget.query.metrics?.[0];
     const valueKey = metric?.as ?? metric?.op ?? 'y';
     const labels = body.rows.map((row) => String(row[groupBy] ?? ''));
-    const values = body.rows.map((row) => Number(row[valueKey] ?? 0));
+    const { values, noneMeasured } = toChartValues(body.rows, valueKey);
+    if (noneMeasured) {
+      notMeasured.value = true;
+      return;
+    }
 
     chart = new Chart(canvasRef.value, {
       type: 'bar',
@@ -80,6 +86,7 @@ onUnmounted(() => {
 <template>
   <div class="chart-wrap">
     <p v-if="error" class="error">{{ error }}</p>
+    <p v-else-if="notMeasured" class="muted">Not measured</p>
     <canvas v-else ref="canvasRef" />
   </div>
 </template>
@@ -91,5 +98,8 @@ onUnmounted(() => {
 }
 .error {
   color: #b91c1c;
+}
+.muted {
+  color: #64748b;
 }
 </style>
