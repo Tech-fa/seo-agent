@@ -29,7 +29,7 @@ import {
 
 const WINDOW_DAYS = 28;
 /** The agent sees the first 2,000 characters of an answer. */
-const MAX_ANSWER_LENGTH = 1900;
+export const MAX_ANSWER_LENGTH = 1900;
 
 interface Period {
   startDate: string;
@@ -138,7 +138,7 @@ function loadRankings(ctx: PackToolContext, { startDate, endDate }: Period): Seo
 }
 
 /** The last day of the stored queries for which Google had data. */
-function rankingsThrough(ctx: PackToolContext): string | null {
+export function rankingsThrough(ctx: PackToolContext): string | null {
   const { dataThrough = null } = getPullState(ctx.store, ctx.instanceId);
   const { last } = getDataDates(ctx.store, ctx.instanceId);
   return dataThrough && last && last < dataThrough ? last : dataThrough;

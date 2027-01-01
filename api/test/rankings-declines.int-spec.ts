@@ -101,6 +101,13 @@ describe('seo.rankings_declines', () => {
     expect(await call()).toMatchObject({ now: { end: day(14) } });
   });
 
+  it('does not count days that Google has no data for yet', async () => {
+    seed('/a', 90, 2, 10);
+    store.put('seo_pull_state', { id: 'i', instanceId: 'i', dataThrough: THROUGH });
+    store.put('seo_pull_state', { id: 'i:dates', instanceId: 'i', first: day(400), last: day(2) });
+    expect(await call()).toMatchObject({ now: { end: day(2) }, site: { clicks: { dropPercent: 0 } } });
+  });
+
   it('names a page that moved, and does not call it a decline', async () => {
     seed('/steady', 55, 0, 10);
     for (let i = 0; i < 4; i += 1) {

@@ -4,7 +4,7 @@
 
 ## Periods
 
-- The last `weeks` whole weeks (4 by default), against the same number of weeks before. The last day is the day that the data reaches. Days without any row count too, so a site that vanished from search shows.
+- The last `weeks` whole weeks (4 by default), against the same number of weeks before. The last day is the last one that Google had data for at the last pull. Days without any row count too, so a site that vanished from search shows.
 - `compareWith: last_year` compares with the same weeks 52 weeks earlier, so the days of the week match. This finds slow losses that no month shows.
 - When the data goes back that far, a drop against the weeks before also shows the clicks of both periods a year earlier (`lastYear`), so a season can be recognised. It is null for a page that had no rows then.
 - If the data does not cover the earlier period, the tool says so and compares nothing.

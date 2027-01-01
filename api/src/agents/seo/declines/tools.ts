@@ -2,7 +2,8 @@ import type { IStoreService, PackToolDefinition } from '../../../core/sdk';
 import { pagesExcludedFromControl } from '../evaluator/control';
 import { readMeasurementThresholds } from '../evaluator/thresholds';
 import { addDays, formatIsoDate, parseIsoDate } from '../search-console/dates';
-import { getPullState, maxStoredRankingDate } from '../search-console/rankings-store';
+import { maxStoredRankingDate } from '../search-console/rankings-store';
+import { MAX_ANSWER_LENGTH, rankingsThrough } from '../search-console/report-tools';
 import { SEO_RANKINGS_COLLECTION } from '../search-console/types';
 import { findDeclines, pageKey, type Comparison, type PeriodRow } from './find-declines';
 
@@ -10,8 +11,6 @@ const DEFAULT_WEEKS = 4;
 const MAX_WEEKS = 26;
 /** 52 whole weeks, so that both periods have the same days of the week. */
 const YEAR_DAYS = 364;
-/** The platform cuts an answer at 2,000 characters. */
-const MAX_ANSWER_LENGTH = 1900;
 /** More never fit in an answer. */
 const MAX_PAGES = 10;
 const MAX_MOVED = 3;
@@ -121,7 +120,7 @@ export const declineTools: PackToolDefinition[] = [
       }
 
       // Days without any row at the end count: a site that vanished has none.
-      const pulled = getPullState(store, instanceId).dataThrough ?? lastRow;
+      const pulled = rankingsThrough(ctx) ?? lastRow;
       const end = pulled > lastRow ? pulled : lastRow;
       const days = weeks * 7;
       const now = { start: formatIsoDate(addDays(parseIsoDate(end), 1 - days)), end };
