@@ -6,7 +6,7 @@ The contract test pack at `api/test/packs/test-pack/` exercises every contributi
 
 ## Rules
 
-- Import the platform **only** from `api/src/core/sdk` (enforced by ESLint).
+- Import the platform **only** from `api/src/core/sdk` (enforced by ESLint), and never import another pack. Tests (`*.spec.ts`) may import any code.
 - **Kind id** must match `^[a-z][a-z0-9-]{0,30}$` and match your folder name.
 - Declare **`sdkVersion: 1`** (or rely on `defineAgentPack`, which defaults to the platform `SDK_VERSION`). A mismatch disables the pack with an error message; other packs still load.
 - **Names** inside the pack are short local names. The registry prefixes them:
