@@ -220,7 +220,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 - **Kinds:** Documents in `agent_kinds` with `source: 'data'` (no `api/src/agents/<kind>` folder). Loaded at startup beside code packs; validated in `data-defined.validator.ts`; synthetic pack in `data-defined.pack.ts` (default evaluator: live on push, verdict keep; no custom guard weakeners).
 - **Tools:** Data-defined tasks may use platform builtins plus pack tools marked `shareable` (`api/src/core/sdk/pack-types.ts`). Catalog: `GET /api/agents/shareable-tools`.
-- **API:** `POST /api/agents` (create), `PATCH /api/agents/:kindId` (edit or enable/disable), `POST /api/agents/import`, `GET /api/agents/:kindId/export`. After writes, tool registry reloads via `ModuleRef` + lazy `require` in `agents.controller.ts` (avoids agents↔tools↔instances import cycle).
+- **API:** `POST /api/agents` (create), `PATCH /api/agents/:kindId` (edit or enable/disable), `POST /api/agents/import`, `GET /api/agents/:kindId/export`. After writes, tool registry reloads via `ModuleRef` in `agents.controller.ts`. The platform modules import each other (agents↔tools↔instances), so inject across them with `forwardRef`; `api/test/module-load-order.spec.ts` checks it.
 - **Git:** `git.propose` platform tool (`createGitTools` → full `GitService` guard/build/commit/push flow).
 - **Console:** `web/src/views/agents/` — list, **New agent**, editor with shareable tool picker (`AgentEditor.vue`).
 - **Example:** `docs/agents/examples/docs-keeper.json`; spec `docs/agents/data-defined-spec.md`.
