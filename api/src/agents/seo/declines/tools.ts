@@ -2,8 +2,8 @@ import type { IStoreService, PackToolDefinition } from '../../../core/sdk';
 import { pagesExcludedFromControl } from '../evaluator/control';
 import { readMeasurementThresholds } from '../evaluator/thresholds';
 import { addDays, formatIsoDate, parseIsoDate } from '../search-console/dates';
-import { maxStoredRankingDate } from '../search-console/rankings-store';
-import { MAX_ANSWER_LENGTH, rankingsThrough } from '../search-console/report-tools';
+import { lastDayWithFigures } from '../search-console/periods';
+import { MAX_ANSWER_LENGTH } from '../search-console/report-tools';
 import { SEO_RANKINGS_COLLECTION } from '../search-console/types';
 import { findDeclines, pageKey, type Comparison, type PeriodRow } from './find-declines';
 
@@ -109,19 +109,16 @@ export const declineTools: PackToolDefinition[] = [
         throw new Error('skip must be a whole number from 0');
       }
       const { store, instanceId, workspaceId } = ctx;
-      const lastRow = maxStoredRankingDate(store, instanceId);
+      const end = lastDayWithFigures(store, instanceId);
       const dataFrom = store.find(SEO_RANKINGS_COLLECTION, {
         instanceId,
         sort: [{ path: 'date', direction: 'asc' }],
         limit: 1,
       })[0]?.date;
-      if (!lastRow || typeof dataFrom !== 'string') {
+      if (!end || typeof dataFrom !== 'string') {
         return { problem: 'There is no Search Console data yet.' };
       }
 
-      // Days without any row at the end count: a site that vanished has none.
-      const pulled = rankingsThrough(ctx) ?? lastRow;
-      const end = pulled > lastRow ? pulled : lastRow;
       const days = weeks * 7;
       const now = { start: formatIsoDate(addDays(parseIsoDate(end), 1 - days)), end };
       const lastYear = shift(now, -YEAR_DAYS);

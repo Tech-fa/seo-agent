@@ -1,12 +1,10 @@
 import type { PackSummaryContext } from '../../../core/sdk';
-import { addDays, formatIsoDate } from './dates';
-import { getPullState } from './rankings-store';
+import { isInPeriod, lastDayWithFigures, periodsUntil, type Period } from './periods';
 import { computeSeoHeadline } from '../headline';
 import {
   findPageRows,
   findQueryRows,
   hiddenShare,
-  lastDays,
   totalsSource,
 } from './totals';
 
@@ -18,16 +16,14 @@ interface RankingDoc {
 
 function clicksByPage(
   rows: RankingDoc[],
-  startMs: number,
-  endMs: number,
+  period: Period,
 ): Map<string, number> {
   const map = new Map<string, number>();
   for (const row of rows) {
     if (!row.page || !row.date || typeof row.clicks !== 'number') {
       continue;
     }
-    const t = Date.parse(`${row.date}T00:00:00Z`);
-    if (t < startMs || t >= endMs) {
+    if (!isInPeriod(row.date, period)) {
       continue;
     }
     map.set(row.page, (map.get(row.page) ?? 0) + row.clicks);
@@ -38,18 +34,17 @@ function clicksByPage(
 export async function summarizeSearchConsoleRankings(
   ctx: PackSummaryContext,
 ): Promise<string> {
-  const now = new Date();
-  const endMs = now.getTime();
-  const msDay = 86_400_000;
-  const currentStart = endMs - 28 * msDay;
-  const previousStart = endMs - 56 * msDay;
-
-  const range = lastDays(56, now);
+  const lastDay = lastDayWithFigures(ctx.store, ctx.instanceId);
+  if (!lastDay) {
+    return 'No Search Console data has been pulled yet.';
+  }
+  const periods = periodsUntil(lastDay);
+  const range = { start: periods.previous.startDate, end: lastDay };
   const source = totalsSource(ctx.store, ctx.instanceId, range.start);
   const docs = findPageRows(ctx.store, ctx.instanceId, range, source) as RankingDoc[];
 
-  const current = clicksByPage(docs, currentStart, endMs);
-  const previous = clicksByPage(docs, previousStart, currentStart);
+  const current = clicksByPage(docs, periods.current);
+  const previous = clicksByPage(docs, periods.previous);
 
   const topPages = [...current.entries()]
     .sort((a, b) => b[1] - a[1])
@@ -69,11 +64,10 @@ export async function summarizeSearchConsoleRankings(
         `${row.page} (${row.delta >= 0 ? '+' : ''}${row.delta} clicks vs prior 28d)`,
     );
 
-  const clicks = computeSeoHeadline(ctx.store, ctx.instanceId, now).value;
+  const clicks = computeSeoHeadline(ctx.store, ctx.instanceId).value;
   const named = clicksByPage(
     findQueryRows(ctx.store, ctx.instanceId, range) as RankingDoc[],
-    currentStart,
-    endMs,
+    periods.current,
   );
   const visibleClicks = [...named.values()].reduce((sum, value) => sum + value, 0);
   const hidden =
@@ -81,10 +75,7 @@ export async function summarizeSearchConsoleRankings(
       ? `Clicks (28d): ${clicks}. Google does not name the query for ${Math.round(hiddenShare(clicks, visibleClicks) * 100)}% of them.`
       : 'These figures are too low: they leave out the queries Google does not name. The next pull adds full totals.';
 
-  const pull = getPullState(ctx.store, ctx.instanceId);
-  const dataThrough =
-    pull.dataThrough ?? formatIsoDate(addDays(now, -3));
-  const freshness = `Data through ${dataThrough} (~2–3 day Search Console lag).`;
+  const freshness = `Data through ${lastDay} (~2–3 day Search Console lag).`;
 
   return [
     ...(docs.length > 0 ? [hidden] : []),
