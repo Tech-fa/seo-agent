@@ -177,6 +177,31 @@ describe('guard rule for canonicals', () => {
     expect(detectsCanonicalRemovedOrChanged(diff)).toBe(false);
   });
 
+  it.each([
+    ['a link tag in the text', [`-${A}`, `+${B}`]],
+    ['a removed link tag in the text', [`-${A}`]],
+    ['a link tag that becomes a code sample', [`-${A}`, `+\`${A}\``]],
+    ['a link tag below the end of a code sample', [' ```', `-${A}`, `+${B}`, ' ```html']],
+    ['a link tag after a code sample', [' ```html', ' <p>', ' ```', `-${A}`, `+${B}`]],
+    ['a link in front matter', [' head:', '   - - link', '     - rel: canonical', '-      href: /a', '+      href: /b']],
+    ['a link in front matter with the address first', [' link:', '-  - href: /a', '+  - href: /b', '     rel: canonical']],
+    ['a removed link in front matter', [' link:', '-  - rel: canonical', '-    href: /a']],
+    ['a link in front matter on one line', ['-head: [[link, { rel: canonical, href: /a }]]', '+head: [[link, { rel: canonical, href: /b }]]']],
+  ])('refuses %s of a Markdown page', (_what, lines) => {
+    expect(detectsCanonicalRemovedOrChanged(fileDiff('post.md', ...lines))).toBe(true);
+  });
+
+  it.each([
+    ['another link in a code block', [' ```html', `-${A}`, `+${B}`, ' ```']],
+    ['another link in a code block that goes on', [' ~~~html', `-${A}`, `+${B}`]],
+    ['another sentence', ['-Use rel="canonical" on dupes.', '+Use rel="canonical" on duplicates.']],
+    ['another title above a link in front matter', ['-title: Old', '+title: New', ' head:', '   - - link', '     - rel: canonical']],
+    ['another entry next to a link in front matter', [' link:', '   - rel: canonical', '     href: /a', '-  - rel: icon', '-    href: /x', '+  - rel: icon', '+    href: /y']],
+    ['other indentation in front matter', [' link:', '-  - rel: canonical', '-    href: /a', '+    - rel: canonical', '+      href: /a']],
+  ])('allows %s of a Markdown page', (_what, lines) => {
+    expect(detectsCanonicalRemovedOrChanged(fileDiff('post.md', ...lines))).toBe(false);
+  });
+
   it.each([': /', ' = "/'])('refuses another address in the front matter of an article after %s', (code) => {
     const diff = fileDiff('post.md', `-canonical${code}a"`, `+canonical${code}b"`);
 
@@ -196,6 +221,19 @@ describe('guard rule for canonicals', () => {
     const start = Date.now();
 
     refuses(`-${text}`, `+${text}`, ' canonical');
+
+    expect(Date.now() - start).toBeLessThan(2_000);
+  });
+
+  it.each([
+    ['open code marks', '`'.repeat(200_000)],
+    ['many open code marks', '`a '.repeat(70_000)],
+    ['many open code blocks', '```a\n'.repeat(40_000)],
+    ['many links in front matter', '  - rel: canonical\n'.repeat(5_000)],
+  ])('stays quick with %s in Markdown', (_what, text) => {
+    const start = Date.now();
+
+    detectsCanonicalRemovedOrChanged(fileDiff('post.md', ...text.split('\n').map((line) => `+${line}`), ' canonical'));
 
     expect(Date.now() - start).toBeLessThan(2_000);
   });

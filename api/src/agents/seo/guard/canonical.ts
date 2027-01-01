@@ -4,7 +4,7 @@ interface Hunk {
 }
 
 interface FileDiff {
-  /** Text files in which a tag is only an example. Their front matter counts. */
+  /** Text files in which code samples and sentences are only examples. */
   isMarkdown: boolean;
   hunks: Hunk[];
 }
@@ -180,6 +180,31 @@ function insideBrackets(text: string, index: number): { inside: string; opened: 
   return { inside: text.slice(start, end), opened: start > first };
 }
 
+/** A YAML line that is only `rel: canonical`, with or without the dash of its list item. */
+const YAML_REL = /^([ \t]*(?:- +)*)rel:[ \t]*(["']?)canonical\2[ \t\r]*$/i;
+
+/** The lines of the YAML list item around the `rel` at `index`, or null when it is not YAML. */
+function yamlItem(text: string, index: number): string | null {
+  const first = Math.max(0, index - REACH);
+  const lines = text.slice(first, index + REACH).split('\n');
+  const row = text.slice(first, index).split('\n').length - 1;
+  const lead = YAML_REL.exec(lines[row]!)?.[1];
+  if (lead === undefined) {
+    return null;
+  }
+  const isInside = (line = '') => /^[ \t]*/.exec(line)![0].length >= lead.length && line.trim() !== '';
+  const startsItem = (line = '') => /^[ \t]*(?:- +)+$/.test(line.slice(0, lead.length));
+  let start = row;
+  while (start > 0 && !startsItem(lines[start]) && (isInside(lines[start - 1]) || startsItem(lines[start - 1]))) {
+    start -= 1;
+  }
+  let end = row + 1;
+  while (isInside(lines[end])) {
+    end += 1;
+  }
+  return lines.slice(start, end).map((line) => line.slice(lead.length)).join('\n');
+}
+
 /** The address of a link tag or object, or all of it when more than one part can decide it. */
 function linkTarget(code: string, isTag: boolean): string {
   const hrefs = [...code.matchAll(HREF)];
@@ -195,11 +220,17 @@ function linkTarget(code: string, isTag: boolean): string {
 }
 
 /** What the `rel` at `index` belongs to, or null when it is only part of a sentence. */
-function linkAt(text: string, index: number, separator: string, code: string): string | null {
+function linkAt(
+  text: string,
+  index: number,
+  separator: string,
+  code: string,
+  isMarkdown: boolean,
+): string | null {
   const head = text.slice(Math.max(0, index - REACH), index);
   // `link.rel = 'canonical'` stands next to `link.href = …`.
   if (separator !== '=' || head.endsWith('.')) {
-    return `link ${linkTarget(insideBrackets(text, index).inside, false)}`;
+    return `link ${linkTarget(yamlItem(text, index) ?? insideBrackets(text, index).inside, false)}`;
   }
   const tag = [...head.matchAll(/<[a-z][\w.:-]*/gi)].at(-1);
   const start = index - head.length + (tag?.index ?? 0);
@@ -211,7 +242,7 @@ function linkAt(text: string, index: number, separator: string, code: string): s
   if (header && !/^\/?[a-z][\w-]*(?:\s|$)/i.test(header[1]!)) {
     return `header ${normalized(header[1]!)}`;
   }
-  if (!/["'`{]/.test(code)) {
+  if (isMarkdown || !/["'`{]/.test(code)) {
     return null;
   }
   if (!head.includes('<')) {
@@ -271,11 +302,8 @@ function canonicalDeclarations(text: string, isMarkdown: boolean): Declaration[]
       found.push({ index: match.index, says: `${name} ${normalized(value)}` });
     }
   }
-  if (isMarkdown) {
-    return found;
-  }
   for (const { 0: code, 1: separator, index } of text.matchAll(REL)) {
-    const link = isCommentedLine(index) ? null : linkAt(text, index, separator!, code);
+    const link = isCommentedLine(index) ? null : linkAt(text, index, separator!, code, isMarkdown);
     if (link !== null) {
       found.push({ index, says: link });
     }
@@ -307,7 +335,8 @@ const COMMENTS = [
 function readDeclarations(texts: string[], isMarkdown: boolean): { all: string[]; live: string[] } {
   const all: string[] = [];
   const live: string[] = [];
-  for (const text of texts) {
+  for (const raw of texts) {
+    const text = isMarkdown ? withoutSamples(raw) : raw;
     const comments = commentRanges(text);
     for (const { index, says } of canonicalDeclarations(text, isMarkdown)) {
       all.push(says);
@@ -317,6 +346,16 @@ function readDeclarations(texts: string[], isMarkdown: boolean): { all: string[]
     }
   }
   return { all, live };
+}
+
+/**
+ * Markdown without its code samples. A block counts as one only when the diff shows its opening
+ * line with a language: a bare fence may just as well be the end of a block further up.
+ */
+function withoutSamples(markdown: string): string {
+  return markdown
+    .replace(/^ {0,3}(`{3,}|~{3,})[ \t]*[\w{][^\n`]*\n[\s\S]*?(?:^ {0,3}\1[`~]*[ \t\r]*$|$(?![\s\S]))/gm, '')
+    .replace(/(?<!`)(`{1,9})[^`\n]+\1(?!`)/g, '');
 }
 
 function commentRanges(text: string): [number, number][] {
