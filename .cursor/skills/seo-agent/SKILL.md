@@ -380,6 +380,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- SE-167: A `newPage` change may add one page file that the profile does not list, next to a known page and of the same type. Pack guard rules get `changeKind`, also when an approved draft is applied (`guardSupplement.proposeChangeKind` is only set during a pass).
 - SE-169: The guard for changed page URLs reads the last 90 days of the page instead of the oldest 50,000 rows, and a test with more than 100,000 old rows covers the on-page, new-page and experience reads.
 - SE-168: `npm run lint` applies the pack boundary. The rule compares full paths, so it works from every folder and knows `core/agents` from a pack.
 - SE-153: Ids in `seo_rankings` and `seo_index_state` include the agent, and ranking rows name their property. Another property starts with a first run again. Read both collections with `instanceId`, because two agents on one property each keep their rows. Store inspections with `storeInspection`.
