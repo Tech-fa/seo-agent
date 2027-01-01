@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { collectWorkingTreeDiff, mergeProposeTargets } from './diff-collect';
 import { defaultGitExec } from './git-exec';
 import { restoreRefusedDiff } from './restore-diff';
@@ -49,6 +49,21 @@ describe('restoring the folder after a refused change', () => {
   it('keeps an unchanged file that was named in a roundabout way', async () => {
     await refuse('src/../index.html');
 
+    expect(read('index.html')).toBe('home');
+  });
+
+  it('keeps an unchanged file that was named through the hooks folder', async () => {
+    await refuse('.git/hooks/../../index.html');
+
+    expect(read('index.html')).toBe('home');
+  });
+
+  it('removes a new file when another name leaves the folder and comes back', async () => {
+    write('new.html', 'new');
+
+    await refuse('new.html', `../${basename(repo)}/index.html`);
+
+    expect(has('new.html')).toBe(false);
     expect(read('index.html')).toBe('home');
   });
 
