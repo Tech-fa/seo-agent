@@ -3,7 +3,7 @@ import type {
   PackEvaluator,
   PackChangeVerdictOutcome,
 } from '../sdk/evaluator';
-import type { ChangeRecord, ChangeState } from './change.types';
+import type { ChangeRecord } from './change.types';
 import { liveCheckIntervalMs, liveTimeoutMs, normalizeVerdictOutcome } from './evaluator-runtime';
 
 export interface LifecycleTickResult {

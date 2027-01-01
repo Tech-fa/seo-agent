@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import type { GuardInspectContext, GuardRefusal, GuardRule } from '../../sdk/guard-rule';
+import type { GuardRefusal, GuardRule } from '../../sdk/guard-rule';
 import type { DiffEntry } from '../git.types';
 import { PLATFORM_GUARD_RULE } from './platform-rule-ids';
 

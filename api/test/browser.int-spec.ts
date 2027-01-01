@@ -3,13 +3,10 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { BrowserService } from '../src/core/browser/browser.service';
-import { AgentsService } from '../src/core/agents/agents.service';
-import { InstancesService } from '../src/core/instances/instances.service';
 import { EventsService } from '../src/core/store/events.service';
 import { SqliteStore } from '../src/core/store/sqlite-store';
 import { StoreService } from '../src/core/store/store.service';
 import { WorkspacesService } from '../src/core/workspaces/workspaces.service';
-import { createConnectionsStub } from '../src/core/connections/test-connections-stub';
 
 function initGitRepo(dir: string): void {
   execFileSync('git', ['init'], { cwd: dir });
@@ -50,7 +47,6 @@ describeChrome('browser integration (AC-1)', () => {
     store.attachForTests(sqlite);
     const events = new EventsService();
     events.attachForTests(sqlite);
-    const agents = new AgentsService(store);
     const partialInstances = {
       moduleId: 'instances' as const,
       pauseInstancesForWorkspace: jest.fn(),
@@ -63,14 +59,6 @@ describeChrome('browser integration (AC-1)', () => {
       partialInstances as never,
     );
     workspaces.onModuleInit();
-    const instances = new InstancesService(
-      store,
-      events,
-      workspaces,
-      agents,
-      createConnectionsStub({ missingConnections: () => [] }),
-    );
-
     const browser = new BrowserService();
     const wsA = workspaces.create({ path: repoA });
     const wsB = workspaces.create({ path: repoB });

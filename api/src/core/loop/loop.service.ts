@@ -9,9 +9,7 @@ import type { IAgentSessionService } from '../agent-session/agent-session.servic
 import { AgentSessionService } from '../agent-session/agent-session.service';
 import { MessagesService } from '../agent-session/messages.service';
 import { AgentsService } from '../agents/agents.service';
-import type { IAgentsService } from '../agents/agents.service.interface';
 import { ChangesService } from '../changes/changes.service';
-import type { IChangesService } from '../changes/changes.service.interface';
 import { InstancesService } from '../instances/instances.service';
 import type { IInstancesService } from '../instances/instances.service.interface';
 import { INSTANCES_COLLECTION, type InstanceRecord } from '../instances/instance.types';
@@ -24,7 +22,6 @@ import { PassContextStore } from '../tools/pass-context.store';
 import { ApprovalsService } from '../approvals/approvals.service';
 import { ToolsService } from '../tools/tools.service';
 import type { IToolsService } from '../tools/tools.service.interface';
-import { RUNS_COLLECTION } from '../tools/builtin-tools';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import type { IWorkspacesService } from '../workspaces/workspaces.service.interface';
 import { WriteLock, isWriteLockStale } from '../workspaces/write-lock';
