@@ -17,6 +17,16 @@ Clustering joins queries that share a significant token and at least one ranking
 
 Pack rule `newpage-quality-gate` applies to `git.propose` with change kind `newPage` (or `seo.newPage`): ≥300 words, unique title and H1, meta description, ≥2 internal links in, sitemap entry, no shared paragraphs, and shingled Jaccard similarity ≤80% (5-word shingles, D1).
 
+The title and H1 are checked in plain HTML and Markdown files. In template files (such as `.vue`, `.astro`, `.njk`, or HTML with `{{ }}`) a layout can supply them, so there they are not required.
+
+Markdown pages (`.md`, `.markdown`) go through the same checks:
+
+- The title and description are the `title` and `description` of the YAML (`---`) or TOML (`+++`) front matter. JSON front matter, `excerpt` and `summary` are not read.
+- The H1 is the `#` heading. A page without one passes only when most Markdown pages of the site have a title and no heading, because such a site prints the title as the H1.
+- Links to the page may use its address or its `.md` file, also through the link helpers of Jekyll (`relative_url`, `link`, `baseurl`) and Hugo (`ref`, `relref`). MDX is not read.
+
+A link counts with or without a trailing slash, a query or an anchor. The guard sees every file in a new folder, not only the folder.
+
 Pack rule `newpage-missing-proof` applies to every page file a pass adds, whatever change kind it is given. Parts of a page (components, partials, files without a title or H1) need no proof of their own. Legal, error and thank-you pages need none either when they are not proposed as `newPage`, but the owner still sees them. A page that appears only because a data file or a route changed is not recognised unless the change kind is `newPage`. The title, H1 and address of the page must name a topic for which `seo.newpage_proof` found enough proof in this run. A page that also names a topic with too little proof is refused. A mention in the body does not count.
 
 ## Real proof
