@@ -174,6 +174,21 @@ const SECTION_3_META: Record<
     limits: { budgetKey: 'pageChange', actionType: 'pageChange' },
     seedVersion: 2,
   },
+  'review_search_data': {
+    name: 'Review the search data',
+    group: 'on-page',
+    instructions:
+      'Call seo.search_close_to_top and pick the queries whose page needs little work, then seo.search_devices and note the pages in weakOnMobile. Tell the owner how non-brand clicks changed (seo.search_brand_split), whether the clicks come from the countries the business serves (seo.search_countries), which rich features show (seo.search_appearance), what image search brings (seo.search_images), and where Google chose another canonical (seo.search_canonicals). Every answer has its own dataThrough: give it with the figures. When an answer says there is too little data or none, say that and draw no conclusion. Change nothing in this task.',
+    tools: [
+      'seo.search_close_to_top',
+      'seo.search_devices',
+      'seo.search_brand_split',
+      'seo.search_countries',
+      'seo.search_appearance',
+      'seo.search_images',
+      'seo.search_canonicals',
+    ],
+  },
   'find_gap_cluster': {
     name: 'Find a gap cluster',
     group: 'new-pages',

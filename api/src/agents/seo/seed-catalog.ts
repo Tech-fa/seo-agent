@@ -15,6 +15,7 @@ export const SEO_SECTION_3_TASK_SLUGS = [
   'add_missing_schema',
   'add_internal_links',
   'resolve_cannibalization',
+  'review_search_data',
   'find_gap_cluster',
   'write_new_page',
   'snapshot_links_diff',
