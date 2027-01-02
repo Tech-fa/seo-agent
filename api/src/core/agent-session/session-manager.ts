@@ -68,8 +68,8 @@ export class InstanceSessionManager implements SessionManagerHandle {
 
   constructor(
     readonly instanceId: string,
-    private readonly workspaceId: string,
-    private readonly workspaceRoot: string,
+    readonly workspaceId: string,
+    readonly workspaceRoot: string,
     private readonly deps: SessionManagerDeps,
     private readonly mcpServers:
       | AcpMcpServerConfig[]

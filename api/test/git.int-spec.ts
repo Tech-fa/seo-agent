@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { AgentsService } from '../src/core/agents/agents.service';
 import { ChangesService } from '../src/core/changes/changes.service';
 import { assertGitArgsSafe, defaultGitExec, type GitExecFn } from '../src/core/git/git-exec';
+import { GitSettingsWatch } from '../src/core/git/git-settings-watch';
 import { GitService } from '../src/core/git/git.service';
 import { EventsService } from '../src/core/store/events.service';
 import { SqliteStore } from '../src/core/store/sqlite-store';
@@ -28,7 +29,7 @@ function createHarness(gitFn?: GitExecFn) {
   const agents = new AgentsService(store);
   agents.registerPackForTests(testPack);
   const changes = new ChangesService();
-  const gitService = new GitService(agents, changes, events, store);
+  const gitService = new GitService(agents, changes, events, store, new GitSettingsWatch(events));
   gitService.attachGitForTests(gitFn ?? defaultGitExec);
   return {
     gitService,

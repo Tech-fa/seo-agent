@@ -24,9 +24,22 @@ Implements platform spec §3.12 (FR-GIT-01–03, FR-GIT-05) and §3.13 (FR-SAFE-
 | `platform.paths-in-workspace` | Paths must resolve inside workspace |
 | `platform.secrets` | `.env*`, `*.pem`, `*.key`, `id_rsa*`, `credentials*` |
 | `platform.deletions` | Deletions ≤ pack evaluator `maxDeletions` for change kind (default 0) |
-| `platform.git-metadata` | No `.git` config or hooks paths |
+| `platform.git-metadata` | No `.git` config or hooks paths, in upper or lower case, named or not (see below) |
 | `platform.lockfile-only` | No diff that touches only lockfiles |
 | `platform.readable-diff` | The diff must show the whole change as text |
+
+## Git settings and hooks
+
+Git does not list files in `.git`, and changed settings can start a program in any git command. So `git-settings-watch.ts` compares files, without git:
+
+- `AgentSessionService.prompt` keeps a copy before each prompt, in memory. Settings that the owner changes between two prompts are accepted.
+- `GitService` compares before every git command, and again after the build. A change is put back and recorded as `guard.refused`. `propose` then refuses the whole change.
+- At the end of the prompt a change is put back too, also when nothing was proposed.
+- When the git folder itself was moved or replaced, no git command runs and no agent starts until a person puts it back.
+
+Watched: `config`, `config.worktree`, `commondir` and `hooks/` of the repository, of a linked worktree and of its submodules, the folder of `core.hooksPath`, scripts that a hook links to, and a new `.git` between the workspace and the repository.
+
+Not watched: settings outside the repository (`~/.gitconfig`), files that the settings include, and repositories that are created inside the workspace. The copy is lost when the app stops during a prompt.
 
 ## Reading the diff
 
@@ -37,5 +50,5 @@ Implements platform spec §3.12 (FR-GIT-01–03, FR-GIT-05) and §3.13 (FR-SAFE-
 
 ## Tests
 
-- Unit: `preflight.spec.ts`, `guard.spec.ts`, `guard-rules.spec.ts`, `git-exec.spec.ts`, `diff-collect.spec.ts`, `api/src/agents/seo/guard/unreadable-diff.spec.ts`
+- Unit: `preflight.spec.ts`, `guard.spec.ts`, `guard-rules.spec.ts`, `git-exec.spec.ts`, `diff-collect.spec.ts`, `git-settings-watch.spec.ts`, `api/src/agents/seo/guard/unreadable-diff.spec.ts`
 - Integration: `api/test/git.int-spec.ts` (fixture bare origin under `api/test/fixtures/git/`)

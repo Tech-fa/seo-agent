@@ -28,6 +28,7 @@ import { InstanceStreamService } from './instance-stream.service';
 import { TranscriptService } from './transcript.service';
 import { createConnectionsStub } from '../connections/test-connections-stub';
 import { createGitServiceForTests } from '../../../test/git-service-factory';
+import { GitSettingsWatch } from '../git/git-settings-watch';
 
 const fakeAgentPath = join(__dirname, '../../../test/fake-acp-agent.mjs');
 
@@ -117,6 +118,7 @@ function createHarness(scriptPrompts: unknown[]) {
     instancesWithoutSessions,
     workspaces,
     tools,
+    new GitSettingsWatch(events),
   );
   sessions.setSpawnOverrideForTests((cwd) => ({
     command: process.execPath,

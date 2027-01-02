@@ -14,6 +14,7 @@ import {
   PATCH_OPTIONS,
 } from './diff-collect';
 import { defaultGitExec, type GitExecFn } from './git-exec';
+import { GitSettingsWatch } from './git-settings-watch';
 import type {
   IGitService,
   PatchGuardSettingsInput,
@@ -40,7 +41,12 @@ import { restoreRefusedDiff } from './restore-diff';
 export class GitService implements IGitService {
   readonly moduleId = 'git' as const;
 
-  private git: GitExecFn = defaultGitExec;
+  private gitExec: GitExecFn = defaultGitExec;
+  /** Every git command goes through here, because changed settings could start a program. */
+  private readonly git: GitExecFn = async (cwd, args) => {
+    this.settingsWatch.putBackAndRecord(cwd);
+    return this.gitExec(cwd, args);
+  };
   private readonly guard = new GuardService();
   private pushFailuresRemaining = 0;
 
@@ -50,16 +56,36 @@ export class GitService implements IGitService {
     private readonly changes: ChangesService,
     private readonly events: EventsService,
     private readonly store: StoreService,
+    private readonly settingsWatch: GitSettingsWatch,
   ) {}
 
   /** @internal tests */
   attachGitForTests(git: GitExecFn): void {
-    this.git = git;
+    this.gitExec = git;
   }
 
   /** @internal integration tests: fail push N times then succeed */
   setPushFailuresBeforeSuccess(count: number): void {
     this.pushFailuresRemaining = count;
+  }
+
+  private async restoreRefused(workspacePath: string, entries: DiffEntry[]): Promise<void> {
+    await restoreRefusedDiff(this.git, workspacePath, entries);
+    // That removes every hook the agent named, also one that was there before.
+    this.settingsWatch.putBack(workspacePath);
+  }
+
+  private async refuseProposal(
+    input: ProposeInput,
+    entries: DiffEntry[],
+    refusal: GuardRefusal,
+  ): Promise<ProposeOutcome> {
+    await this.restoreRefused(input.workspacePath, entries);
+    const { workspaceId, instanceId, changeKind } = input;
+    const { ruleId, message } = refusal;
+    this.events.record({ workspaceId, instanceId }, 'guard.refused', { ruleId, message, changeKind });
+    this.changes.recordGuardRefusal({ workspaceId, instanceId, ruleId, message });
+    return { ok: false, refusal };
   }
 
   async preflight(input: PreflightInput): Promise<PreflightOutcome> {
@@ -192,12 +218,14 @@ export class GitService implements IGitService {
 
   async propose(input: ProposeInput): Promise<ProposeOutcome> {
     const { workspacePath, publishBranch } = input;
+    const settingsRefusal = this.settingsWatch.putBack(workspacePath);
     const { entries, unifiedDiff, diffProblem } = await collectWorkingTreeDiff(
       this.git,
       workspacePath,
     );
     const changedCount = entries.length;
     mergeProposeTargets(workspacePath, entries, input.targets);
+    if (settingsRefusal) return this.refuseProposal(input, entries, settingsRefusal);
 
     if (entries.length === 0 && diffProblem === null) {
       return { ok: false, detail: 'no changes' };
@@ -231,48 +259,33 @@ export class GitService implements IGitService {
         packGuard,
       });
     } catch (error: unknown) {
-      await restoreRefusedDiff(this.git, workspacePath, entries);
+      await this.restoreRefused(workspacePath, entries);
       return {
         ok: false,
         detail: error instanceof Error ? error.message : 'guard failed',
       };
     }
 
-    if (refusal) {
-      await restoreRefusedDiff(this.git, workspacePath, entries);
-      this.events.record(
-        { workspaceId: input.workspaceId, instanceId: input.instanceId },
-        'guard.refused',
-        {
-          ruleId: refusal.ruleId,
-          message: refusal.message,
-          changeKind: input.changeKind,
-        },
-      );
-      this.changes.recordGuardRefusal({
-        workspaceId: input.workspaceId,
-        instanceId: input.instanceId,
-        ruleId: refusal.ruleId,
-        message: refusal.message,
-      });
-      return { ok: false, refusal };
-    }
+    if (refusal) return this.refuseProposal(input, entries, refusal);
 
     try {
       await runWorkspaceBuild(workspacePath, input.buildCommand);
     } catch (error: unknown) {
-      await restoreRefusedDiff(this.git, workspacePath, entries);
+      await this.restoreRefused(workspacePath, entries);
       return {
         ok: false,
         detail: error instanceof Error ? error.message : 'build failed',
       };
     }
+    // The build runs code that the agent may have changed.
+    const buildRefusal = this.settingsWatch.putBack(workspacePath);
+    if (buildRefusal) return this.refuseProposal(input, entries, buildRefusal);
 
     let claims: PackReviewedClaim[] | null;
     try {
       claims = await this.reviewClaims(input, workspacePath, unifiedDiff, packGuard);
     } catch (error: unknown) {
-      await restoreRefusedDiff(this.git, workspacePath, entries);
+      await this.restoreRefused(workspacePath, entries);
       return {
         ok: false,
         detail: error instanceof Error ? error.message : 'claim review failed',
@@ -326,7 +339,7 @@ export class GitService implements IGitService {
         };
       }
     } catch (error: unknown) {
-      await restoreRefusedDiff(this.git, workspacePath, entries);
+      await this.restoreRefused(workspacePath, entries);
       return {
         ok: false,
         detail: error instanceof Error ? error.message : 'commit failed',
@@ -447,7 +460,7 @@ export class GitService implements IGitService {
         // ignore
       }
       await this.deleteDraftBranch(workspacePath, publishBranch, draftBranch);
-      await restoreRefusedDiff(this.git, workspacePath, picked.entries);
+      await this.restoreRefused(workspacePath, picked.entries);
       this.events.record(
         { workspaceId: input.workspaceId, instanceId: input.instanceId },
         'guard.refused',
@@ -564,8 +577,7 @@ export class GitService implements IGitService {
       try {
         const status = await this.git(workspacePath, ['status', '--porcelain']);
         if (status.stdout.trim()) {
-          await restoreRefusedDiff(
-            this.git,
+          await this.restoreRefused(
             workspacePath,
             await collectWorkingTreeDiff(this.git, workspacePath).then(
               (d) => d.entries,
