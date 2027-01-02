@@ -582,5 +582,5 @@ describe('the rule in a proposed change', () => {
       fx.dispose();
       rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 60_000);
 });

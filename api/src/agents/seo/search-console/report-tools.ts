@@ -9,7 +9,7 @@ import {
 } from './breakdowns';
 import { createBrandMatcher } from './brand';
 import { findCanonicalDifferences } from './canonical-choice';
-import { addDays, formatIsoDate, parseIsoDate } from './dates';
+import { periodsUntil, rankingsThrough, WINDOW_DAYS, type Period } from './periods';
 import { getPullState } from './rankings-store';
 import {
   appearanceReport,
@@ -27,22 +27,8 @@ import {
   type SeoRankingRow,
 } from './types';
 
-const WINDOW_DAYS = 28;
 /** The agent sees the first 2,000 characters of an answer. */
 export const MAX_ANSWER_LENGTH = 1900;
-
-interface Period {
-  startDate: string;
-  endDate: string;
-}
-
-function periodsUntil(dataThrough: string): { current: Period; previous: Period } {
-  const back = (days: number): string => formatIsoDate(addDays(parseIsoDate(dataThrough), -days));
-  return {
-    current: { startDate: back(WINDOW_DAYS - 1), endDate: dataThrough },
-    previous: { startDate: back(2 * WINDOW_DAYS - 1), endDate: back(WINDOW_DAYS) },
-  };
-}
 
 function freshness(dataThrough: string | null): { dataThrough: string | null; freshnessNote: string } {
   return {
@@ -135,13 +121,6 @@ function loadRankings(ctx: PackToolContext, { startDate, endDate }: Period): Seo
       { path: 'date', op: 'lte', value: endDate },
     ],
   }) as unknown as SeoRankingRow[];
-}
-
-/** The last day of the stored queries for which Google had data. */
-export function rankingsThrough(ctx: PackToolContext): string | null {
-  const { dataThrough = null } = getPullState(ctx.store, ctx.instanceId);
-  const { last } = getDataDates(ctx.store, ctx.instanceId);
-  return dataThrough && last && last < dataThrough ? last : dataThrough;
 }
 
 function brandMatcher(ctx: PackToolContext): ReturnType<typeof createBrandMatcher> {
@@ -241,7 +220,7 @@ export const searchReportTools: PackToolDefinition[] = [
     inputSchema: { type: 'object', additionalProperties: false, properties: {} },
     handler: async (ctx) => {
       const isBrand = brandMatcher(ctx);
-      const dataThrough = rankingsThrough(ctx);
+      const dataThrough = rankingsThrough(ctx.store, ctx.instanceId);
       if (!isBrand) {
         return {
           ...freshness(dataThrough),
@@ -293,7 +272,7 @@ export const searchReportTools: PackToolDefinition[] = [
     description: `Queries whose best page is at positions 4 to 10 with at least ${MIN_IMPRESSIONS_CLOSE_TO_TOP} impressions in the last 28 days, most searched first. They often need the least work.`,
     inputSchema: listInput,
     handler: async (ctx, input) => {
-      const dataThrough = rankingsThrough(ctx);
+      const dataThrough = rankingsThrough(ctx.store, ctx.instanceId);
       const period = dataThrough ? periodsUntil(dataThrough).current : null;
       const rows = period ? loadRankings(ctx, period) : [];
       return withRows(
