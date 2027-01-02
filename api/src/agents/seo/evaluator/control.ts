@@ -1,5 +1,6 @@
 import type { IStoreService } from '../../../core/sdk';
 import { findPageRows, type TotalsSource } from '../search-console/totals';
+import { pageUrlsFromTargets } from './baseline';
 
 const CHANGES_COLLECTION = 'changes';
 import { aggregateRankingsRows } from './metrics';
@@ -35,10 +36,8 @@ export function pagesExcludedFromControl(params: {
     if (!overlapsBaseline && !overlapsWindow) {
       continue;
     }
-    for (const target of targets) {
-      if (target.startsWith('http')) {
-        excluded.add(target);
-      }
+    for (const page of pageUrlsFromTargets(targets)) {
+      excluded.add(page);
     }
   }
   return excluded;
