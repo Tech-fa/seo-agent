@@ -49,13 +49,15 @@ function loadCrawlPages(store: PackToolContext['store']): PageFacts[] {
   }) as unknown as PageFacts[];
 }
 
-/** Without those of an earlier property: Google refuses to inspect a page outside the current one. */
+/**
+ * Without those of an earlier property: Google refuses to inspect a page outside the current one.
+ * No limit: a page left out would count as never inspected, and take the turn of the others each day.
+ */
 function loadInspectionSnapshots(ctx: PackToolContext): InspectionSnapshot[] {
   const property = findProperty(ctx);
   const rows = ctx.store.find(SEO_INDEX_STATE_COLLECTION, {
     instanceId: ctx.instanceId,
     filters: property ? [{ path: 'siteUrl', op: 'eq', value: property }] : [],
-    limit: 5000,
   });
   return rows
     .map((row) => ({

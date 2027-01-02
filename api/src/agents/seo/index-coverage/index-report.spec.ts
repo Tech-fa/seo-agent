@@ -128,6 +128,17 @@ describe('inspections renewed by the index report', () => {
     expect(paths(report.indexedNotInSitemap)).toEqual(['/second']);
   });
 
+  it('keeps the turn of a listed page on a site with more than 5,000 inspected pages', async () => {
+    sitemap = Array.from({ length: 5001 }, (_, page) => `/page-${page}`);
+    storeOn('2026-01-01', '/deleted', INDEXED);
+    sitemap.forEach((path) => storeOn('2026-02-01', path, INDEXED));
+
+    const report = await reportInDecember(1);
+
+    expect(inspected).toEqual(['/deleted']);
+    expect(report.sitemapNotIndexed).toEqual([]);
+  });
+
   it('does not inspect a page again that is in neither the sitemap nor a list', async () => {
     storeOn('2026-01-01', '/gone', NOT_FOUND);
 
