@@ -74,6 +74,15 @@ describe('changed files in a real repository', () => {
     expect(await changes()).toEqual([]);
   });
 
+  it('keeps the space before an empty line with diff.suppressBlankEmpty=true', async () => {
+    writeFileSync(join(root, 'été.md'), 'Summer\n\nWarm\n');
+    git('commit', '-am', 'empty line');
+    git('config', 'diff.suppressBlankEmpty', 'true');
+    writeFileSync(join(root, 'été.md'), 'Summer\n\nHot\n');
+    const { unifiedDiff } = await collectWorkingTreeDiff(defaultGitExec, root);
+    expect(unifiedDiff).toContain(' Summer\n \n-Warm\n+Hot\n');
+  });
+
   it('gives the real names in a commit too', async () => {
     writeFileSync(join(root, 'été.md'), 'Changed\n');
     git('commit', '-am', 'change');

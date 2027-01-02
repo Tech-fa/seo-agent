@@ -5,6 +5,7 @@ export const PLATFORM_GUARD_RULE = {
   DELETIONS: 'platform.deletions',
   GIT_METADATA: 'platform.git-metadata',
   LOCKFILE_ONLY: 'platform.lockfile-only',
+  READABLE_DIFF: 'platform.readable-diff',
 } as const;
 
 export const PLATFORM_GUARD_RULE_IDS: readonly string[] = Object.values(

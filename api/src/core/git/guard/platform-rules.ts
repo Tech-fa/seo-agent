@@ -157,5 +157,14 @@ export function createPlatformGuardRules(
         return [];
       },
     },
+    {
+      id: PLATFORM_GUARD_RULE.READABLE_DIFF,
+      description: 'A change that cannot be read in full is forbidden',
+      mandatory: true,
+      inspect(_diff, ctx) {
+        if (ctx.diffProblem === null) return [];
+        return [{ ruleId: PLATFORM_GUARD_RULE.READABLE_DIFF, message: ctx.diffProblem }];
+      },
+    },
   ];
 }
