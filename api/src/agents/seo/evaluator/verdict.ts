@@ -3,13 +3,26 @@ import { percentDrop } from './metrics';
 import type {
   MeasurementThresholds,
   NewPageVerdictInput,
+  PeriodTotals,
   VerdictMetricsInput,
 } from './types';
+
+/** Without impressions the stored position is 0, which is not a place in the results. */
+function hasFigures(totals: PeriodTotals): boolean {
+  return totals.impressions > 0;
+}
 
 export function verdictForPageChange(input: VerdictMetricsInput): PackChangeVerdict {
   const { thresholds } = input;
   if (input.pageWindow.impressions < thresholds.minImpressionsInWindow) {
     return 'inconclusive';
+  }
+  if (!hasFigures(input.controlBaseline) || !hasFigures(input.controlWindow)) {
+    return 'inconclusive';
+  }
+  if (!hasFigures(input.pageBaseline)) {
+    // The page had no position and no clicks to lose.
+    return 'keep';
   }
 
   const pagePositionDelta =
