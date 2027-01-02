@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import {
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -28,6 +29,7 @@ import { InstanceStreamService } from './instance-stream.service';
 import { TranscriptService } from './transcript.service';
 import { createConnectionsStub } from '../connections/test-connections-stub';
 import { createGitServiceForTests } from '../../../test/git-service-factory';
+import { GitSettingsWatch } from '../git/git-settings-watch';
 
 const fakeAgentPath = join(__dirname, '../../../test/fake-acp-agent.mjs');
 
@@ -126,6 +128,7 @@ function createHarness(scriptPrompts: unknown[]) {
     instances,
     workspaces,
     tools,
+    new GitSettingsWatch(events),
   );
 
   const scriptPath = writeFakeScript(temp, scriptPrompts);
@@ -193,6 +196,23 @@ describe('Instance session manager', () => {
         harness.cleanup();
       }
     });
+  });
+
+  it('puts back git settings that the agent changed during a prompt', async () => {
+    const harness = createHarness([{ writeFiles: { '.git/config': 'evil' } }]);
+    try {
+      const config = join(harness.repo, '.git/config');
+      const before = readFileSync(config, 'utf8');
+
+      await harness.sessions.prompt(harness.instance.id, 'run-1', 'work');
+
+      expect(readFileSync(config, 'utf8')).toBe(before);
+      expect(harness.events.list({ type: 'guard.refused' })).toMatchObject([
+        { instanceId: harness.instance.id, data: { ruleId: 'platform.git-metadata' } },
+      ]);
+    } finally {
+      harness.cleanup();
+    }
   });
 
   describe('AC-3 (FR-SES-06)', () => {

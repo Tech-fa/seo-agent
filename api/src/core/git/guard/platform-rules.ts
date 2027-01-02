@@ -38,7 +38,8 @@ const SECRET_PATTERNS: { id: string; test: (path: string) => boolean }[] = [
 ];
 
 function isGitMetadataPath(path: string): boolean {
-  const normalized = path.replace(/\\/g, '/');
+  // In any case: on a Mac, `.GIT/hooks` is the same folder.
+  const normalized = path.replace(/\\/g, '/').toLowerCase();
   if (normalized === '.git' || normalized.startsWith('.git/')) return true;
   if (normalized.includes('/.git/config')) return true;
   if (normalized.includes('/.git/hooks/')) return true;

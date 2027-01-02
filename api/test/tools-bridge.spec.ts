@@ -18,6 +18,7 @@ import { PassContextStore } from '../src/core/tools/pass-context.store';
 import { StoreService } from '../src/core/store/store.service';
 import { ToolsController } from '../src/core/tools/tools.controller';
 import { createGitServiceForTests } from './git-service-factory';
+import { GitSettingsWatch } from '../src/core/git/git-settings-watch';
 import { ToolsService } from '../src/core/tools/tools.service';
 import { stubViewsService } from './stub-views-service';
 import { WorkspacesService } from '../src/core/workspaces/workspaces.service';
@@ -128,6 +129,7 @@ describe('tools MCP bridge (AC-1)', () => {
       instances,
       workspaces,
       tools,
+      new GitSettingsWatch(events),
     );
 
     const scriptPath = writeFakeScript(temp);
