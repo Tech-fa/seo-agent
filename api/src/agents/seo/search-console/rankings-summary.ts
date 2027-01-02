@@ -1,4 +1,5 @@
 import type { PackSummaryContext } from '../../../core/sdk';
+import { getJobError } from './agent-jobs';
 import { isInPeriod, lastDayWithFigures, periodsUntil, type Period } from './periods';
 import { computeSeoHeadline } from '../headline';
 import {
@@ -34,9 +35,11 @@ function clicksByPage(
 export async function summarizeSearchConsoleRankings(
   ctx: PackSummaryContext,
 ): Promise<string> {
+  const error = getJobError(ctx.store, ctx.instanceId, 'search-console-pull');
+  const failure = error ? [`The last daily pull failed: ${error}`] : [];
   const lastDay = lastDayWithFigures(ctx.store, ctx.instanceId);
   if (!lastDay) {
-    return 'No Search Console data has been pulled yet.';
+    return ['No Search Console data has been pulled yet.', ...failure].join('\n');
   }
   const periods = periodsUntil(lastDay);
   const range = { start: periods.previous.startDate, end: lastDay };
@@ -82,5 +85,6 @@ export async function summarizeSearchConsoleRankings(
     `Top pages (28d): ${topPages.length > 0 ? topPages.join('; ') : 'none yet'}`,
     movers.length > 0 ? `Movers: ${movers.join('; ')}` : 'Movers: none yet',
     freshness,
+    ...failure,
   ].join('\n');
 }

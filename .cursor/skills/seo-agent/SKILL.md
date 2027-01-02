@@ -236,6 +236,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **StoreService:** `get`, `put`, `patch` (deep merge), `find` (JSON path filters, sort, limit), `delete`, `count`, `transaction`, `ensureIndex`.
 - **EventsService:** `record(scope, type, data)` and `list(filters)` in `platform_events` (same DB file).
 - Missing document ids get a **ULID**. Every write runs in a transaction.
+- **Statements:** `SqliteStore` prepares through `StatementCache` (`statement-cache.ts`), which reuses a statement by its SQL and keeps 200. Put values in parameters, never in the SQL text.
 - Pack-facing types: `api/src/core/sdk/index.ts` (`IStoreService`, `IEventsService`, document/query types).
 
 ## Decisions
@@ -382,6 +383,8 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 ## Changelog
 
 - SE-175: The headline and the rankings summary compare 28 full days with 28 full days, up to the last day with figures (`lastDayWithFigures` in `search-console/periods.ts`), so an unchanged site shows no fall.
+- SE-181: The store reuses prepared statements, so storing many rows in one loop no longer takes gigabytes of memory.
+- SE-179: The daily Search Console pull and the indexing follow-ups go on when one agent fails. Use `runForEachAgent` (`search-console/agent-jobs.ts`), which stores the error for its agent. A refused property sets `no_property`, which now also sends an email. `redactString` is in the SDK and also hides tokens.
 - SE-177: The guard refuses a change when the diff cannot be read, is over 10 MB or hides a page as binary (`-diff`, UTF-16), and makes the diff with fixed options whatever the git settings are.
 - SE-178: Ids in `seo_index_decisions` and `seo_index_followups` include the agent. Read and store the row an agent keeps for a URL with `getUrlRow` and `putUrlRow` (`api/src/agents/seo/url-rows.ts`), which also handle ids from before the update.
 - SE-176: The guard for changed page URLs compares the whole addresses of Search Console by host and path, and uses page totals, so it also protects pages whose queries Google does not name.

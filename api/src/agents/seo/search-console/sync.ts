@@ -1,5 +1,13 @@
-import type { PackJobContext } from '../../../core/sdk';
-import { connectedGoogleAccountLabel } from './google-account';
+import type {
+  IConnectionsService,
+  IInstancesService,
+  IStoreService,
+  PackJobContext,
+  StoreDocument,
+} from '../../../core/sdk';
+import { runForEachAgent } from './agent-jobs';
+import { isPropertyRefused } from './google-errors';
+import { NO_PROPERTY_REASON, tellPropertyRefused, waitForPropertyAccess } from './property-access';
 import { matchSearchConsoleProperty } from './property-match';
 import { pullSearchAnalytics, createGoogleSearchConsoleClient } from './pull';
 import { pullSearchBreakdowns, type BreakdownPullInput } from './breakdowns';
@@ -40,14 +48,42 @@ async function clearForceRefresh(
   });
 }
 
+interface GoogleAccess {
+  client: SearchConsoleClient;
+  sites: string[];
+}
+
+interface PullDeps extends GoogleAccess {
+  store: IStoreService;
+  connections: IConnectionsService;
+  instances: IInstancesService;
+}
+
+async function openGoogle(connections: IConnectionsService): Promise<GoogleAccess> {
+  const client = await createGoogleSearchConsoleClient(connections);
+  return { client, sites: await client.listSites() };
+}
+
 export async function runSearchConsoleJob(ctx: PackJobContext): Promise<void> {
-  if (!ctx.connections || !ctx.instances) {
+  const { store, connections, instances } = ctx;
+  if (!connections || !instances) {
     return;
   }
-  const client = await createGoogleSearchConsoleClient(ctx.connections);
+  let google: Promise<GoogleAccess> | undefined;
   const pulled: BreakdownPullInput[] = [];
   try {
-    await runMainPulls(ctx, ctx.connections, ctx.instances, client, pulled);
+    await runForEachAgent(store, 'search-console-pull', async (agent) => {
+      const domain = profileDomain(agent);
+      if (!domain) {
+        return;
+      }
+      // Asked once. When it fails, every agent gets the error.
+      google ??= openGoogle(connections);
+      const input = await pullAgent({ store, connections, instances, ...(await google) }, agent, domain);
+      if (input) {
+        pulled.push(input);
+      }
+    });
   } finally {
     // Last, because they take minutes at first and must not hold up a main pull.
     for (const input of pulled) {
@@ -56,101 +92,81 @@ export async function runSearchConsoleJob(ctx: PackJobContext): Promise<void> {
   }
 }
 
-/** Adds each agent whose main pull is stored to `pulled`. */
-async function runMainPulls(
-  ctx: PackJobContext,
-  connections: NonNullable<PackJobContext['connections']>,
-  instances: NonNullable<PackJobContext['instances']>,
-  client: SearchConsoleClient,
-  pulled: BreakdownPullInput[],
-): Promise<void> {
-  const sites = await client.listSites();
+/** Returns what the breakdowns need, or null when nothing was pulled. */
+async function pullAgent(
+  { store, connections, instances, client, sites }: PullDeps,
+  agent: StoreDocument,
+  domain: string,
+): Promise<BreakdownPullInput | null> {
+  const instanceId = agent.id;
+  const workspaceId = String(agent.workspaceId ?? '');
+  const settings = (agent.settings ?? {}) as Record<string, unknown>;
 
-  const seoInstances = ctx.store.find(INSTANCES_COLLECTION, {
-    filters: [
-      { path: 'kindId', op: 'eq', value: 'seo' },
-      { path: 'state.status', op: 'neq', value: 'archived' },
-    ],
-  });
+  const property =
+    (typeof settings.searchConsoleProperty === 'string' &&
+    settings.searchConsoleProperty.length > 0
+      ? settings.searchConsoleProperty
+      : null) ?? matchSearchConsoleProperty(domain, sites);
 
-  for (const raw of seoInstances) {
-    const instanceId = String(raw.id);
-    const workspaceId = String(raw.workspaceId ?? '');
-    const settings = (raw.settings ?? {}) as Record<string, unknown>;
-    const domain = profileDomain(raw);
-    if (!domain) {
-      continue;
-    }
+  if (!property) {
+    await waitForPropertyAccess(
+      connections,
+      instances,
+      instanceId,
+      (account) => `Grant Search Console access for ${domain} in ${account}.`,
+    );
+    return null;
+  }
 
-    const property =
-      (typeof settings.searchConsoleProperty === 'string' &&
-      settings.searchConsoleProperty.length > 0
-        ? settings.searchConsoleProperty
-        : null) ?? matchSearchConsoleProperty(domain, sites);
+  if (settings.searchConsoleProperty !== property) {
+    store.patch(INSTANCES_COLLECTION, instanceId, {
+      settings: { ...settings, searchConsoleProperty: property },
+    });
+  }
 
-    if (!property) {
-      const account = await connectedGoogleAccountLabel(connections);
-      const instance = instances.get(instanceId);
-      if (instance && instance.state.status !== 'waiting') {
-        instances.transitionState(instanceId, {
-          status: 'waiting',
-          reason: 'no_property',
-          detail: `Grant Search Console access for ${domain} in ${account}.`,
-        });
-      }
-      continue;
-    }
+  const state = getPullState(store, instanceId);
+  const now = new Date();
+  const force = settingsForceRefresh(settings);
+  // Without totals this is the first run after an update, which cannot wait a day.
+  const hasTotals = getTotalsState(store, instanceId) !== null;
+  if (state.property === property && hasTotals && !shouldPullToday(state, now, force)) {
+    return null;
+  }
 
-    if (settings.searchConsoleProperty !== property) {
-      ctx.store.patch(INSTANCES_COLLECTION, instanceId, {
-        settings: { ...settings, searchConsoleProperty: property },
-      });
-    }
-
-    const state = getPullState(ctx.store, instanceId);
-    const now = new Date();
-    const force = settingsForceRefresh(settings);
-    // Without totals this is the first run after an update, which cannot wait a day.
-    const hasTotals = getTotalsState(ctx.store, instanceId) !== null;
-    if (state.property === property && hasTotals && !shouldPullToday(state, now, force)) {
-      continue;
-    }
-
-    const { dataThrough } = await pullSearchAnalytics(client, ctx.store, {
+  let dataThrough: string;
+  try {
+    ({ dataThrough } = await pullSearchAnalytics(client, store, {
       instanceId,
       workspaceId,
       siteUrl: property,
       now,
-    });
-
-    putPullState(ctx.store, instanceId, workspaceId, {
-      property,
-      propertyChangedAt:
-        state.property && state.property !== property
-          ? now.toISOString()
-          : state.propertyChangedAt,
-      dataThrough,
-      lastPullAt: now.toISOString(),
-      lastPullLocalDay: localDayKey(now),
-    });
-
-    pulled.push({
-      client,
-      store: ctx.store,
-      instanceId,
-      workspaceId,
-      siteUrl: property,
-      dataThrough,
-    });
-
-    await clearForceRefresh(ctx.store, instanceId, settings);
-
-    const waiting = instances.get(instanceId);
-    if (
-      waiting?.state.status === 'waiting' &&
-      waiting.state.reason === 'no_property'
-    ) {
-      instances.transitionState(instanceId, { status: 'idle' });
+    }));
+  } catch (cause) {
+    if (isPropertyRefused(cause, property, sites)) {
+      await tellPropertyRefused(connections, instances, instanceId, property);
     }
+    throw cause;
   }
+
+  putPullState(store, instanceId, workspaceId, {
+    property,
+    propertyChangedAt:
+      state.property && state.property !== property
+        ? now.toISOString()
+        : state.propertyChangedAt,
+    dataThrough,
+    lastPullAt: now.toISOString(),
+    lastPullLocalDay: localDayKey(now),
+  });
+
+  await clearForceRefresh(store, instanceId, settings);
+
+  const waiting = instances.get(instanceId);
+  if (
+    waiting?.state.status === 'waiting' &&
+    waiting.state.reason === NO_PROPERTY_REASON
+  ) {
+    instances.transitionState(instanceId, { status: 'idle' });
+  }
+  return { client, store, instanceId, workspaceId, siteUrl: property, dataThrough };
 }

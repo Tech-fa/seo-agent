@@ -1,4 +1,7 @@
 import type { PackJobContext } from '../../../core/sdk';
+import { runForEachAgent } from '../search-console/agent-jobs';
+import { isPropertyRefused } from '../search-console/google-errors';
+import { tellPropertyRefused } from '../search-console/property-access';
 import { createGoogleSearchConsoleClient } from '../search-console/pull';
 import {
   canInspectUrl,
@@ -6,39 +9,31 @@ import {
 } from '../search-console/inspect-quota';
 import { storeInspection } from '../search-console/index-state';
 import { getPullState } from '../search-console/rankings-store';
+import type { SearchConsoleClient } from '../search-console/types';
 import { advanceIndexingFollowups } from './request-indexing';
 import { submitStaleSitemapsForInstance } from './sitemap-submit';
 
 const INSTANCES_COLLECTION = 'instances';
 
 export async function runIndexFollowupsJob(ctx: PackJobContext): Promise<void> {
-  const seoInstances = ctx.store.find(INSTANCES_COLLECTION, {
-    filters: [
-      { path: 'kindId', op: 'eq', value: 'seo' },
-      { path: 'state.status', op: 'neq', value: 'archived' },
-    ],
-  });
-
-  for (const raw of seoInstances) {
-    const instanceId = String(raw.id);
-    if (!ctx.connections) {
-      continue;
-    }
-    const settings = (raw.settings ?? {}) as { searchConsoleProperty?: string };
+  const { store, connections, instances } = ctx;
+  if (!connections) {
+    return;
+  }
+  await runForEachAgent(store, 'index-followups', async (agent) => {
+    const instanceId = agent.id;
+    const settings = (agent.settings ?? {}) as { searchConsoleProperty?: string };
     const siteUrl =
-      settings.searchConsoleProperty ??
-      getPullState(ctx.store, instanceId).property;
+      settings.searchConsoleProperty ?? getPullState(store, instanceId).property;
     if (!siteUrl) {
-      continue;
+      return;
     }
-    const client = await createGoogleSearchConsoleClient(ctx.connections);
-    const workspaceId = String(raw.workspaceId ?? '');
+    const client = await createGoogleSearchConsoleClient(connections);
+    const workspaceId = String(agent.workspaceId ?? '');
 
-    await advanceIndexingFollowups(
-      ctx.store,
-      instanceId,
-      async (url) => {
-        if (!canInspectUrl(ctx.store, instanceId)) {
+    try {
+      await advanceIndexingFollowups(store, instanceId, async (url) => {
+        if (!canInspectUrl(store, instanceId)) {
           return {
             inspectedAt: new Date().toISOString(),
             inspection: {},
@@ -46,8 +41,8 @@ export async function runIndexFollowupsJob(ctx: PackJobContext): Promise<void> {
           };
         }
         const inspection = await client.inspectUrl(siteUrl, url);
-        recordInspectCall(ctx.store, instanceId, workspaceId);
-        const inspectedAt = storeInspection(ctx.store, {
+        recordInspectCall(store, instanceId, workspaceId);
+        const inspectedAt = storeInspection(store, {
           workspaceId,
           instanceId,
           url,
@@ -55,8 +50,30 @@ export async function runIndexFollowupsJob(ctx: PackJobContext): Promise<void> {
           inspection,
         });
         return { inspectedAt, inspection };
-      },
-    );
+      });
+    } catch (cause) {
+      if (instances && (await hasLostProperty(client, siteUrl, cause))) {
+        await tellPropertyRefused(connections, instances, instanceId, siteUrl);
+      }
+      throw cause;
+    }
+  });
+}
+
+/** Google also refuses to inspect a page outside the property, so the list of properties decides. */
+async function hasLostProperty(
+  client: SearchConsoleClient,
+  siteUrl: string,
+  cause: unknown,
+): Promise<boolean> {
+  if (!isPropertyRefused(cause, siteUrl, [])) {
+    return false;
+  }
+  try {
+    return !(await client.listSites()).includes(siteUrl);
+  } catch {
+    // Not known. The daily pull asks Google for the property itself.
+    return false;
   }
 }
 
