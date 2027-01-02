@@ -2,8 +2,10 @@ import { createHash } from 'node:crypto';
 import type { PackJobContext } from '../../../core/sdk';
 import { SqliteStore } from '../../../core/store/sqlite-store';
 import { StoreService } from '../../../core/store/store.service';
+import { getJobError } from './agent-jobs';
 import { storeInspection } from './index-state';
 import * as pullModule from './pull';
+import { summarizeSearchConsoleRankings } from './rankings-summary';
 import { getPullState } from './rankings-store';
 import { runSearchConsoleJob } from './sync';
 import {
@@ -59,7 +61,11 @@ describe('daily Search Console pull for each agent and property', () => {
     runSearchConsoleJob({
       store,
       connections: {},
-      instances: { get: () => null },
+      instances: {
+        get: (id: string) => store.get('instances', id),
+        transitionState: (id: string, state: Record<string, unknown>) =>
+          store.patch('instances', id, { state }),
+      },
     } as unknown as PackJobContext);
   const runNextDay = async () => {
     jest.setSystemTime(Date.now() + 86_400_000);
@@ -80,6 +86,10 @@ describe('daily Search Console pull for each agent and property', () => {
       date,
       clicks,
     });
+  const refusal = (message = 'User does not have sufficient permission for site') =>
+    Object.assign(new Error(message), { status: 403 });
+  const pullError = (instanceId: string) => getJobError(store, instanceId, 'search-console-pull');
+  const stateOf = (instanceId: string) => store.get('instances', instanceId)!.state;
   const inspect = (instanceId: string, url: string, siteUrl: string) =>
     storeInspection(store, { workspaceId: 'ws', instanceId, url, siteUrl, inspection: {} });
   const inspectedUrls = (instanceId: string) =>
@@ -235,6 +245,107 @@ describe('daily Search Console pull for each agent and property', () => {
     await runNextDay();
 
     expect(requests.map(({ startDate }) => startDate)).toEqual([FIRST_RUN_START, '2026-12-10']);
+  });
+
+  describe('when it fails for one agent', () => {
+    beforeEach(() => {
+      addAgent('a', OTHER_SITE);
+      addAgent('b');
+    });
+
+    it('still pulls for the agents after it', async () => {
+      google[OTHER_SITE] = refusal();
+
+      await expect(runJob()).rejects.toThrow('sufficient permission');
+
+      expect(clicksByPage('b')).toHaveLength(2);
+    });
+
+    it('stores the error for that agent only, until a pull succeeds', async () => {
+      const answer = google[OTHER_SITE]!;
+      google[OTHER_SITE] = new Error('down');
+      await expect(runJob()).rejects.toThrow('down');
+      expect([pullError('a'), pullError('b')]).toEqual(['down', null]);
+
+      google[OTHER_SITE] = answer;
+      await runJob();
+
+      expect(pullError('a')).toBeNull();
+    });
+
+    it('stores the error without tokens', async () => {
+      google[OTHER_SITE] = new Error('Refused Bearer ya29.a0AfB_secret-token-value for client_secret=hidden1');
+
+      await expect(runJob()).rejects.toThrow();
+
+      expect(pullError('a')).toBe('Refused Bearer *** for client_secret=***');
+    });
+
+    it('mentions the error in the summary for the agent', async () => {
+      google[OTHER_SITE] = new Error('down');
+      await expect(runJob()).rejects.toThrow('down');
+
+      const summary = await summarizeSearchConsoleRankings({ store, workspaceId: 'ws', instanceId: 'a' });
+
+      expect(summary).toContain('The last daily pull failed: down');
+    });
+
+    it('tells the owner when Google refuses the property, and goes on when access is back', async () => {
+      const answer = google[OTHER_SITE]!;
+      google[OTHER_SITE] = refusal();
+      await expect(runJob()).rejects.toThrow();
+      expect(stateOf('a')).toEqual({
+        status: 'waiting',
+        reason: 'no_property',
+        detail: expect.stringContaining(OTHER_SITE),
+      });
+      expect(stateOf('b')).toEqual({ status: 'idle' });
+
+      google[OTHER_SITE] = answer;
+      await runJob();
+
+      expect(stateOf('a')).toMatchObject({ status: 'idle' });
+    });
+
+    it('tells the owner about a misspelled property', async () => {
+      addAgent('a', 'exmaple.com');
+      jest.spyOn(client, 'listSites').mockResolvedValue([SITE]);
+      google['exmaple.com'] = Object.assign(new Error('not a valid site URL'), { status: 400 });
+
+      await expect(runJob()).rejects.toThrow('not a valid site URL');
+
+      expect(stateOf('a')).toMatchObject({ status: 'waiting', reason: 'no_property' });
+    });
+
+    it.each([
+      ['a used up quota', refusal('Quota exceeded')],
+      ['a server error', Object.assign(new Error('down'), { status: 503 })],
+    ])('does not stop the agent for %s', async (_name, error) => {
+      google[OTHER_SITE] = error;
+
+      await expect(runJob()).rejects.toThrow(error.message);
+
+      expect(stateOf('a')).toEqual({ status: 'idle' });
+    });
+
+    it('leaves a paused agent paused', async () => {
+      store.patch('instances', 'a', { state: { status: 'paused' } });
+      google[OTHER_SITE] = refusal();
+
+      await expect(runJob()).rejects.toThrow('sufficient permission');
+
+      expect(stateOf('a')).toEqual({ status: 'paused' });
+      expect(pullError('a')).toContain('sufficient permission');
+    });
+  });
+
+  it('stores the error for every agent when Google cannot be reached at all', async () => {
+    addAgent('b');
+    jest.spyOn(client, 'listSites').mockRejectedValue(new Error('offline'));
+
+    await expect(runJob()).rejects.toThrow('offline');
+
+    expect([pullError('a'), pullError('b')]).toEqual(['offline', 'offline']);
   });
 });
 

@@ -1,4 +1,5 @@
 import type { PackSummaryContext } from '../../../core/sdk';
+import { getJobError } from './agent-jobs';
 import { addDays, formatIsoDate } from './dates';
 import { getPullState } from './rankings-store';
 import { computeSeoHeadline } from '../headline';
@@ -86,10 +87,13 @@ export async function summarizeSearchConsoleRankings(
     pull.dataThrough ?? formatIsoDate(addDays(now, -3));
   const freshness = `Data through ${dataThrough} (~2–3 day Search Console lag).`;
 
+  const error = getJobError(ctx.store, ctx.instanceId, 'search-console-pull');
+
   return [
     ...(docs.length > 0 ? [hidden] : []),
     `Top pages (28d): ${topPages.length > 0 ? topPages.join('; ') : 'none yet'}`,
     movers.length > 0 ? `Movers: ${movers.join('; ')}` : 'Movers: none yet',
     freshness,
+    ...(error ? [`The last daily pull failed: ${error}`] : []),
   ].join('\n');
 }

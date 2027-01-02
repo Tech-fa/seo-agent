@@ -53,6 +53,7 @@ const WAIT_REASONS = new Map([
   ['captcha', ': it needs a captcha solved'],
   ['reconnect', ': reconnect Google under Settings'],
   ['session_unstable', ': its agent session keeps failing'],
+  ['no_property', ': it has no access to its Search Console property'],
 ]);
 
 function day(date: Date | string): string {

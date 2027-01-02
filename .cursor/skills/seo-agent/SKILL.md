@@ -380,6 +380,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- SE-179: The daily Search Console pull and the indexing follow-ups go on when one agent fails. Use `runForEachAgent` (`search-console/agent-jobs.ts`), which stores the error for its agent. A refused property sets `no_property`, which now also sends an email. `redactString` is in the SDK and also hides tokens.
 - SE-178: Ids in `seo_index_decisions` and `seo_index_followups` include the agent. Read and store the row an agent keeps for a URL with `getUrlRow` and `putUrlRow` (`api/src/agents/seo/url-rows.ts`), which also handle ids from before the update.
 - SE-176: The guard for changed page URLs compares the whole addresses of Search Console by host and path, and uses page totals, so it also protects pages whose queries Google does not name.
 - SE-167: A `newPage` change may add one page file that the profile does not list, next to a known page and of the same type. Pack guard rules get `changeKind`, also when an approved draft is applied (`guardSupplement.proposeChangeKind` is only set during a pass).

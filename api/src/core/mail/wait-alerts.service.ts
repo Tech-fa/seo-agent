@@ -2,6 +2,7 @@ import { forwardRef, Inject, Injectable } from '@nestjs/common';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import { ulid } from 'ulid';
 import { LISTEN_HOST, resolvePort } from '../../config/app.config';
+import { LoggingService } from '../../logging/logging.service';
 import {
   INSTANCES_COLLECTION,
   type InstanceRecord,
@@ -23,9 +24,24 @@ export class WaitAlertsService {
     private readonly mail: MailService,
     @Inject(forwardRef(() => WorkspacesService))
     private readonly workspaces: Pick<IWorkspacesService, 'get'>,
+    private readonly logging: LoggingService,
   ) {}
 
+  /** Never throws: nobody waits for it, and an unhandled error ends the app. */
   async onEnterWaiting(
+    previous: InstanceState,
+    next: InstanceState,
+    instance: InstanceRecord,
+  ): Promise<void> {
+    try {
+      await this.alertOnce(previous, next, instance);
+    } catch (error) {
+      const cause = error as Error;
+      this.logging.logError(`Could not send the alert for ${instance.id}: ${cause.message}`, cause);
+    }
+  }
+
+  private async alertOnce(
     previous: InstanceState,
     next: InstanceState,
     instance: InstanceRecord,
@@ -111,6 +127,8 @@ export class WaitAlertsService {
         return 'Open the instance in the console, read the urgent question, reply or fix the blocker, then Resume.';
       case 'session_unstable':
         return 'Check the agent session in the console; restart or fix the underlying issue, then Resume.';
+      case 'no_property':
+        return 'Give the connected Google account access to the property in Search Console, or correct the property in the settings of the instance. The next daily pull then ends the wait.';
       default:
         return 'Open the instance in the console and Resume when the blocker is cleared.';
     }

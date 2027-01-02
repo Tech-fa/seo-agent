@@ -43,6 +43,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 | FR-SEO-DATA-06 | Data shown to the agent and to you states its freshness (Search Console lags about 2 to 3 days). | M |
 | FR-SEO-DATA-07 | After the main pull, the pack shall pull daily totals by page and device, by country, by search appearance, and by page for image search. A breakdown that fails does not stop the main pull or the other breakdowns. | M |
 | FR-SEO-DATA-08 | Read-only tools shall report pages that do clearly worse on mobile than the rest of the site does, clicks by country, rich features, image search, brand and non-brand queries, queries at positions 4 to 10, and pages for which Google chose another canonical. Small numbers are not reported as findings. | M |
+| FR-SEO-DATA-10 | The daily pull and the indexing follow-ups shall run for each agent apart: a failure is stored for its agent, without secrets, shown in its summary, and does not stop the others. When Google refuses the property, the agent waits with `no_property` and the owner gets an email. | M |
 | FR-SEO-DATA-12 | When a site has phone links, email links or forms but GA4 received no key event in 28 days, the pack raises a recommendation, and views and tool answers show "not measured" instead of zero. The agent never adds tracking code. | S |
 
 ### 2.3 Technical health (TECH)

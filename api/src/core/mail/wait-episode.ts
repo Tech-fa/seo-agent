@@ -14,6 +14,7 @@ export const ALERTABLE_WAIT_REASONS = new Set([
   'needsYou',
   'reconnect',
   'session_unstable',
+  'no_property',
 ]);
 
 export function isAlertableWait(state: InstanceState): state is {

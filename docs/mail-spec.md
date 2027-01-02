@@ -10,7 +10,7 @@ Implements platform spec §3.11 (FR-MAIL-01–05).
 
 ## Human alerts (FR-MAIL-01, FR-MAIL-02)
 
-- When an instance enters `waiting` for login, second factor, captcha, reconnect, session instability, or `needsYou`, the platform sends **one** Gmail alert per wait episode (`waitEpisode` on the instance document).
+- When an instance enters `waiting` for login, second factor, captcha, reconnect, session instability, no access to the Search Console property (`no_property`), or `needsYou`, the platform sends **one** Gmail alert per wait episode (`waitEpisode` on the instance document). An alert that cannot be sent is logged.
 - Subject: `[Agents] <instance> needs you: <reason>` (D1).
 - Wait ends via `POST /api/instances/:id/resume` or the **5-minute** `WaitMonitorService` tick (for browser waits: `detectLoginWall` returns `none`).
 
