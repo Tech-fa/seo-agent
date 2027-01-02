@@ -244,10 +244,11 @@ export class LoopService implements ILoopService, OnModuleInit, OnModuleDestroy 
           return false;
         },
         release: (workspaceId, runId) => {
-          this.writeLock.release(workspaceId, runId);
+          // First, because the store write can fail. The stored lock then goes stale by itself.
           if (this.workspacePasses.get(workspaceId) === runId) {
             this.workspacePasses.delete(workspaceId);
           }
+          this.writeLock.release(workspaceId, runId);
         },
       },
     };

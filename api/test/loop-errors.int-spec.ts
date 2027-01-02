@@ -12,6 +12,7 @@ import * as loopSettings from '../src/core/loop/loop-settings';
 import { EventsService } from '../src/core/store/events.service';
 import { StoreService } from '../src/core/store/store.service';
 import { WorkspacesService } from '../src/core/workspaces/workspaces.service';
+import { WriteLock } from '../src/core/workspaces/write-lock';
 import { LoggingService } from '../src/logging/logging.service';
 import { testPack } from './packs/test-pack';
 
@@ -146,5 +147,17 @@ describe('errors in the background loop', () => {
     await tickAt(START + TICK);
 
     expect(passEvents()).toEqual(['pass.completed']);
+  });
+
+  it('starts the agent again when the write lock could not be released after a pass', async () => {
+    jest.spyOn(WriteLock.prototype, 'release').mockImplementationOnce(locked);
+
+    await tickAt(START);
+
+    expect(errors()).toEqual([`Problem with the pass of agent ${agentId}: database is locked`]);
+
+    await tickAt(START + 31 * MINUTE);
+
+    expect(passEvents()).toEqual(['pass.failed', 'pass.completed']);
   });
 });
