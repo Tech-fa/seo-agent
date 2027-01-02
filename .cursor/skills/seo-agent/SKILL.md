@@ -381,6 +381,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 ## Changelog
 
 - SE-175: The headline and the rankings summary compare 28 full days with 28 full days, up to the last day with figures (`lastDayWithFigures` in `search-console/periods.ts`), so an unchanged site shows no fall.
+- SE-178: Ids in `seo_index_decisions` and `seo_index_followups` include the agent. Read and store the row an agent keeps for a URL with `getUrlRow` and `putUrlRow` (`api/src/agents/seo/url-rows.ts`), which also handle ids from before the update.
 - SE-176: The guard for changed page URLs compares the whole addresses of Search Console by host and path, and uses page totals, so it also protects pages whose queries Google does not name.
 - SE-167: A `newPage` change may add one page file that the profile does not list, next to a known page and of the same type. Pack guard rules get `changeKind`, also when an approved draft is applied (`guardSupplement.proposeChangeKind` is only set during a pass).
 - SE-170: The crawl follows a home page to the other `www` form (host, `robots.txt`, sitemap), and stops with a high `wrong-domain` finding when it leads to another domain. Earlier findings then stay open.

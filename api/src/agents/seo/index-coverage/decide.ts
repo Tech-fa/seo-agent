@@ -2,6 +2,7 @@ import { ulid } from 'ulid';
 import type { IStoreService, StoreDocument } from '../../../core/sdk';
 import { SEO_FINDINGS_COLLECTION } from '../crawl/persist';
 import type { SeoFindingDocument } from '../crawl/types';
+import { putUrlRow } from '../url-rows';
 import { SEO_INDEX_COVERAGE_COLLECTION, SEO_INDEX_DECISIONS_COLLECTION } from './types';
 import type { IndexCoverageReport, IndexDecision } from './types';
 import { normalizeComparableUrl } from './url-normalize';
@@ -119,10 +120,8 @@ export function decideIndexForUrl(
     };
   }
 
-  const id = Buffer.from(normalized).toString('base64url');
   const decidedAt = new Date().toISOString();
-  store.put(SEO_INDEX_DECISIONS_COLLECTION, {
-    id,
+  const decisionId = putUrlRow(store, SEO_INDEX_DECISIONS_COLLECTION, {
     instanceId,
     workspaceId,
     url: normalized,
@@ -144,5 +143,5 @@ export function decideIndexForUrl(
     }
   }
 
-  return { ok: true, decisionId: id, findingId };
+  return { ok: true, decisionId, findingId };
 }
