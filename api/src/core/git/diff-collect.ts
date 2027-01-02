@@ -59,9 +59,16 @@ function parseNameStatusLine(line: string): DiffEntry | null {
   return { path, change: 'modified' };
 }
 
-/** Without this git writes `café.html` as `"caf\\303\\251.html"`, which no command finds. */
-function withPlainPaths(git: GitExecFn): GitExecFn {
-  return (cwd, args) => git(cwd, ['-c', 'core.quotepath=false', ...args]);
+/** Settings that have no option of their own in `git diff`. */
+const FIXED_CONFIG = [
+  // Without this git writes `café.html` as `"caf\\303\\251.html"`, which no command finds.
+  '-c', 'core.quotepath=false',
+  // When true, an empty line around a change loses its leading space, and rules that count lines miss it.
+  '-c', 'diff.suppressBlankEmpty=false',
+];
+
+function withFixedConfig(git: GitExecFn): GitExecFn {
+  return (cwd, args) => git(cwd, [...FIXED_CONFIG, ...args]);
 }
 
 function describeFailure(error: unknown): string {
@@ -76,8 +83,9 @@ function findHiddenFile(unifiedDiff: string): string | null {
     // With the attribute `diff`, git prints UTF-16 as if it were text: every other byte is NUL.
     if (!part.includes('\nBinary files ') && !part.includes('\0')) continue;
     const names = part.split('\n', 1)[0]!.replace(/"$/, '');
-    if (!BINARY_ASSET.test(names)) {
-      return `Cannot check ${names.slice(names.lastIndexOf('b/') + 2)}: git does not show it as readable text. Save it as UTF-8, without the attribute -diff`;
+    const path = names.replace(/^.* "?b\//, '');
+    if (!BINARY_ASSET.test(path)) {
+      return `Cannot check ${path}: git does not show it as readable text. Save it as UTF-8, without the attribute -diff`;
     }
   }
   return null;
@@ -101,7 +109,7 @@ export async function collectWorkingTreeDiff(
   gitExec: GitExecFn,
   cwd: string,
 ): Promise<CollectedDiff> {
-  const git = withPlainPaths(gitExec);
+  const git = withFixedConfig(gitExec);
   // Collecting goes on after a failure: the entries say which files to restore.
   const failures: string[] = [];
   let statusOut = '';
@@ -186,7 +194,7 @@ export async function collectLatestCommitDiff(
   gitExec: GitExecFn,
   cwd: string,
 ): Promise<CollectedDiff> {
-  const git = withPlainPaths(gitExec);
+  const git = withFixedConfig(gitExec);
   const entries: DiffEntry[] = [];
   try {
     const nameStatus = await git(cwd, ['diff', ...FIXED_OPTIONS, '--name-status', 'HEAD^', 'HEAD']);

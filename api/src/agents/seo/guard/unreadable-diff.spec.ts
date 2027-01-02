@@ -143,10 +143,12 @@ describe('a change whose diff git changes, hides or cuts off', () => {
 
   it('refuses a page marked -diff and names it', async () => {
     commit('.gitattributes', '*.html -diff\n');
-    write('page.html', NOINDEX_PAGE);
+    mkdirSync(join(fx.cloneDir, 'web/blog'), { recursive: true });
+    commit('web/blog/roof repair.html', PAGE);
+    write('web/blog/roof repair.html', NOINDEX_PAGE);
     const result = await propose();
     expect(ruleOf(result)).toBe(UNREADABLE);
-    expect(messageOf(result)).toContain('Cannot check page.html:');
+    expect(messageOf(result)).toContain('Cannot check web/blog/roof repair.html:');
   });
 
   it('refuses a page that became UTF-16', async () => {
