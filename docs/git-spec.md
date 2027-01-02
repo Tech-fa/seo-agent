@@ -26,8 +26,16 @@ Implements platform spec §3.12 (FR-GIT-01–03, FR-GIT-05) and §3.13 (FR-SAFE-
 | `platform.deletions` | Deletions ≤ pack evaluator `maxDeletions` for change kind (default 0) |
 | `platform.git-metadata` | No `.git` config or hooks paths |
 | `platform.lockfile-only` | No diff that touches only lockfiles |
+| `platform.readable-diff` | The diff must show the whole change as text |
+
+## Reading the diff
+
+`diff-collect.ts` makes every diff with fixed options (`PATCH_OPTIONS`), so git settings such as `color.ui`, `diff.context`, `diff.noprefix` or an external diff tool do not change what the guard reads. `platform.readable-diff` refuses the change when:
+
+- a git command fails, or prints more than 10 MB;
+- git shows a file as binary, or its text holds NUL bytes (a page marked `-diff` or saved as UTF-16). Images, fonts, PDF, audio and video are allowed, by file extension. SVG is text, so it is not in that list.
 
 ## Tests
 
-- Unit: `preflight.spec.ts`, `guard.spec.ts`, `guard-rules.spec.ts`, `git-exec.spec.ts`
+- Unit: `preflight.spec.ts`, `guard.spec.ts`, `guard-rules.spec.ts`, `git-exec.spec.ts`, `diff-collect.spec.ts`, `api/src/agents/seo/guard/unreadable-diff.spec.ts`
 - Integration: `api/test/git.int-spec.ts` (fixture bare origin under `api/test/fixtures/git/`)

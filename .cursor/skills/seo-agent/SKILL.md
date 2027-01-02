@@ -81,6 +81,7 @@ Core modules (spec §7): `store`, `workspaces`, `agents`, `instances`, `tasks`, 
 
 - **GitService** (`api/src/core/git/`): preflight, propose, applyDraft, revert, `patchGuardSettings`. Git via `git-exec.ts` (child_process argument arrays only; no `--force`; `git-exec.spec.ts` asserts safety).
 - **Guard:** platform rules in `guard/platform-rules.ts` plus pack `guardRules` (fail-closed); optional workspace extras; refusals restore the tree and record via `ChangesService` / `guard.refused` events.
+- **Diff text:** make every diff for the guard with `PATCH_OPTIONS` (`diff-collect.ts`). A diff that fails, is over 10 MB or hides a page as binary sets `diffProblem`, and `platform.readable-diff` refuses it. Never fall back to an empty diff.
 - **Tool:** `git.propose` in `api/src/core/tools/git-tools.ts` (pass context supplies workspace path, publish branch, build command, origin).
 - **SDK:** `api/src/core/sdk/guard-rule.ts` (`GuardRule.inspect`).
 - **Tests:** `preflight.spec.ts`, `guard.spec.ts`, `guard-rules.spec.ts`, `api/test/git.int-spec.ts`, `api/test/fixtures/git/repo-harness.ts`.
@@ -381,6 +382,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 ## Changelog
 
 - SE-179: The daily Search Console pull and the indexing follow-ups go on when one agent fails. Use `runForEachAgent` (`search-console/agent-jobs.ts`), which stores the error for its agent. A refused property sets `no_property`, which now also sends an email. `redactString` is in the SDK and also hides tokens.
+- SE-177: The guard refuses a change when the diff cannot be read, is over 10 MB or hides a page as binary (`-diff`, UTF-16), and makes the diff with fixed options whatever the git settings are.
 - SE-178: Ids in `seo_index_decisions` and `seo_index_followups` include the agent. Read and store the row an agent keeps for a URL with `getUrlRow` and `putUrlRow` (`api/src/agents/seo/url-rows.ts`), which also handle ids from before the update.
 - SE-176: The guard for changed page URLs compares the whole addresses of Search Console by host and path, and uses page totals, so it also protects pages whose queries Google does not name.
 - SE-167: A `newPage` change may add one page file that the profile does not list, next to a known page and of the same type. Pack guard rules get `changeKind`, also when an approved draft is applied (`guardSupplement.proposeChangeKind` is only set during a pass).

@@ -11,6 +11,8 @@ export interface GuardInspectContext {
   workspacePath: string;
   changeKind: string;
   paths: GuardDiffEntry[];
+  /** Why the diff does not show the whole change, or null when it does. */
+  diffProblem: string | null;
   isRevert: boolean;
 }
 
