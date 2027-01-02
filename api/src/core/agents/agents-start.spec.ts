@@ -5,7 +5,8 @@ import seoPack from '../../agents/seo';
 import { SqliteStore } from '../store/sqlite-store';
 import { StoreService } from '../store/store.service';
 import { AgentsService } from './agents.service';
-import { AGENT_KINDS_COLLECTION } from './seed-sync';
+import { AgentErrorCode } from './agent.errors';
+import { AGENT_KINDS_COLLECTION, persistPackState } from './seed-sync';
 
 // Finds compiled packs only, and tests run on the sources.
 const loadPacks = jest.fn();
@@ -87,5 +88,69 @@ describe('agents when the app starts', () => {
     const agents = await start(seoPack);
 
     expect(agents.listKinds()).toEqual([expect.objectContaining({ id: 'seo', enabled: true })]);
+  });
+
+  it('does not turn on an agent that failed validation', async () => {
+    const agents = await start(refusedPack);
+
+    expect(() => agents.patchKindEnabled('seo', true)).toThrow(
+      expect.objectContaining({ code: AgentErrorCode.KIND_CANNOT_ENABLE }),
+    );
+    expect(agents.getPackState('seo')).toMatchObject({ enabled: false });
+  });
+
+  describe('with an agent created in the app', () => {
+    const createHelper = (agents: AgentsService) =>
+      agents.createDataDefined({
+        id: 'helper',
+        name: 'Helper',
+        description: '',
+        rolePrompt: 'You help.',
+        tasks: [{ slug: 'work', name: 'Work', instructions: 'Work', allowedTools: [] }],
+      });
+
+    it('turns it off and on again', async () => {
+      const agents = await start(seoPack);
+      createHelper(agents);
+
+      expect(agents.patchKindEnabled('helper', false)).toMatchObject({ enabled: false });
+      expect(agents.patchKindEnabled('helper', true)).toMatchObject({ enabled: true });
+    });
+
+    it('leaves it off after a restart, and turns it on again', async () => {
+      const before = await start(seoPack);
+      createHelper(before);
+      before.patchKindEnabled('helper', false);
+
+      const agents = await start(seoPack);
+
+      expect(agents.getPackState('helper')).toMatchObject({ enabled: false });
+      expect(agents.patchKindEnabled('helper', true)).toMatchObject({ enabled: true });
+    });
+
+    it('stores no extra document for it when it is off', async () => {
+      const before = await start(seoPack);
+      createHelper(before);
+      before.patchKindEnabled('helper', false);
+
+      await start(seoPack);
+
+      expect(store.get(AGENT_KINDS_COLLECTION, 'code:helper')).toBeNull();
+    });
+
+    it('leaves it on when an earlier version stored an extra document', async () => {
+      createHelper(await start(seoPack));
+      persistPackState(store, {
+        kindId: 'helper',
+        enabled: false,
+        version: '1.0.0',
+        problems: [],
+        manifest: { id: 'helper' },
+      });
+
+      const agents = await start(seoPack);
+
+      expect(agents.getPackState('helper')).toMatchObject({ enabled: true });
+    });
   });
 });

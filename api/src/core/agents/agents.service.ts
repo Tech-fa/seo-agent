@@ -99,6 +99,10 @@ export class AgentsService
       if (!registered || wasRefused(doc)) {
         continue;
       }
+      // Earlier versions stored a `code:` document, always off, for a kind created in the app.
+      if (doc.source !== registered.state.source) {
+        continue;
+      }
       const canEnable = registered.state.problems.length === 0;
       this.registry.setEnabled(kindId, enabled && canEnable);
     }
