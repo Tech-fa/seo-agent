@@ -5,6 +5,7 @@ import { ulid } from 'ulid';
 import { assertValidCollectionName, quoteIdentifier } from './collection-name';
 import { deepMerge } from './deep-merge';
 import { sqliteJsonExtract } from './json-path';
+import { StatementCache } from './statement-cache';
 import type {
   CountQuery,
   FindQuery,
@@ -129,6 +130,7 @@ function collectQueryParams(
 
 export class SqliteStore {
   private readonly db: Database.Database;
+  private readonly statements: StatementCache;
   private txDepth = 0;
 
   constructor(databasePath: string, options?: { open?: boolean }) {
@@ -139,6 +141,7 @@ export class SqliteStore {
     this.db.pragma('journal_mode = WAL');
     this.db.pragma('synchronous = NORMAL');
     this.db.pragma('foreign_keys = ON');
+    this.statements = new StatementCache(this.db);
   }
 
   close(): void {
@@ -193,7 +196,7 @@ export class SqliteStore {
     assertValidCollectionName(collection);
     this.ensureCollection(collection);
     const table = quoteIdentifier(collection);
-    const row = this.db
+    const row = this.statements
       .prepare(`SELECT * FROM ${table} WHERE id = ?`)
       .get(id) as Row | undefined;
     return row ? rowToDocument(row) : null;
@@ -211,7 +214,7 @@ export class SqliteStore {
     this.ensureCollection(collection);
     const table = quoteIdentifier(collection);
     const id = input.id ?? ulid();
-    const existing = this.db
+    const existing = this.statements
       .prepare(`SELECT * FROM ${table} WHERE id = ?`)
       .get(id) as Row | undefined;
     const timestamp = nowIso();
@@ -227,7 +230,7 @@ export class SqliteStore {
     const createdAt = existing?.created_at ?? timestamp;
     const updatedAt = timestamp;
 
-    this.db
+    this.statements
       .prepare(
         `INSERT INTO ${table} (id, workspace_id, instance_id, created_at, updated_at, body)
          VALUES (?, ?, ?, ?, ?, ?)
@@ -265,7 +268,7 @@ export class SqliteStore {
       assertValidCollectionName(collection);
       this.ensureCollection(collection);
       const table = quoteIdentifier(collection);
-      const row = this.db
+      const row = this.statements
         .prepare(`SELECT * FROM ${table} WHERE id = ?`)
         .get(id) as Row | undefined;
       if (!row) {
@@ -275,7 +278,7 @@ export class SqliteStore {
       const patchBody = bodyFromInput(patch as StoreWriteInput);
       const merged = deepMerge(currentBody, patchBody);
       const updatedAt = nowIso();
-      this.db
+      this.statements
         .prepare(
           `UPDATE ${table} SET updated_at = ?, body = ? WHERE id = ?`,
         )
@@ -310,7 +313,7 @@ export class SqliteStore {
       params.push(query.limit);
     }
 
-    const rows = this.db.prepare(finalSql).all(...params) as Row[];
+    const rows = this.statements.prepare(finalSql).all(...params) as Row[];
     return rows.map(rowToDocument);
   }
 
@@ -319,7 +322,7 @@ export class SqliteStore {
       assertValidCollectionName(collection);
       this.ensureCollection(collection);
       const table = quoteIdentifier(collection);
-      const result = this.db
+      const result = this.statements
         .prepare(`DELETE FROM ${table} WHERE id = ?`)
         .run(id);
       return result.changes > 0;
@@ -332,7 +335,7 @@ export class SqliteStore {
     const { sql, params } = collectQueryParams(collection, query);
     const table = quoteIdentifier(collection);
     const countSql = sql.replace(`SELECT * FROM ${table}`, `SELECT COUNT(*) AS n FROM ${table}`);
-    const row = this.db.prepare(countSql).get(...params) as { n: number };
+    const row = this.statements.prepare(countSql).get(...params) as { n: number };
     return row.n;
   }
 
