@@ -14,7 +14,8 @@ Each instance stores optional `settings.approvalModes` overrides (`auto` | `appr
 2. The pass ends with outcome `needs_approval` and a pending document in `approvals`.
 3. Console **Approvals** (`GET /api/approvals`, `POST .../approve`, `POST .../reject`) lists drafts across instances. Mail fields are editable before approve; repo diffs are read-only (reject with a note).
 4. On the instance’s next pass, `executeApprovedForInstance` runs approved rows through the action executor before task choice. Rejections and execution failures appear in the pass prompt via the `platform.approvals` summary provider.
-5. Pending drafts expire after 14 days; local `agent/draft-<approvalId>` branches are deleted on execute, reject, or expiry.
+5. An email that may have been sent waits as `maybe_sent` in the same list, without an expiry. "Send again" makes it `approved` for the next pass; "Do not send again" makes it `executed`. The contact counts in both cases.
+6. Pending drafts expire after 14 days; local `agent/draft-<approvalId>` branches are deleted on execute, reject, or expiry.
 
 ## Facts and questions
 
@@ -32,6 +33,7 @@ Each instance stores optional `settings.approvalModes` overrides (`auto` | `appr
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| GET | `/api/approvals` | Pending queue |
+| GET | `/api/approvals` | Pending queue, and emails that may have been sent |
 | POST | `/api/approvals/:id/approve` | Approve; optional `draftPatch` for mail fields or `answers` |
 | POST | `/api/approvals/:id/reject` | Reject with `note` |
+| POST | `/api/approvals/:id/maybe-sent` | Decide on a `maybe_sent` email: `sendAgain` true or false |

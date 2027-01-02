@@ -9,6 +9,7 @@ export interface ContactRecord {
   email: string;
   domain: string;
   kind: ContactKind;
+  /** Missing when it is unclear whether the email went out. */
   messageId?: string;
   sentAt: string;
   doNotContact?: boolean;

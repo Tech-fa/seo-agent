@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -45,5 +46,21 @@ export class ApprovalsController {
     }
     const updated = await this.approvals.reject(id, String(body.note ?? ''));
     return updated;
+  }
+
+  @Post(':id/maybe-sent')
+  decideMaybeSent(@Param('id') id: string, @Body() body: { sendAgain?: boolean }) {
+    const current = this.approvals.get(id);
+    if (!current) {
+      throw new NotFoundException({
+        code: 'APPROVAL_NOT_FOUND',
+        message: 'Approval not found',
+      });
+    }
+    // A missing answer must not count as "do not send again": that cannot be undone.
+    if (typeof body?.sendAgain !== 'boolean') {
+      throw new BadRequestException('sendAgain must be true or false');
+    }
+    return this.approvals.decideMaybeSent(id, body.sendAgain);
   }
 }

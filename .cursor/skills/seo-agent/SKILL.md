@@ -382,6 +382,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- SE-182: An approved email is set to `maybe_sent`, and its contact recorded, just before it goes to Gmail. Only a clear refusal (`wasNotSent` in `mail.errors.ts`) sets it back to `approved`; otherwise the owner decides on the approvals screen (`POST /api/approvals/:id/maybe-sent`).
 - SE-175: The headline and the rankings summary compare 28 full days with 28 full days, up to the last day with figures (`lastDayWithFigures` in `search-console/periods.ts`), so an unchanged site shows no fall.
 - SE-183: A change is measured also when its page address is typed in another form. Read the pages of a change with `pageUrlFromChange` or `pageUrlsFromTargets` (`evaluator/baseline.ts`), not from `targets`. `storeInspection` stores the full form. A baseline stored under the typed form is worked out again at the verdict.
 - SE-180: The verdict of a `page` change does not read position 0 of a period without impressions as a place: a page without impressions before is not judged by position or clicks, and without figures of other pages in both periods the verdict is `inconclusive`.

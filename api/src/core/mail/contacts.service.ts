@@ -54,6 +54,8 @@ export class ContactsService {
     kind: ContactKind;
     mailSettings?: PlatformMailSettings;
     now?: Date;
+    /** The contact of this same email, from an earlier try that may have sent it. */
+    ownContactId?: string;
   }): { email: string; domain: string } {
     const settings = input.mailSettings ?? readPlatformMailSettings(this.store);
     if (!settings.mailSenderName.trim()) {
@@ -70,7 +72,14 @@ export class ContactsService {
     }
 
     const { email, domain } = parseEmailAddress(input.to);
-    this.assertAllowedRecipient(email, domain, input.kind, input.kindId, input.now);
+    this.assertAllowedRecipient(
+      email,
+      domain,
+      input.kind,
+      input.kindId,
+      input.now,
+      input.ownContactId,
+    );
     return { email, domain };
   }
 
@@ -80,6 +89,7 @@ export class ContactsService {
     kind: ContactKind,
     kindId: string,
     now = new Date(),
+    ownContactId?: string,
   ): void {
     if (this.isDoNotContact(email) || this.isDoNotContactDomain(domain)) {
       throw new MailPolicyError(
@@ -89,7 +99,7 @@ export class ContactsService {
     }
 
     const rule = this.ledgerRuleForKind(kindId);
-    const sends = this.listSendsForAddress(email);
+    const sends = this.listSendsForAddress(email).filter((row) => row.id !== ownContactId);
 
     if (kind === 'first') {
       const priorFirstAddress = sends.find((row) => row.kind === 'first');
@@ -108,7 +118,7 @@ export class ContactsService {
             ],
             limit: 10,
           })
-          .filter((row) => row.doNotContact !== true);
+          .filter((row) => row.doNotContact !== true && row.id !== ownContactId);
         if (domainFirst.length > 0) {
           throw new MailPolicyError(
             'contact_domain_first_taken',
@@ -161,26 +171,40 @@ export class ContactsService {
       .some((row) => row.doNotContact === true);
   }
 
+  /** Counts the address as contacted. Called just before the sending, so a crash cannot lose it. */
   recordSend(input: {
+    id?: string;
     instanceId: string;
     workspaceId: string;
     email: string;
     domain: string;
     kind: ContactKind;
-    messageId: string;
-    sentAt?: string;
   }): ContactRecord {
-    const now = input.sentAt ?? new Date().toISOString();
     const doc = this.store.put(CONTACTS_COLLECTION, {
+      id: input.id,
       instanceId: input.instanceId,
       workspaceId: input.workspaceId,
       email: input.email,
       domain: input.domain,
       kind: input.kind,
-      messageId: input.messageId,
-      sentAt: now,
+      sentAt: new Date().toISOString(),
     });
     return doc as unknown as ContactRecord;
+  }
+
+  hasSend(id: string): boolean {
+    return this.store.get(CONTACTS_COLLECTION, id) !== null;
+  }
+
+  confirmSend(id: string, messageId: string): void {
+    this.store.patch(CONTACTS_COLLECTION, id, {
+      messageId,
+      sentAt: new Date().toISOString(),
+    });
+  }
+
+  removeSend(id: string): void {
+    this.store.delete(CONTACTS_COLLECTION, id);
   }
 
   listSendsForAddress(email: string): ContactRecord[] {

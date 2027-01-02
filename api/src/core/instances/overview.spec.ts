@@ -131,6 +131,15 @@ describe('overview (AC-1, FR-UI-01)', () => {
       summary: 'test',
       draft: {},
     });
+    h.store.put(APPROVALS_COLLECTION, {
+      id: 'ap-maybe-sent',
+      workspaceId: wsId,
+      instanceId: idleId,
+      status: 'maybe_sent',
+      actionType: 'mail.send',
+      summary: 'test',
+      draft: {},
+    });
 
     h.store.put(CHANGES_COLLECTION, {
       id: 'ch-1',
@@ -156,7 +165,7 @@ describe('overview (AC-1, FR-UI-01)', () => {
     expect(idle.state.status).toBe('idle');
     expect(idle.lastPass?.outcome).toBe('done');
     expect(idle.nextPassAt).toBe('2026-06-01T11:30:00.000Z');
-    expect(idle.pendingApprovals).toBe(1);
+    expect(idle.pendingApprovals).toBe(2);
     expect(idle.openChanges).toBe(1);
     expect(idle.headline).toEqual({
       label: 'Test headline',

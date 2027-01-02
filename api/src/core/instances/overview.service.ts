@@ -1,6 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { AgentsService } from '../agents/agents.service';
-import { APPROVALS_COLLECTION } from '../approvals/approval.types';
+import { APPROVALS_COLLECTION, OWNER_DECISION_STATUSES } from '../approvals/approval.types';
 import { CHANGES_COLLECTION, TERMINAL_CHANGE_STATES } from '../changes/change.types';
 import type { InstanceLoopMeta } from '../loop/loop.types';
 import { passIntervalMs } from '../loop/loop-settings';
@@ -150,7 +150,7 @@ export class OverviewService {
     return this.store.count(APPROVALS_COLLECTION, {
       filters: [
         { path: 'instanceId', op: 'eq', value: instanceId },
-        { path: 'status', op: 'eq', value: 'pending' },
+        { path: 'status', op: 'in', value: OWNER_DECISION_STATUSES },
       ],
     });
   }
