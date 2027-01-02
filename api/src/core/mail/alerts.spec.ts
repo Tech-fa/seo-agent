@@ -24,6 +24,7 @@ describe('wait alerts (AC-1, AC-2)', () => {
   let waitMonitor: WaitMonitorService;
   let sendCount: number;
   let gmail: IGmailClient;
+  let logError: jest.Mock;
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'mail-alerts-'));
@@ -77,7 +78,8 @@ describe('wait alerts (AC-1, AC-2)', () => {
     };
     mail.setGmailClientForTests(gmail);
 
-    const waitAlerts = new WaitAlertsService(store, mail, workspaces);
+    logError = jest.fn();
+    const waitAlerts = new WaitAlertsService(store, mail, workspaces, { logError } as never);
     (instances as unknown as { waitAlerts: WaitAlertsService }).waitAlerts =
       waitAlerts;
 
@@ -129,6 +131,24 @@ describe('wait alerts (AC-1, AC-2)', () => {
 
     await expect(mail.sendTestAlert()).rejects.toEqual({ status: 503 });
     expect(gmail.sendRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells the owner once that an agent has no access to its property', async () => {
+    gmail.sendRaw = jest.fn().mockResolvedValue({ id: 'msg' });
+
+    instances.transitionState('inst-wait', { status: 'waiting', reason: 'no_property' });
+    await flushAlerts();
+
+    expect(gmail.sendRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('logs an alert that cannot be sent, as an unhandled error would end the app', async () => {
+    gmail.sendRaw = jest.fn().mockRejectedValue(new Error('no mail today'));
+
+    instances.transitionState('inst-wait', { status: 'waiting', reason: 'no_property' });
+    await flushAlerts();
+
+    expect(logError).toHaveBeenCalledWith(expect.stringContaining('no mail today'), expect.any(Error));
   });
 
   it('AC-1: sends exactly one alert when the login wall is seen again in the same wait', async () => {

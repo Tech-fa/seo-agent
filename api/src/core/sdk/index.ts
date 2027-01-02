@@ -2,6 +2,7 @@
 export { defineAgentPack } from './define-agent-pack';
 export { SDK_VERSION } from './sdk-version';
 export { NOT_MEASURED } from './not-measured';
+export { redactString } from '../tools/redactor';
 export type {
   GuardDiffChange,
   GuardDiffEntry,

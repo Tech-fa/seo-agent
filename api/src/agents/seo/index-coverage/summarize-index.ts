@@ -1,4 +1,5 @@
 import type { PackSummaryContext } from '../../../core/sdk';
+import { getJobError } from '../search-console/agent-jobs';
 import { SEO_INDEX_COVERAGE_COLLECTION, SEO_INDEX_FOLLOWUPS_COLLECTION } from './types';
 
 export async function summarizeIndexCoverage(
@@ -25,8 +26,11 @@ export async function summarizeIndexCoverage(
   });
   const pending = followups.filter((row) => !row.completedAt).length;
 
+  const error = getJobError(ctx.store, ctx.instanceId, 'index-followups');
+  const problem = error ? ` The last daily follow-up failed: ${error}` : '';
+
   if (!report) {
-    return 'Index coverage: no report yet. Run compare_sitemap_index.';
+    return `Index coverage: no report yet. Run compare_sitemap_index.${problem}`;
   }
 
   const notIdx = report.sitemapNotIndexed?.length ?? 0;
@@ -40,6 +44,6 @@ export async function summarizeIndexCoverage(
     `Index coverage (${when}): ${notIdx} in sitemap not indexed, ` +
     `${missingMap} indexed missing from sitemap, ${orphans} orphans, ` +
     `${soft} soft 404s, ${dupes} parameter-duplicate groups; ` +
-    `${pending} indexing follow-ups pending.`
+    `${pending} indexing follow-ups pending.${problem}`
   );
 }
