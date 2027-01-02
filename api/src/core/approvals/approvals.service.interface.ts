@@ -26,6 +26,9 @@ export interface IApprovalsService {
 
   reject(id: string, note: string): Promise<ApprovalRecord>;
 
+  decideMaybeSent(id: string, sendAgain: boolean): ApprovalRecord;
+
+  /** Everything that waits for the owner, also emails that may have been sent. */
   listPending(): ApprovalRecord[];
 
   listRecentFeedback(instanceId: string): ApprovalRecord[];

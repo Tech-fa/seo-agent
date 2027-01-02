@@ -181,6 +181,30 @@ describe('ApprovalsView (AC-3)', () => {
     });
   });
 
+  it.each([
+    ['send-again', true],
+    ['not-again', false],
+  ])('asks about an email that may have been sent: %s', async (button, sendAgain) => {
+    serve({
+      actionType: 'seo.outreach',
+      status: 'maybe_sent',
+      draft: { to: 'a@example.com', subject: 'Hello', body: 'Text', contactKind: 'first' },
+    });
+    const wrapper = mount(ApprovalsView);
+    await flushPromises();
+    expect(wrapper.get('[data-testid="maybe-sent-a1"]').text()).toContain('may have been sent');
+    expect(wrapper.text()).toContain('a@example.com');
+    expect(wrapper.find('[data-testid="approve-a1"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="reject-a1"]').exists()).toBe(false);
+
+    await wrapper.get(`[data-testid="${button}-a1"]`).trigger('click');
+    await flushPromises();
+
+    const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!;
+    expect(post[0]).toBe('/api/approvals/a1/maybe-sent');
+    expect(JSON.parse(String(post[1].body))).toEqual({ sendAgain });
+  });
+
   it('says that the check can miss facts, also when it found none', async () => {
     for (const claims of [[], [{ text: 'A', status: 'sourced', sourceKind: 'site', sourceFrom: '/', sourceText: 'A' }]]) {
       serve({ actionType: REPO_CHANGE_ACTION_TYPE, draft: { unifiedDiff: '+page', claims } });

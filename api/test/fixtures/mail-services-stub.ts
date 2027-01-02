@@ -25,6 +25,9 @@ export function createApprovalsServiceStub(): IApprovalsService {
     reject: () => {
       throw new Error('approvals stub');
     },
+    decideMaybeSent: () => {
+      throw new Error('approvals stub');
+    },
     listPending: () => [],
     get: () => null,
     executeApprovedForInstance: async () => [],

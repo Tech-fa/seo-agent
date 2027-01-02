@@ -15,6 +15,7 @@ import { executeApproval } from './approval-executor';
 import {
   APPROVALS_COLLECTION,
   APPROVAL_TTL_DAYS,
+  OWNER_DECISION_STATUSES,
   type ApprovalDraftPatch,
   type ApprovalRecord,
   type RepoChangeDraft,
@@ -113,7 +114,7 @@ export class ApprovalsService implements IApprovalsService {
     this.expireStale();
     return this.store
       .find(APPROVALS_COLLECTION, {
-        filters: [{ path: 'status', op: 'eq', value: 'pending' }],
+        filters: [{ path: 'status', op: 'in', value: OWNER_DECISION_STATUSES }],
         sort: [{ path: 'createdAt', direction: 'asc' }],
       })
       .map((row) => row as unknown as ApprovalRecord);
@@ -188,6 +189,31 @@ export class ApprovalsService implements IApprovalsService {
     return doc as unknown as ApprovalRecord;
   }
 
+  /** The owner decides on an email that may have been sent: send it once more, or leave it at that. */
+  decideMaybeSent(id: string, sendAgain: boolean): ApprovalRecord {
+    const current = this.get(id);
+    if (!current || current.status !== 'maybe_sent') {
+      throw new Error('Approval is not waiting for a decision about sending again');
+    }
+    const doc = this.store.patch(
+      APPROVALS_COLLECTION,
+      id,
+      sendAgain
+        ? { status: 'approved', executionDetail: undefined }
+        : { status: 'executed' },
+    );
+    this.events.record(
+      {
+        workspaceId: current.workspaceId,
+        instanceId: current.instanceId,
+      },
+      sendAgain ? 'approval.send_again' : 'approval.not_sent_again',
+      { approvalId: id },
+    );
+    void this.overview?.notifyInstanceChanged(current.instanceId);
+    return doc as unknown as ApprovalRecord;
+  }
+
   async executeApprovedForInstance(
     instanceId: string,
   ): Promise<ApprovalRecord[]> {
@@ -227,7 +253,7 @@ export class ApprovalsService implements IApprovalsService {
             workspaceId: approval.workspaceId,
             instanceId: approval.instanceId,
           },
-          'approval.failed',
+          updated.status === 'maybe_sent' ? 'approval.maybe_sent' : 'approval.failed',
           {
             approvalId: approval.id,
             actionType: approval.actionType,
@@ -236,6 +262,9 @@ export class ApprovalsService implements IApprovalsService {
         );
         if (approval.actionType === REPO_CHANGE_ACTION_TYPE) {
           await this.cleanupRepoDraft(updated);
+        }
+        if (updated.status === 'maybe_sent') {
+          void this.overview?.notifyInstanceChanged(approval.instanceId);
         }
       }
     }
