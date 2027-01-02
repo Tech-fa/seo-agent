@@ -35,6 +35,8 @@ On API start, instances stuck in `running` have their open run marked `failed` /
 
 While the API stays up, a scheduler tick gap over **two minutes** (sleep) runs the same interruption path, rechecks ACP sessions, and the loop continues on the next ticks (`sleep-wake.ts`).
 
+An error in a tick, while waking up, or in a pass is logged and shown in the console, and does not end the app. The next tick runs as usual, and an agent whose pass could not be started is tried again then.
+
 ## Code map
 
 | Path | Role |

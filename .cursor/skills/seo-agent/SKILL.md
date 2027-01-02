@@ -45,7 +45,7 @@ Core modules (spec §7): `store`, `workspaces`, `agents`, `instances`, `tasks`, 
 - **Tools:** `task.choose` in `builtin-tools.ts`; `PassContextStore` in `api/src/core/tools/pass-context.store.ts`.
 - **Recovery:** `recoverInterruptedPasses` on startup (FR-LOOP-09).
 - **Spec:** `docs/loop-spec.md`.
-- **Tests:** `scheduler.spec.ts`, `eligibility.spec.ts`, `prompt-builder.spec.ts`, `pass.spec.ts`.
+- **Tests:** `scheduler.spec.ts`, `eligibility.spec.ts`, `prompt-builder.spec.ts`, `pass.spec.ts`, `api/test/loop-errors.int-spec.ts`.
 
 ## Agent session (WI-3006, WI-3008)
 
@@ -382,6 +382,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- SE-189: An error in the loop tick, while waking up, or when a pass starts is logged (`LoopService.logProblem`) and no longer ends the app. An agent whose start failed is tried again at the next tick.
 - SE-187: The task `request_confirm_indexing` may use `seo.index_request`. An agent gets only the tools its task lists, so `pack.spec.ts` fails when a tool of the SEO pack that is not `readOnly` is on no seed task.
 - SE-184: `seo.index_report` also re-inspects pages that are in the report only because of their last inspection (indexed but not in the sitemap, soft 404), so a deleted page leaves it. It reads only the inspections of the current property, because Google refuses pages outside it.
 - SE-186: An agent kind created in the app stays registered when it is off, like a pack, so it can be turned on again. Check `enabled`, not only `getRegistered`. The registry's `disabled` list holds refused packs only.
