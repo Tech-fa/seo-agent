@@ -1,5 +1,7 @@
-import type { PackJobContext } from '../../../core/sdk';
-import { runForEachAgent } from '../search-console/agent-jobs';
+import type { IStoreService, PackJobContext } from '../../../core/sdk';
+import { findUncrawledChangedPages } from '../evaluator/uncrawled-pages';
+import { runForEachAgent, type AgentJob } from '../search-console/agent-jobs';
+import { localDayKey } from '../search-console/dates';
 import { isPropertyRefused } from '../search-console/google-errors';
 import { tellPropertyRefused } from '../search-console/property-access';
 import { createGoogleSearchConsoleClient } from '../search-console/pull';
@@ -9,18 +11,83 @@ import {
 } from '../search-console/inspect-quota';
 import { storeInspection } from '../search-console/index-state';
 import { getPullState } from '../search-console/rankings-store';
-import type { SearchConsoleClient } from '../search-console/types';
-import { advanceIndexingFollowups } from './request-indexing';
+import {
+  SEO_INDEX_STATE_COLLECTION,
+  WEBMASTERS_SCOPE,
+  type SearchConsoleClient,
+} from '../search-console/types';
+import { getUrlRow } from '../url-rows';
+import { advanceIndexingFollowups, type InspectUrlFn } from './request-indexing';
 import { submitStaleSitemapsForInstance } from './sitemap-submit';
 
 const INSTANCES_COLLECTION = 'instances';
 
+interface AgentInspections {
+  instanceId: string;
+  siteUrl: string;
+  inspectUrl: InspectUrlFn;
+}
+
 export async function runIndexFollowupsJob(ctx: PackJobContext): Promise<void> {
+  await runInspectionJob(ctx, 'index-followups', async ({ instanceId, inspectUrl }) => {
+    await advanceIndexingFollowups(ctx.store, instanceId, inspectUrl);
+  });
+}
+
+/** Google tells the latest crawl only, so the first one after a change is missed without a daily look. */
+export async function runChangedPageInspectionsJob(ctx: PackJobContext): Promise<void> {
+  const missing = ctx.connections?.missingConnections([
+    { provider: 'google', scopes: [WEBMASTERS_SCOPE] },
+  ]);
+  if (missing?.length) {
+    return;
+  }
+  await runInspectionJob(ctx, 'changed-page-inspections', (agent) =>
+    inspectUncrawledChangedPages(ctx.store, agent),
+  );
+}
+
+async function inspectUncrawledChangedPages(
+  store: IStoreService,
+  { instanceId, siteUrl, inspectUrl }: AgentInspections,
+): Promise<void> {
+  const today = localDayKey(new Date());
+  let refusal: unknown;
+  for (const url of findUncrawledChangedPages(store, instanceId)) {
+    // Jobs also run at each start of the app.
+    const inspectedAt = getUrlRow(store, SEO_INDEX_STATE_COLLECTION, instanceId, url)?.inspectedAt;
+    if (inspectedAt && localDayKey(new Date(String(inspectedAt))) === today) {
+      continue;
+    }
+    try {
+      const { refused: quotaUsedUp } = await inspectUrl(url);
+      if (quotaUsedUp) {
+        break;
+      }
+    } catch (cause) {
+      // A page that Google refuses must not hold up the others. Any other error would hit them too.
+      if (!isPropertyRefused(cause, siteUrl, [])) {
+        throw cause;
+      }
+      refusal ??= cause;
+    }
+  }
+  if (refusal) {
+    throw refusal;
+  }
+}
+
+/** Gives each agent that has a property a way to inspect pages within its daily quota. */
+async function runInspectionJob(
+  ctx: PackJobContext,
+  job: AgentJob,
+  run: (agent: AgentInspections) => Promise<void>,
+): Promise<void> {
   const { store, connections, instances } = ctx;
   if (!connections) {
     return;
   }
-  await runForEachAgent(store, 'index-followups', async (agent) => {
+  await runForEachAgent(store, job, async (agent) => {
     const instanceId = agent.id;
     const settings = (agent.settings ?? {}) as { searchConsoleProperty?: string };
     const siteUrl =
@@ -32,7 +99,7 @@ export async function runIndexFollowupsJob(ctx: PackJobContext): Promise<void> {
     const workspaceId = String(agent.workspaceId ?? '');
 
     try {
-      await advanceIndexingFollowups(store, instanceId, async (url) => {
+      const inspectUrl: InspectUrlFn = async (url) => {
         if (!canInspectUrl(store, instanceId)) {
           return {
             inspectedAt: new Date().toISOString(),
@@ -50,7 +117,8 @@ export async function runIndexFollowupsJob(ctx: PackJobContext): Promise<void> {
           inspection,
         });
         return { inspectedAt, inspection };
-      });
+      };
+      await run({ instanceId, siteUrl, inspectUrl });
     } catch (cause) {
       if (instances && (await hasLostProperty(client, siteUrl, cause))) {
         await tellPropertyRefused(connections, instances, instanceId, siteUrl);
