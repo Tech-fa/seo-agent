@@ -382,6 +382,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- SE-183: A change is measured also when its page address is typed in another form. Read the pages of a change with `pageUrlFromChange` or `pageUrlsFromTargets` (`evaluator/baseline.ts`), not from `targets`. `storeInspection` stores the full form. A baseline stored under the typed form is worked out again at the verdict.
 - SE-180: The verdict of a `page` change does not read position 0 of a period without impressions as a place: a page without impressions before is not judged by position or clicks, and without figures of other pages in both periods the verdict is `inconclusive`.
 - SE-181: The store reuses prepared statements, so storing many rows in one loop no longer takes gigabytes of memory.
 - SE-179: The daily Search Console pull and the indexing follow-ups go on when one agent fails. Use `runForEachAgent` (`search-console/agent-jobs.ts`), which stores the error for its agent. A refused property sets `no_property`, which now also sends an email. `redactString` is in the SDK and also hides tokens.

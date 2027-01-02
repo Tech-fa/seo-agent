@@ -1,4 +1,5 @@
 import type { IStoreService, PackChangeSnapshot } from '../../../core/sdk';
+import { normalizeComparableUrl } from '../index-coverage/url-normalize';
 import { addDays, formatIsoDate, parseIsoDate } from '../search-console/dates';
 import { findPageRows, findQueryRows, totalsSource } from '../search-console/totals';
 import { aggregateByQuery, aggregateRankingsRows, toQueryMetrics } from './metrics';
@@ -63,10 +64,17 @@ export function computeBaseline(params: {
   };
 }
 
+/** The pages among the targets of a change, written the way Google's rows write them. */
+export function pageUrlsFromTargets(targets: string[]): string[] {
+  return targets
+    .filter((target) => target.startsWith('http'))
+    .map((target) => normalizeComparableUrl(target) ?? target);
+}
+
 export function pageUrlFromChange(change: PackChangeSnapshot): string {
-  const target = change.targets.find((t) => t.startsWith('http'));
-  if (target) {
-    return target;
+  const [page] = pageUrlsFromTargets(change.targets);
+  if (page) {
+    return page;
   }
   throw new Error('SEO rank evaluator requires an http(s) target URL');
 }
