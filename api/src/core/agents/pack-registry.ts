@@ -216,11 +216,6 @@ export class PackRegistry {
 
   registerDataDefined(record: DataDefinedKindRecord): RegisteredPackState {
     const registered = dataDefinedToRegisteredPack(record);
-    if (!registered.state.enabled) {
-      this.disabled.set(record.kindId, registered.state);
-      this.byKind.delete(record.kindId);
-      return registered.state;
-    }
     this.disabled.delete(record.kindId);
     this.byKind.set(record.kindId, registered);
     return registered.state;
