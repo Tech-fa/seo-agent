@@ -314,12 +314,12 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Index coverage (WI-3026)
 
-- **Code:** `api/src/agents/seo/index-coverage/` — coverage report (`buildCoverageReport`, categories per FR-SEO-IDX-01), inspection rotation (oldest sitemap URL first within 1,800/day), tools `seo.index_report`, `seo.index_decide`, `seo.index_request`, sitemap staleness + daily submit job, indexing follow-ups (7-day re-inspect job), Chrome Search Console request-indexing flow (`browser-flow.ts`).
+- **Code:** `api/src/agents/seo/index-coverage/` — coverage report (`buildCoverageReport`, categories per FR-SEO-IDX-01), inspection rotation (oldest first within 1,800/day: sitemap URLs, and indexed or soft 404 pages outside the sitemap), tools `seo.index_report`, `seo.index_decide`, `seo.index_request`, sitemap staleness + daily submit job, indexing follow-ups (7-day re-inspect job), Chrome Search Console request-indexing flow (`browser-flow.ts`).
 - **Store:** `seo_index_coverage`, `seo_index_decisions`, `seo_index_followups`, `seo_sitemap_tracking` (+ existing `seo_index_state`).
 - **Budget:** `seo.indexRequest` 10/day (D2); pack jobs `index-followups` (`30 7 * * *`), `changed-page-inspections` (`45 7 * * *`), `sitemap-stale-submit` (`0 8 * * *`).
 - **Summary:** `index_state` provider via `summarizeIndexCoverage` (counts from latest report + pending follow-ups).
 - **Spec:** `docs/agents/seo/index-coverage-spec.md`; manual `docs/verification/WI-3026.md`.
-- **Tests:** `coverage-report.spec.ts`, `decide.spec.ts`, `sitemap-staleness.spec.ts`, `request-indexing.spec.ts`.
+- **Tests:** `index-report.spec.ts`, `coverage-report.spec.ts`, `decide.spec.ts`, `sitemap-staleness.spec.ts`, `request-indexing.spec.ts`.
 
 ## SEO new pages (WI-3029)
 
@@ -382,6 +382,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- SE-184: `seo.index_report` also re-inspects pages that are in the report only because of their last inspection (indexed but not in the sitemap, soft 404), so a deleted page leaves it. It reads only the inspections of the current property, because Google refuses pages outside it.
 - SE-186: An agent kind created in the app stays registered when it is off, like a pack, so it can be turned on again. Check `enabled`, not only `getRegistered`. The registry's `disabled` list holds refused packs only.
 - SE-185: The daily job `changed-page-inspections` inspects the page of each observed change until its first crawl is known. Jobs that inspect pages go through `runInspectionJob` (`index-coverage/jobs.ts`), which keeps the quota, stores the answer and reports a lost property.
 - SE-182: An approved email is set to `maybe_sent`, and its contact recorded, just before it goes to Gmail. Only a clear refusal (`wasNotSent` in `mail.errors.ts`) sets it back to `approved`; otherwise the owner decides on the approvals screen (`POST /api/approvals/:id/maybe-sent`).
