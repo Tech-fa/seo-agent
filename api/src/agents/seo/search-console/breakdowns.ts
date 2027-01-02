@@ -1,5 +1,6 @@
 import type { IStoreService } from '../../../core/sdk';
 import { addDays, formatIsoDate, parseIsoDate } from './dates';
+import { errorText, isQuotaError } from './google-errors';
 import {
   INCREMENTAL_OVERLAP_DAYS,
   SCROLL_ROW_LIMIT,
@@ -159,15 +160,6 @@ async function pullDataDates(input: BreakdownPullInput): Promise<string> {
     last,
   });
   return last;
-}
-
-function isQuotaError(cause: unknown): boolean {
-  const { status, code, message } = (cause ?? {}) as Record<string, unknown>;
-  return status === 429 || Number(code) === 429 || /quota|rate limit/i.test(String(message));
-}
-
-function errorText(cause: unknown): string {
-  return (cause instanceof Error ? cause.message : String(cause)).slice(0, 200);
 }
 
 function deleteDays(store: IStoreService, instanceId: string, before?: string): void {
