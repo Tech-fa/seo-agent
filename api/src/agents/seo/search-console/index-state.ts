@@ -1,4 +1,5 @@
 import type { IStoreService } from '../../../core/sdk';
+import { putUrlRow } from '../url-rows';
 import { SEO_INDEX_STATE_COLLECTION } from './types';
 
 /** Keeps the latest inspection of a URL, for each agent. Returns the time stored with it. */
@@ -13,15 +14,6 @@ export function storeInspection(
   },
 ): string {
   const inspectedAt = new Date().toISOString();
-  const urlId = Buffer.from(input.url).toString('base64url');
-  // Before SE-153 the id was made of the URL alone.
-  if (store.get(SEO_INDEX_STATE_COLLECTION, urlId)?.instanceId === input.instanceId) {
-    store.delete(SEO_INDEX_STATE_COLLECTION, urlId);
-  }
-  store.put(SEO_INDEX_STATE_COLLECTION, {
-    id: `${input.instanceId}:${urlId}`,
-    ...input,
-    inspectedAt,
-  });
+  putUrlRow(store, SEO_INDEX_STATE_COLLECTION, { ...input, inspectedAt });
   return inspectedAt;
 }

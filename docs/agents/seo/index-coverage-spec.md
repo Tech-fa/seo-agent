@@ -13,6 +13,7 @@ Pack implementation lives under `api/src/agents/seo/index-coverage/`.
 ## Collections
 
 - `seo_index_coverage`, `seo_index_decisions`, `seo_index_followups`, `seo_sitemap_tracking` (plus existing `seo_index_state`).
+- Decisions, follow-ups and inspections are kept for each agent and URL, so two agents on one site do not share them.
 
 ## Verification
 

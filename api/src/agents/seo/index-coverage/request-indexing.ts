@@ -1,6 +1,7 @@
 import type { IBrowserService, IInstancesService, IStoreService } from '../../../core/sdk';
 import { SEO_PAGES_COLLECTION } from '../crawl/persist';
 import type { PageFacts } from '../crawl/types';
+import { getUrlRow, putUrlRow } from '../url-rows';
 import { isIndexedByGoogle } from './inspection';
 import {
   INDEX_FOLLOWUP_MAX_DAYS,
@@ -114,8 +115,12 @@ export async function runRequestIndexing(
     };
   }
 
-  const decisionId = Buffer.from(normalized).toString('base64url');
-  const decision = params.store.get(SEO_INDEX_DECISIONS_COLLECTION, decisionId);
+  const decision = getUrlRow(
+    params.store,
+    SEO_INDEX_DECISIONS_COLLECTION,
+    params.instanceId,
+    normalized,
+  );
   if (!decision || decision.decision !== 'index') {
     return {
       ok: false,
@@ -174,9 +179,7 @@ export async function runRequestIndexing(
   );
 
   const requestedAt = new Date().toISOString();
-  const followupId = decisionId;
-  params.store.put(SEO_INDEX_FOLLOWUPS_COLLECTION, {
-    id: followupId,
+  const followupId = putUrlRow(params.store, SEO_INDEX_FOLLOWUPS_COLLECTION, {
     instanceId: params.instanceId,
     workspaceId: params.workspaceId,
     url: normalized,

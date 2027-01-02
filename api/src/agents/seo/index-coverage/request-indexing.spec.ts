@@ -11,12 +11,17 @@ import type { InstanceBudgetCounters } from '../../../core/instances/instance.ty
 import { toInstanceRecord } from '../../../core/instances/instance.mapper';
 import { SEO_PAGES_COLLECTION } from '../crawl/persist';
 import type { PageFacts } from '../crawl/types';
+import { decideIndexForUrl } from './decide';
 import {
   INDEX_REQUEST_BUDGET_KEY,
   advanceIndexingFollowups,
   runRequestIndexing,
 } from './request-indexing';
-import { SEO_INDEX_DECISIONS_COLLECTION, SEO_INDEX_FOLLOWUPS_COLLECTION } from './types';
+import {
+  SEO_INDEX_COVERAGE_COLLECTION,
+  SEO_INDEX_DECISIONS_COLLECTION,
+  SEO_INDEX_FOLLOWUPS_COLLECTION,
+} from './types';
 
 const url = 'https://www.example.com/wanted';
 const other = 'https://www.example.com/other';
@@ -221,5 +226,94 @@ describe('request indexing (AC-4)', () => {
     const followup = store.find(SEO_INDEX_FOLLOWUPS_COLLECTION, { instanceId })[0];
     expect(followup?.outcome).toBe('indexed');
     expect(followup?.completedAt).toBeTruthy();
+  });
+  const inspectedAs = (verdict: 'PASS' | 'FAIL') => async () => ({
+    inspectedAt: '2026-12-17T08:00:00.000Z',
+    inspection: { inspectionResult: { indexStatusResult: { verdict } } },
+  });
+  const request = (agent: string) =>
+    runRequestIndexing({
+      store,
+      instances,
+      instanceId: agent,
+      workspaceId,
+      url,
+      sitemapUrls: [url],
+      propertyUrl: 'sc-domain:example.com',
+      browser,
+      browserFlow: async () => ({ ok: true, outcome: 'requested' }),
+      inspectUrl: inspectedAs('FAIL'),
+    });
+  const followupsOf = (agent: string) =>
+    store.find(SEO_INDEX_FOLLOWUPS_COLLECTION, { instanceId: agent });
+
+  describe('with a second agent on the site', () => {
+    const second = 'inst-second';
+    const decide = (agent: string, decision: 'index' | 'exclude') =>
+      decideIndexForUrl(store, agent, workspaceId, { url, decision, reason: 'Reason' });
+
+    beforeEach(() => {
+      store.put('instances', { ...store.get('instances', instanceId)!, id: second });
+      for (const agent of [instanceId, second]) {
+        store.put(SEO_INDEX_COVERAGE_COLLECTION, {
+          instanceId: agent,
+          workspaceId,
+          generatedAt: '2026-12-16T00:00:00.000Z',
+          sitemapNotIndexed: [{ url, evidence: {} }],
+        });
+      }
+    });
+
+    it('uses the decision of the agent that asks', async () => {
+      decide(instanceId, 'index');
+      decide(second, 'exclude');
+
+      expect(await request(instanceId)).toMatchObject({ ok: true });
+      expect(await request(second)).toMatchObject({ ok: false, code: 'no_decision' });
+    });
+
+    it('does not use a decision of the other agent from before the update', async () => {
+      expect(await request(second)).toMatchObject({ ok: false, code: 'no_decision' });
+    });
+
+    it('ends the follow-up of each agent', async () => {
+      decide(instanceId, 'index');
+      decide(second, 'index');
+      await request(instanceId);
+      await request(second);
+
+      const now = new Date('2026-12-17T08:00:00.000Z');
+      await advanceIndexingFollowups(store, instanceId, inspectedAs('PASS'), now);
+      await advanceIndexingFollowups(store, second, inspectedAs('PASS'), now);
+
+      expect(followupsOf(instanceId)).toMatchObject([{ outcome: 'indexed' }]);
+      expect(followupsOf(second)).toMatchObject([{ outcome: 'indexed' }]);
+    });
+  });
+
+  describe('with rows stored before the id named the agent', () => {
+    beforeEach(() => {
+      store.put(SEO_INDEX_FOLLOWUPS_COLLECTION, {
+        id: Buffer.from(url).toString('base64url'),
+        instanceId,
+        workspaceId,
+        url,
+        requestedAt: '2026-12-10T00:00:00.000Z',
+        inspectDays: 3,
+      });
+    });
+
+    it('continues the follow-up', async () => {
+      const now = new Date('2026-12-17T08:00:00.000Z');
+      await advanceIndexingFollowups(store, instanceId, inspectedAs('PASS'), now);
+
+      expect(followupsOf(instanceId)).toMatchObject([{ outcome: 'indexed', inspectDays: 4 }]);
+    });
+
+    it('accepts the decision, and a new request replaces the follow-up', async () => {
+      expect(await request(instanceId)).toMatchObject({ ok: true });
+
+      expect(followupsOf(instanceId)).toMatchObject([{ inspectDays: 0 }]);
+    });
   });
 });
