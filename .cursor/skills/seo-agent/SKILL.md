@@ -320,7 +320,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 - **Budget:** `seo.indexRequest` 10/day (D2); pack jobs `index-followups` (`30 7 * * *`), `changed-page-inspections` (`45 7 * * *`), `sitemap-stale-submit` (`0 8 * * *`).
 - **Summary:** `index_state` provider via `summarizeIndexCoverage` (counts from latest report + pending follow-ups).
 - **Spec:** `docs/agents/seo/index-coverage-spec.md`; manual `docs/verification/WI-3026.md`.
-- **Tests:** `index-report.spec.ts`, `coverage-report.spec.ts`, `decide.spec.ts`, `sitemap-staleness.spec.ts`, `request-indexing.spec.ts`.
+- **Tests:** `index-report.spec.ts`, `coverage-report.spec.ts`, `decide.spec.ts`, `sitemap-staleness.spec.ts`, `request-indexing.spec.ts`, `request-task.spec.ts` (the seed task through `ToolsService`).
 
 ## SEO new pages (WI-3029)
 
@@ -384,6 +384,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 ## Changelog
 
 - SE-188: The guard notices a change of git settings or hooks during the work of an agent before any git command runs, named or not and in any case, refuses it and puts the earlier files back.
+- SE-187: The task `request_confirm_indexing` may use `seo.index_request`. An agent gets only the tools its task lists, so `pack.spec.ts` fails when a tool of the SEO pack that is not `readOnly` is on no seed task.
 - SE-184: `seo.index_report` also re-inspects pages that are in the report only because of their last inspection (indexed but not in the sitemap, soft 404), so a deleted page leaves it. It reads only the inspections of the current property, because Google refuses pages outside it.
 - SE-186: An agent kind created in the app stays registered when it is off, like a pack, so it can be turned on again. Check `enabled`, not only `getRegistered`. The registry's `disabled` list holds refused packs only.
 - SE-185: The daily job `changed-page-inspections` inspects the page of each observed change until its first crawl is known. Jobs that inspect pages go through `runInspectionJob` (`index-coverage/jobs.ts`), which keeps the quota, stores the answer and reports a lost property.
