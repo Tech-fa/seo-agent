@@ -1,6 +1,11 @@
+import { inspectionByUrl, type InspectionSnapshot } from './coverage-report';
+import { isGoogleSoft404, isIndexedByGoogle } from './inspection';
 import { normalizeComparableUrl } from './url-normalize';
-import type { InspectionSnapshot } from './coverage-report';
 
+/**
+ * The URLs to inspect now, oldest inspection first: the pages of the sitemap, and the pages that are
+ * in the report only because of their last inspection. Without a new one those would stay in it for good.
+ */
 export function pickUrlsToInspect(
   sitemapUrls: string[],
   inspections: InspectionSnapshot[],
@@ -9,31 +14,26 @@ export function pickUrlsToInspect(
   if (maxCalls <= 0) {
     return [];
   }
-  const inspectedAt = new Map<string, string | null>();
-  for (const row of inspections) {
-    const key = normalizeComparableUrl(row.url);
-    if (!key) {
-      continue;
-    }
-    const prev = inspectedAt.get(key);
-    if (!prev || new Date(row.inspectedAt).getTime() > new Date(prev).getTime()) {
-      inspectedAt.set(key, row.inspectedAt);
-    }
-  }
+  const inspected = inspectionByUrl(inspections);
 
-  const candidates: Array<{ url: string; inspectedAt: number }> = [];
+  const urls = new Set<string>();
   for (const url of sitemapUrls) {
     const key = normalizeComparableUrl(url);
-    if (!key) {
-      continue;
+    if (key) {
+      urls.add(key);
     }
-    const at = inspectedAt.get(key);
-    candidates.push({
-      url: key,
-      inspectedAt: at ? new Date(at).getTime() : 0,
-    });
+  }
+  for (const [url, { inspection }] of inspected) {
+    if (isIndexedByGoogle(inspection) || isGoogleSoft404(inspection)) {
+      urls.add(url);
+    }
   }
 
-  candidates.sort((a, b) => a.inspectedAt - b.inspectedAt);
-  return candidates.slice(0, maxCalls).map((c) => c.url);
+  const lastInspectedAt = (url: string): number => {
+    const snapshot = inspected.get(url);
+    return snapshot ? new Date(snapshot.inspectedAt).getTime() : 0;
+  };
+  return [...urls]
+    .sort((a, b) => lastInspectedAt(a) - lastInspectedAt(b))
+    .slice(0, maxCalls);
 }

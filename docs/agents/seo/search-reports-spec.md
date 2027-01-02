@@ -47,7 +47,7 @@ The owner sets `brandWords` in the settings. Capitals, accents, spaces and hyphe
 - Rows of the main pull are stored without the property and the agent. After a change of property the brand split and the queries close to the top still include the old site until its days are out of the period, and two agents on one property take each other's rows.
 - Countries are totals for the property, not for a page. Whether a country is one the business serves is for the agent to judge from the profile.
 - Google's devices are desktop, mobile and tablet; it gives no reason for a difference.
-- `seo.search_canonicals` knows only inspected URLs. `seo.index_report` inspects sitemap URLs within the daily quota.
+- `seo.search_canonicals` knows only inspected URLs. `seo.index_report` inspects sitemap URLs, and indexed or soft 404 pages outside the sitemap, within the daily quota.
 
 ## Verification
 
