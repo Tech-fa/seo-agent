@@ -20,6 +20,16 @@ describe('seo pack (AC-1)', () => {
     expect(missing).toEqual([]);
   });
 
+  it('lets at least one seed task use each tool that changes something', () => {
+    // An agent gets only the tools its task lists, so any other tool cannot be used.
+    const allowed = new Set((seoPack.seedTasks ?? []).flatMap((task) => task.allowedTools ?? []));
+    const unused = (seoPack.tools ?? [])
+      .filter((tool) => !tool.readOnly)
+      .map((tool) => `seo.${tool.name}`)
+      .filter((name) => !allowed.has(name));
+    expect(unused).toEqual([]);
+  });
+
   it('registers a valid pack with section 3 seed tasks and contract', () => {
     expect(seoPack.sdkVersion).toBe(SDK_VERSION);
     const pack = seoPack;

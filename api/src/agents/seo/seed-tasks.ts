@@ -128,9 +128,10 @@ const SECTION_3_META: Record<
     name: 'Request and confirm indexing',
     group: 'index',
     instructions:
-      'Request indexing in Search Console for an eligible URL and confirm the result.',
-    tools: ['browser.open', 'seo.index_inspect'],
+      'Request indexing in Search Console with seo.index_request for an eligible URL, then confirm the result with seo.index_inspect. When the request is refused, report the reason.',
+    tools: ['browser.open', 'seo.index_inspect', 'seo.index_request'],
     limits: { budgetKey: 'indexRequest', actionType: 'requestIndexing' },
+    seedVersion: 2,
   },
   'review_important_url': {
     name: 'Review an important URL',
