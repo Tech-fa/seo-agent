@@ -316,7 +316,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 - **Code:** `api/src/agents/seo/index-coverage/` — coverage report (`buildCoverageReport`, categories per FR-SEO-IDX-01), inspection rotation (oldest sitemap URL first within 1,800/day), tools `seo.index_report`, `seo.index_decide`, `seo.index_request`, sitemap staleness + daily submit job, indexing follow-ups (7-day re-inspect job), Chrome Search Console request-indexing flow (`browser-flow.ts`).
 - **Store:** `seo_index_coverage`, `seo_index_decisions`, `seo_index_followups`, `seo_sitemap_tracking` (+ existing `seo_index_state`).
-- **Budget:** `seo.indexRequest` 10/day (D2); pack jobs `index-followups` (`30 7 * * *`), `sitemap-stale-submit` (`0 8 * * *`).
+- **Budget:** `seo.indexRequest` 10/day (D2); pack jobs `index-followups` (`30 7 * * *`), `changed-page-inspections` (`45 7 * * *`), `sitemap-stale-submit` (`0 8 * * *`).
 - **Summary:** `index_state` provider via `summarizeIndexCoverage` (counts from latest report + pending follow-ups).
 - **Spec:** `docs/agents/seo/index-coverage-spec.md`; manual `docs/verification/WI-3026.md`.
 - **Tests:** `coverage-report.spec.ts`, `decide.spec.ts`, `sitemap-staleness.spec.ts`, `request-indexing.spec.ts`.
@@ -382,6 +382,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- SE-185: The daily job `changed-page-inspections` inspects the page of each observed change until its first crawl is known. Jobs that inspect pages go through `runInspectionJob` (`index-coverage/jobs.ts`), which keeps the quota, stores the answer and reports a lost property.
 - SE-182: An approved email is set to `maybe_sent`, and its contact recorded, just before it goes to Gmail. Only a clear refusal (`wasNotSent` in `mail.errors.ts`) sets it back to `approved`; otherwise the owner decides on the approvals screen (`POST /api/approvals/:id/maybe-sent`).
 - SE-175: The headline and the rankings summary compare 28 full days with 28 full days, up to the last day with figures (`lastDayWithFigures` in `search-console/periods.ts`), so an unchanged site shows no fall.
 - SE-183: A change is measured also when its page address is typed in another form. Read the pages of a change with `pageUrlFromChange` or `pageUrlsFromTargets` (`evaluator/baseline.ts`), not from `targets`. `storeInspection` stores the full form. A baseline stored under the typed form is worked out again at the verdict.

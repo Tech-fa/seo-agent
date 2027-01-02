@@ -27,7 +27,10 @@ export async function summarizeIndexCoverage(
   const pending = followups.filter((row) => !row.completedAt).length;
 
   const error = getJobError(ctx.store, ctx.instanceId, 'index-followups');
-  const problem = error ? ` The last daily follow-up failed: ${error}` : '';
+  const changedPagesError = getJobError(ctx.store, ctx.instanceId, 'changed-page-inspections');
+  const problem =
+    (error ? ` The last daily follow-up failed: ${error}` : '') +
+    (changedPagesError ? ` The last daily inspection of changed pages failed: ${changedPagesError}` : '');
 
   if (!report) {
     return `Index coverage: no report yet. Run compare_sitemap_index.${problem}`;

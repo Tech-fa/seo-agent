@@ -40,6 +40,13 @@ export function firstCrawlAfterLive(params: {
   return earliest;
 }
 
+/** The store keeps the latest crawl only, so the first one is remembered on the change. */
+export function knownFirstCrawl(
+  params: Parameters<typeof firstCrawlAfterLive>[0] & { window?: PackChangeWindow },
+): string | null {
+  return params.window?.firstCrawlAt ?? firstCrawlAfterLive(params);
+}
+
 export function computeObservationWindow(params: {
   liveAtIso: string;
   firstCrawlAtIso: string | null;

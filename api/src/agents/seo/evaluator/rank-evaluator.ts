@@ -34,7 +34,7 @@ import { verdictForNewPage, verdictForPageChange } from './verdict';
 import { checkChangeLive } from './live-check';
 import {
   computeObservationWindow,
-  firstCrawlAfterLive,
+  knownFirstCrawl,
   windowDateRange,
 } from './window';
 
@@ -285,15 +285,13 @@ function createRankEvaluator(kind: 'page' | 'newPage'): PackEvaluator {
     window: async (ctx) => {
       const page = pageUrlFromChange(ctx.change);
       const liveAt = ctx.change.liveAt ?? new Date().toISOString();
-      // The store keeps the latest crawl only, so the first one is remembered on the change.
-      const firstCrawl =
-        ctx.change.window?.firstCrawlAt ??
-        firstCrawlAfterLive({
-          store: ctx.store,
-          instanceId: ctx.instanceId,
-          pageUrl: page,
-          liveAtIso: liveAt,
-        });
+      const firstCrawl = knownFirstCrawl({
+        store: ctx.store,
+        instanceId: ctx.instanceId,
+        pageUrl: page,
+        liveAtIso: liveAt,
+        window: ctx.change.window,
+      });
       return computeObservationWindow({
         liveAtIso: liveAt,
         firstCrawlAtIso: firstCrawl,
