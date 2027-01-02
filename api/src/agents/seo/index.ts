@@ -23,6 +23,7 @@ import { aiVisibilitySeedView } from './ai-visibility-view';
 import { analyticsTools, runGa4AnalyticsJob } from './analytics';
 import {
   indexCoverageTools,
+  runChangedPageInspectionsJob,
   runIndexFollowupsJob,
   runSitemapStaleSubmitJob,
   summarizeIndexCoverage,
@@ -294,6 +295,12 @@ const seoPack = defineAgentPack({
       id: 'index-followups',
       schedule: '30 7 * * *',
       run: runIndexFollowupsJob,
+    },
+    {
+      // After the follow-ups, so that a page they inspected is not inspected twice.
+      id: 'changed-page-inspections',
+      schedule: '45 7 * * *',
+      run: runChangedPageInspectionsJob,
     },
     {
       id: 'sitemap-stale-submit',
