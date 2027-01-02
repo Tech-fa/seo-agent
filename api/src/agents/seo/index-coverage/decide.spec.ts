@@ -63,8 +63,7 @@ describe('index_decide (AC-2)', () => {
       reason: 'Faceted filter URL',
     });
     expect(result).toEqual(expect.objectContaining({ ok: true }));
-    const id = Buffer.from(url).toString('base64url');
-    const stored = store.get(SEO_INDEX_DECISIONS_COLLECTION, id);
+    const [stored] = store.find(SEO_INDEX_DECISIONS_COLLECTION, { instanceId });
     expect(stored?.decision).toBe('exclude');
     const findings = store.find(SEO_FINDINGS_COLLECTION, { limit: 10 });
     expect(findings.some((f) => f.category === 'index-exclude')).toBe(true);
@@ -73,6 +72,23 @@ describe('index_decide (AC-2)', () => {
 
   const decide = (decision: 'index' | 'exclude', reason = 'Filter URL') =>
     decideIndexForUrl(store, instanceId, workspaceId, { url, decision, reason });
+
+  it('takes the place of a decision stored before the id named the agent', () => {
+    store.put(SEO_INDEX_DECISIONS_COLLECTION, {
+      id: Buffer.from(url).toString('base64url'),
+      instanceId,
+      workspaceId,
+      url,
+      decision: 'index',
+      reason: 'Old',
+      decidedAt: '2026-12-01T00:00:00.000Z',
+    });
+
+    decide('exclude');
+
+    const stored = store.find(SEO_INDEX_DECISIONS_COLLECTION, { instanceId });
+    expect(stored.map((row) => row.decision)).toEqual(['exclude']);
+  });
 
   it('keeps one finding when the same URL is excluded again', () => {
     const first = decide('exclude');

@@ -20,7 +20,7 @@ import {
   checkNewPageProofGate,
   SEO_NEWPAGE_PROOF_RULE_ID,
 } from '../newpage/proof-gate';
-import { inspectSeoGuard, SEO_GUARD_RULE_IDS } from './inspect';
+import { inspectDiff, inspectUrlChange, SEO_GUARD_RULE_IDS } from './inspect';
 
 function rule(id: string, description: string): PackGuardRule {
   return {
@@ -28,7 +28,7 @@ function rule(id: string, description: string): PackGuardRule {
     description,
     mandatory: true,
     check: (ctx) => {
-      const refusal = inspectSeoGuard(ctx);
+      const refusal = inspectDiff(ctx);
       if (!refusal) {
         return true;
       }
@@ -54,10 +54,12 @@ export const seoGuardRules: PackGuardRule[] = [
     SEO_GUARD_RULE_IDS.outsideSources,
     'Refuse edits outside profile page, content and sitemap sources',
   ),
-  rule(
-    SEO_GUARD_RULE_IDS.urlImpressions,
-    'Refuse changing the URL of a page with impressions in the last 90 days',
-  ),
+  {
+    id: SEO_GUARD_RULE_IDS.urlImpressions,
+    description: 'Refuse changing the URL of a page with impressions in the last 90 days',
+    mandatory: true,
+    check: (ctx) => inspectUrlChange(ctx) === null,
+  },
   {
     id: SEO_ONPAGE_EVIDENCE_RULE_ID,
     description: 'missing_evidence',

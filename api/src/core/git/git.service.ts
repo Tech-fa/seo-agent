@@ -94,15 +94,8 @@ export class GitService implements IGitService {
     let guardSupplement: Record<string, unknown> | undefined;
     if (input.kindId === 'seo') {
       guardSupplement = {
+        searchData: { store: this.store, instanceId: input.instanceId },
         // Functions, because few changes need these many documents.
-        rankingsOfPage: (page: string, since: string) =>
-          this.store.find('seo_rankings', {
-            instanceId: input.instanceId,
-            filters: [
-              { path: 'page', op: 'eq', value: page },
-              { path: 'date', op: 'gte', value: since },
-            ],
-          }),
         siteContactDetails: () =>
           this.store
             .find('seo_pages', {
