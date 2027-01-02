@@ -60,4 +60,40 @@ describe('SqliteStore (NFR-REL-01)', () => {
   it('rejects invalid collection names', () => {
     expect(() => store.put('Bad_Name', { x: 1 })).toThrow(/Invalid collection name/);
   });
+
+  it('reuses its statements when many documents are stored', () => {
+    store.put('items', { id: 'i0', n: 0 });
+    const prepare = jest.spyOn(store.getDatabase(), 'prepare');
+
+    store.put('items', { id: 'i1', n: 1 });
+    store.put('items', { id: 'i2', n: 2 });
+
+    expect(prepare).not.toHaveBeenCalled();
+    expect(store.get('items', 'i1')?.n).toBe(1);
+    expect(store.get('items', 'i2')?.n).toBe(2);
+  });
+
+  it('finds documents with the same query before and after an index is created', () => {
+    const query = { filters: [{ path: 'name', op: 'eq' as const, value: 'alpha' }] };
+    store.put('items', { id: 'i1', name: 'alpha' });
+    expect(store.find('items', query)).toHaveLength(1);
+
+    store.ensureIndex('items', 'name');
+    store.put('items', { id: 'i2', name: 'alpha' });
+
+    expect(store.find('items', query).map((doc) => doc.id).sort()).toEqual(['i1', 'i2']);
+  });
+
+  it('stores in a collection again after the transaction that created it was rolled back', () => {
+    expect(() => {
+      store.transaction((tx) => {
+        tx.put('items', { id: 'i1', n: 1 });
+        throw new Error('abort');
+      });
+    }).toThrow('abort');
+
+    store.put('items', { id: 'i1', n: 2 });
+
+    expect(store.get('items', 'i1')?.n).toBe(2);
+  });
 });
