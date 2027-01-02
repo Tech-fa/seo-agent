@@ -38,8 +38,23 @@ import {
   windowDateRange,
 } from './window';
 
-function baselineFromChange(change: PackChangeContext['change']): SeoRankBaseline {
-  return change.baseline as unknown as SeoRankBaseline;
+function baselineFromChange(ctx: PackChangeContext): SeoRankBaseline | undefined {
+  const stored = ctx.change.baseline as unknown as SeoRankBaseline | undefined;
+  if (!stored) {
+    return undefined;
+  }
+  const page = pageUrlFromChange(ctx.change);
+  if (stored.page === page) {
+    return stored;
+  }
+  // Stored before addresses were brought into the full form, so its rows were not found.
+  return computeBaseline({
+    store: ctx.store,
+    instanceId: ctx.instanceId,
+    page,
+    kind: stored.kind,
+    commitAt: stored.commitAt,
+  });
 }
 
 /** One source for baseline and window alike, so that the two can be compared. */
@@ -70,7 +85,7 @@ async function buildVerdict(
   ctx: PackChangeContext,
   kind: 'page' | 'newPage',
 ): Promise<PackChangeVerdictOutcome> {
-  const baseline = baselineFromChange(ctx.change);
+  const baseline = baselineFromChange(ctx);
   if (!ctx.change.window || !baseline) {
     return 'inconclusive';
   }
