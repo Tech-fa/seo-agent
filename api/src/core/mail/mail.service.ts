@@ -9,6 +9,7 @@ import {
   GMAIL_SEND_SCOPES,
   type IGmailClient,
 } from './gmail-client';
+import { MailMaybeSentError, wasNotSent } from './mail.errors';
 import type { IMailService, MailSendInput, OutboundMailDraft } from './mail.service.interface';
 import {
   patchPlatformMailSettings,
@@ -99,6 +100,8 @@ export class MailService implements IMailService {
     instanceId: string;
     kindId: string;
     draft: OutboundMailDraft;
+    approvalId?: string;
+    beforeSend?: () => void;
   }): Promise<{ messageId: string }> {
     const settings = readPlatformMailSettings(this.store);
     const { email, domain } = this.contacts.validateOutboundDraft({
@@ -107,24 +110,51 @@ export class MailService implements IMailService {
       body: input.draft.body,
       kind: input.draft.contactKind,
       mailSettings: settings,
+      ownContactId: input.approvalId,
     });
     const fromEmail = await this.resolveFromEmail();
-    const { messageId } = await this.send({
-      to: email,
-      subject: input.draft.subject,
-      body: input.draft.body,
-      fromEmail,
-      fromName: settings.mailSenderName,
-    });
-    this.contacts.recordSend({
-      instanceId: input.instanceId,
-      workspaceId: input.workspaceId,
-      email,
-      domain,
-      kind: input.draft.contactKind,
-      messageId,
-    });
-    return { messageId };
+    const mayHaveBeenSentBefore =
+      input.approvalId !== undefined && this.contacts.hasSend(input.approvalId);
+    let contactId = input.approvalId;
+    let sending = false;
+    try {
+      const { messageId } = await this.send(
+        {
+          to: email,
+          subject: input.draft.subject,
+          body: input.draft.body,
+          fromEmail,
+          fromName: settings.mailSenderName,
+        },
+        () => {
+          sending = true;
+          input.beforeSend?.();
+          if (!mayHaveBeenSentBefore) {
+            contactId = this.contacts.recordSend({
+              id: input.approvalId,
+              instanceId: input.instanceId,
+              workspaceId: input.workspaceId,
+              email,
+              domain,
+              kind: input.draft.contactKind,
+            }).id;
+          }
+        },
+      );
+      this.contacts.confirmSend(contactId!, messageId);
+      return { messageId };
+    } catch (error) {
+      if (!sending) {
+        throw error;
+      }
+      if (!wasNotSent(error)) {
+        throw new MailMaybeSentError(email, error);
+      }
+      if (!mayHaveBeenSentBefore) {
+        this.contacts.removeSend(contactId!);
+      }
+      throw error;
+    }
   }
 
   async sendHumanAlert(input: {

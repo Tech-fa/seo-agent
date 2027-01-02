@@ -46,4 +46,16 @@ export class ApprovalsController {
     const updated = await this.approvals.reject(id, String(body.note ?? ''));
     return updated;
   }
+
+  @Post(':id/maybe-sent')
+  decideMaybeSent(@Param('id') id: string, @Body() body: { sendAgain?: boolean }) {
+    const current = this.approvals.get(id);
+    if (!current) {
+      throw new NotFoundException({
+        code: 'APPROVAL_NOT_FOUND',
+        message: 'Approval not found',
+      });
+    }
+    return this.approvals.decideMaybeSent(id, body.sendAgain === true);
+  }
 }

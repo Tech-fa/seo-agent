@@ -27,10 +27,11 @@ Implements platform spec §3.11 (FR-MAIL-01–05).
 - Platform tool `mail.send` with action type `mail.send` (default **approve**).
 - Pending drafts live in `approvals`; approval executes ledger checks and send, storing the Gmail message id on the approval and a `contacts` ledger row.
 - An approved email that the ledger checks refuse at sending becomes `failed` with the reason, and the pass goes on.
+- The approval becomes `maybe_sent` and the contact is recorded just before the email goes to Gmail. A refusal (a 4xx answer, except 408) or a server that was never reached sets both back, so a later pass sends the email. After any other error, or a crash, both stay: the email is not sent again by itself and the owner decides (see `approvals-spec.md`). `wasNotSent` in `mail.errors.ts` is the one rule for this, also for the weekly summary.
 
 ## Contact ledger (FR-MAIL-04)
 
-- Collection `contacts`: per-address sends plus `doNotContact` markers (address or domain).
+- Collection `contacts`: per-address sends (without `messageId` when it is unclear whether the email went out) plus `doNotContact` markers (address or domain).
 - Packs may set `contactLedgerRule` (`firstContactPerDomain`, `followUps`, `followUpAfterDays`); platform default (D3): one first contact per domain, one follow-up after 7 days.
 - Every outbound body must include the configured opt-out line and the sender's real name in settings.
 
