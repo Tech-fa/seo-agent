@@ -75,7 +75,7 @@ export class LoopService implements ILoopService, OnModuleInit, OnModuleDestroy 
     private readonly messages: MessagesService,
     @Inject(forwardRef(() => ApprovalsService))
     private readonly approvals: ApprovalsService,
-    logging: LoggingService,
+    private readonly logging: LoggingService,
   ) {
     this.writeLock = new WriteLock(store);
     this.storeBackups = new StoreBackupScheduler(store, logging);
@@ -117,10 +117,21 @@ export class LoopService implements ILoopService, OnModuleInit, OnModuleDestroy 
     this.tickTimer = setInterval(() => this.tick(), LOOP_TICK_MS);
   }
 
+  /** Never throws: it runs in a timer, where an error ends the app. */
   private tick(): void {
+    try {
+      this.runTick();
+    } catch (error) {
+      this.logProblem('the loop tick', error);
+    }
+  }
+
+  private runTick(): void {
     const now = this.nowMs();
     if (detectSleepWake(this.lastTickAtMs, now)) {
-      void this.handleSleepWake();
+      this.handleSleepWake().catch((error: unknown) =>
+        this.logProblem('waking up after sleep', error),
+      );
     }
     this.lastTickAtMs = now;
     this.storeBackups.runIfDue(now);
@@ -149,8 +160,16 @@ export class LoopService implements ILoopService, OnModuleInit, OnModuleDestroy 
     };
 
     for (const pick of pickInstancesToStart(deps)) {
-      void this.startPass(pick.instance);
+      // Recording how a pass ended writes to the store, so that can fail too.
+      this.startPass(pick.instance).catch((error: unknown) =>
+        this.logProblem(`recording the pass of agent ${pick.instance.id}`, error),
+      );
     }
+  }
+
+  private logProblem(what: string, error: unknown): void {
+    const cause = error as Error;
+    this.logging.logError(`Problem with ${what}: ${cause.message}`, cause);
   }
 
   private async startPass(instance: InstanceRecord): Promise<void> {
@@ -158,8 +177,8 @@ export class LoopService implements ILoopService, OnModuleInit, OnModuleDestroy 
       return;
     }
     this.activePasses.add(instance.id);
-    const runner = new PassRunner(this.passRunnerDeps());
     try {
+      const runner = new PassRunner(this.passRunnerDeps());
       const result = await runner.runPass(instance);
       this.events.record(
         { workspaceId: instance.workspaceId, instanceId: instance.id },
@@ -167,6 +186,7 @@ export class LoopService implements ILoopService, OnModuleInit, OnModuleDestroy 
         { runId: result.runId, outcome: result.outcome },
       );
     } catch (error) {
+      this.logProblem(`the pass of agent ${instance.id}`, error);
       const message =
         error instanceof Error ? error.message : 'pass_failed';
       this.events.record(
@@ -224,10 +244,11 @@ export class LoopService implements ILoopService, OnModuleInit, OnModuleDestroy 
           return false;
         },
         release: (workspaceId, runId) => {
-          this.writeLock.release(workspaceId, runId);
+          // First, because the store write can fail. The stored lock then goes stale by itself.
           if (this.workspacePasses.get(workspaceId) === runId) {
             this.workspacePasses.delete(workspaceId);
           }
+          this.writeLock.release(workspaceId, runId);
         },
       },
     };
