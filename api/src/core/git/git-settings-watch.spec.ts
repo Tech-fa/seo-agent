@@ -351,4 +351,28 @@ describe('git settings and hooks during the work of an agent', () => {
     expect(await propose()).toMatchObject(refused);
     expect(read('.git/modules/libs/sub/config')).toBe(before);
   });
+
+  it('puts back the shared settings when work starts in a second workspace of the repository', () => {
+    const before = read('.git/config');
+    write('site/index.html', 'home');
+    const first = startWork();
+    write('.git/config', `${before}[core]\n\tsshCommand = evil\n`);
+
+    const second = startWork(at('site'));
+    watch.endAgentWork(first);
+    watch.endAgentWork(second);
+
+    expect(read('.git/config')).toBe(before);
+  });
+
+  it('puts back the shared settings before a git command in a second workspace of the repository', async () => {
+    const before = read('.git/config');
+    write('site/index.html', 'home');
+    startWork();
+    write('.git/config', `${before}[core]\n\tsshCommand = evil\n`);
+
+    await service.preflight({ workspacePath: at('site'), publishBranch: 'main' });
+
+    expect(read('.git/config')).toBe(before);
+  });
 });

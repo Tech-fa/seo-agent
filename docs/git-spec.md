@@ -35,6 +35,7 @@ Git does not list files in `.git`, and changed settings can start a program in a
 - `AgentSessionService.prompt` keeps a copy before each prompt, in memory. Settings that the owner changes between two prompts are accepted.
 - `GitService` compares before every git command, and again after the build. A change is put back and recorded as `guard.refused`. `propose` then refuses the whole change.
 - At the end of the prompt a change is put back too, also when nothing was proposed.
+- Two workspaces can share a repository, so each check also covers the other workspaces where an agent works.
 - When the git folder itself was moved or replaced, no git command runs and no agent starts until a person puts it back.
 
 Watched: `config`, `config.worktree`, `commondir` and `hooks/` of the repository, of a linked worktree and of its submodules, the folder of `core.hooksPath`, scripts that a hook links to, and a new `.git` between the workspace and the repository.

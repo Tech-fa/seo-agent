@@ -92,8 +92,23 @@ export class GitSettingsWatch {
     if (isPutBack && watched.agents.length === 0) this.workspaces.delete(work.workspacePath);
   }
 
-  /** For a change that is found outside a proposal, so that no proposal can be refused for it. */
+  /**
+   * For a change that is found outside a proposal, so that no proposal can be refused for it.
+   * Workspaces can share a repository, so the work in the other ones is checked too.
+   */
   putBackAndRecord(workspacePath: string): void {
+    this.putBackOneAndRecord(workspacePath);
+    for (const other of this.workspaces.keys()) {
+      if (other === workspacePath) continue;
+      try {
+        this.putBackOneAndRecord(other);
+      } catch {
+        // Must not stop this workspace. Git commands in the other one stop, and the end of its work records it.
+      }
+    }
+  }
+
+  private putBackOneAndRecord(workspacePath: string): void {
     const refusal = this.putBack(workspacePath);
     if (!refusal) return;
     // Nothing tells which of the agents did it.
