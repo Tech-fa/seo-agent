@@ -383,6 +383,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 ## Changelog
 
 - SE-184: `seo.index_report` also re-inspects pages that are in the report only because of their last inspection (indexed but not in the sitemap, soft 404), so a deleted page leaves it. It reads only the inspections of the current property, because Google refuses pages outside it.
+- SE-186: An agent kind created in the app stays registered when it is off, like a pack, so it can be turned on again. Check `enabled`, not only `getRegistered`. The registry's `disabled` list holds refused packs only.
 - SE-185: The daily job `changed-page-inspections` inspects the page of each observed change until its first crawl is known. Jobs that inspect pages go through `runInspectionJob` (`index-coverage/jobs.ts`), which keeps the quota, stores the answer and reports a lost property.
 - SE-182: An approved email is set to `maybe_sent`, and its contact recorded, just before it goes to Gmail. Only a clear refusal (`wasNotSent` in `mail.errors.ts`) sets it back to `approved`; otherwise the owner decides on the approvals screen (`POST /api/approvals/:id/maybe-sent`).
 - SE-175: The headline and the rankings summary compare 28 full days with 28 full days, up to the last day with figures (`lastDayWithFigures` in `search-console/periods.ts`), so an unchanged site shows no fall.
