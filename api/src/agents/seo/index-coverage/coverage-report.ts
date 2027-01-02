@@ -43,7 +43,8 @@ function pageByUrl(pages: PageFacts[]): Map<string, PageFacts> {
   return map;
 }
 
-function inspectionByUrl(
+/** The latest inspection of each URL. */
+export function inspectionByUrl(
   inspections: InspectionSnapshot[],
 ): Map<string, InspectionSnapshot> {
   const map = new Map<string, InspectionSnapshot>();
