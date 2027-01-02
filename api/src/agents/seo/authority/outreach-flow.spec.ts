@@ -113,6 +113,9 @@ const email = {
   contactKind: 'first',
 };
 
+const UNCLEAR = Object.assign(new Error('no answer'), { status: 503 });
+const REFUSED = Object.assign(new Error('too many'), { status: 429 });
+
 const directory = {
   directoryUrl: 'https://directory.example/submit',
   directoryId: 'dir-1',
@@ -241,12 +244,138 @@ describe('outreach drafts (AC-3)', () => {
 
   it('keeps an approved email for a later pass when Gmail cannot be reached', async () => {
     await app.call('seo.outreach_draft', email);
-    app.sendRaw.mockRejectedValueOnce(new Error('network down'));
+    app.sendRaw.mockRejectedValueOnce(
+      Object.assign(new Error('network down'), { code: 'ENOTFOUND' }),
+    );
 
     await expect(app.approveAndRun()).rejects.toThrow('network down');
 
     const executed = await app.approvals.executeApprovedForInstance(INSTANCE);
     expect(executed[0]).toMatchObject({ status: 'executed' });
+  });
+
+  it.each([
+    ['a server error', { status: 503 }],
+    ['a time-out at Google', { status: 408 }],
+    ['a broken connection', { code: 'ECONNRESET' }],
+  ])('does not send again by itself after %s', async (_what, details) => {
+    await app.call('seo.outreach_draft', email);
+    app.sendRaw.mockRejectedValueOnce(Object.assign(new Error('no answer'), details));
+
+    await app.approveAndRun();
+    await app.approvals.executeApprovedForInstance(INSTANCE);
+
+    expect(app.sendRaw).toHaveBeenCalledTimes(1);
+    expect(app.approvals.listPending()).toEqual([
+      expect.objectContaining({
+        status: 'maybe_sent',
+        executionDetail: expect.stringContaining('may have been sent') as string,
+      }),
+    ]);
+  });
+
+  it('goes on with the other approved actions after an email that may have been sent', async () => {
+    await app.call('seo.outreach_draft', email);
+    await app.call('seo.directory_submit_draft', directory);
+    const [first, second] = app.approvals.listPending();
+    await app.approvals.approve(first!.id);
+    await app.approvals.approve(second!.id);
+    app.sendRaw.mockRejectedValueOnce(UNCLEAR);
+
+    const executed = await app.approvals.executeApprovedForInstance(INSTANCE);
+
+    expect(executed.map((row) => row.status)).toEqual(['maybe_sent', 'executed']);
+  });
+
+  it('has stored that the email may be sent, and its contact, before Gmail gets it', async () => {
+    await app.call('seo.outreach_draft', email);
+    let stored: unknown;
+    app.sendRaw.mockImplementationOnce(async () => {
+      stored = [
+        app.approvals.listPending().map((row) => row.status),
+        app.store.count(CONTACTS_COLLECTION),
+      ];
+      return { id: 'gmail-1' };
+    });
+
+    await app.approveAndRun();
+
+    expect(stored).toEqual([['maybe_sent'], 1]);
+  });
+
+  it('counts the contact when it is unclear whether the email went out', async () => {
+    await app.call('seo.outreach_draft', email);
+    app.sendRaw.mockRejectedValueOnce(UNCLEAR);
+    await app.approveAndRun();
+
+    const answer = await app.call('seo.outreach_draft', { ...email, to: 'other@partner.example' });
+
+    expect(answer).toBe('Already sent a first contact to someone at partner.example');
+  });
+
+  it('sends the email once more when the owner asks for it', async () => {
+    await app.call('seo.outreach_draft', email);
+    app.sendRaw.mockRejectedValueOnce(UNCLEAR);
+    const [unclear] = await app.approveAndRun();
+
+    app.approvals.decideMaybeSent(unclear!.id, true);
+    const [executed] = await app.approvals.executeApprovedForInstance(INSTANCE);
+
+    expect(executed).toMatchObject({ status: 'executed', messageId: 'gmail-1' });
+    expect(executed!.executionDetail).toBeUndefined();
+    expect(app.store.find(CONTACTS_COLLECTION, {})).toEqual([
+      expect.objectContaining({ email: email.to, messageId: 'gmail-1' }),
+    ]);
+  });
+
+  it('sends nothing more when the owner leaves it at that', async () => {
+    await app.call('seo.outreach_draft', email);
+    app.sendRaw.mockRejectedValueOnce(UNCLEAR);
+    const [unclear] = await app.approveAndRun();
+
+    app.approvals.decideMaybeSent(unclear!.id, false);
+    await app.approvals.executeApprovedForInstance(INSTANCE);
+
+    expect(app.sendRaw).toHaveBeenCalledTimes(1);
+    expect(app.approvals.listPending()).toEqual([]);
+    expect(app.store.count(CONTACTS_COLLECTION)).toBe(1);
+  });
+
+  it('can send later, without a contact so far, after a 429', async () => {
+    await app.call('seo.outreach_draft', email);
+    app.sendRaw.mockRejectedValueOnce(REFUSED);
+
+    await expect(app.approveAndRun()).rejects.toThrow('too many');
+    expect(app.store.count(CONTACTS_COLLECTION)).toBe(0);
+
+    const [executed] = await app.approvals.executeApprovedForInstance(INSTANCE);
+    expect(executed).toMatchObject({ status: 'executed' });
+    expect(app.sendRaw).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the contact of the first try when Google refuses the second', async () => {
+    await app.call('seo.outreach_draft', email);
+    app.sendRaw.mockRejectedValueOnce(UNCLEAR).mockRejectedValueOnce(REFUSED);
+    const [unclear] = await app.approveAndRun();
+    app.approvals.decideMaybeSent(unclear!.id, true);
+
+    await expect(app.approvals.executeApprovedForInstance(INSTANCE)).rejects.toThrow('too many');
+
+    expect(app.approvals.get(unclear!.id)).toMatchObject({ status: 'approved' });
+    expect(app.store.count(CONTACTS_COLLECTION)).toBe(1);
+  });
+
+  it('keeps the decision the owner made while the email was being sent', async () => {
+    await app.call('seo.outreach_draft', email);
+    app.sendRaw.mockImplementationOnce(async () => {
+      app.approvals.decideMaybeSent(app.approvals.listPending()[0]!.id, false);
+      throw REFUSED;
+    });
+    await expect(app.approveAndRun()).rejects.toThrow('too many');
+
+    await app.approvals.executeApprovedForInstance(INSTANCE);
+
+    expect(app.sendRaw).toHaveBeenCalledTimes(1);
   });
 
   it('sends a follow-up eight days after the first contact', async () => {

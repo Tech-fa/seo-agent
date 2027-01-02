@@ -13,6 +13,7 @@ interface ApprovalRow {
   actionType: string;
   summary: string;
   status: string;
+  executionDetail?: string;
   draft: Record<string, unknown>;
 }
 
@@ -110,6 +111,15 @@ async function reject(id: string): Promise<void> {
   await load();
 }
 
+async function decideMaybeSent(id: string, sendAgain: boolean): Promise<void> {
+  await fetch(`/api/approvals/${id}/maybe-sent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sendAgain }),
+  });
+  await load();
+}
+
 function questionsOf(row: ApprovalRow): string[] {
   return row.actionType === NEW_PAGE_QUESTION_ACTION_TYPE &&
     Array.isArray(row.draft.questions)
@@ -171,7 +181,34 @@ function diffText(row: ApprovalRow): string {
         <span class="meta">{{ row.actionType }} · {{ row.instanceId }}</span>
       </header>
 
-      <div v-if="row.actionType === MAIL_SEND_ACTION_TYPE" class="body">
+      <template v-if="row.status === 'maybe_sent'">
+        <p class="error" :data-testid="`maybe-sent-${row.id}`">
+          This email may have been sent. Look in the Sent folder of your Gmail
+          before you send it again.
+        </p>
+        <p v-if="row.executionDetail" class="meta">{{ row.executionDetail }}</p>
+        <p>To: {{ row.draft.to }}</p>
+        <p>Subject: {{ row.draft.subject }}</p>
+        <pre class="diff">{{ row.draft.body }}</pre>
+        <div class="actions">
+          <button
+            type="button"
+            :data-testid="`send-again-${row.id}`"
+            @click="decideMaybeSent(row.id, true)"
+          >
+            Send again
+          </button>
+          <button
+            type="button"
+            :data-testid="`not-again-${row.id}`"
+            @click="decideMaybeSent(row.id, false)"
+          >
+            Do not send again
+          </button>
+        </div>
+      </template>
+
+      <div v-else-if="row.actionType === MAIL_SEND_ACTION_TYPE" class="body">
         <label>
           Subject
           <input
@@ -252,7 +289,7 @@ function diffText(row: ApprovalRow): string {
 
       <pre v-else class="diff">{{ JSON.stringify(row.draft, null, 2) }}</pre>
 
-      <label class="reject-note">
+      <label v-if="row.status !== 'maybe_sent'" class="reject-note">
         Reject note
         <input
           v-model="rejectNotes[row.id]"
@@ -260,7 +297,7 @@ function diffText(row: ApprovalRow): string {
         />
       </label>
 
-      <div class="actions">
+      <div v-if="row.status !== 'maybe_sent'" class="actions">
         <button
           type="button"
           :disabled="questionsOf(row).length > 0 && !hasAnswer(row)"

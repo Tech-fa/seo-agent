@@ -12,6 +12,7 @@ import { EventsService } from '../store/events.service';
 import { StoreService } from '../store/store.service';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 import type { IWorkspacesService } from '../workspaces/workspaces.service.interface';
+import { wasNotSent } from './mail.errors';
 import { MailService } from './mail.service';
 import { buildWeeklySummary } from './weekly-summary-content';
 import {
@@ -22,15 +23,6 @@ import {
 
 const CHECK_INTERVAL_MS = 60_000;
 const RETRY_AFTER_MS = 15 * 60_000;
-
-/** Errors for a connection that was never made. */
-const NOT_CONNECTED = ['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED'];
-
-/** Google refused the email or was never reached. After any other error it may have been sent. */
-function wasNotSent(error: unknown): boolean {
-  const { status, code } = error as { status?: number; code?: string };
-  return status ? status < 500 && status !== 408 : NOT_CONNECTED.includes(code ?? '');
-}
 
 @Injectable()
 export class WeeklySummaryService implements OnModuleInit, OnModuleDestroy {

@@ -8,10 +8,15 @@ export const APPROVAL_TTL_DAYS = 14;
 export type ApprovalStatus =
   | 'pending'
   | 'approved'
+  /** An email that may have gone out. It is not sent again until the owner says so. */
+  | 'maybe_sent'
   | 'rejected'
   | 'executed'
   | 'failed'
   | 'expired';
+
+/** What the owner still has to decide on. */
+export const OWNER_DECISION_STATUSES: ApprovalStatus[] = ['pending', 'maybe_sent'];
 
 export interface ChangeRevertDraft {
   changeId: string;

@@ -17,7 +17,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 | FR-SEO-PACK-01 | The pack manifest shall require a git workspace with an origin, the Google connection with Search Console and Analytics read-only scopes, and the platform's browser, mail and git capabilities. | M |
 | FR-SEO-PACK-02 | The settings schema shall hold: Search Console property, GA4 property, brand words, accepted hosts, budgets (page changes per day, new pages per week, outreach per day, indexing requests per day), measurement thresholds, and approval defaults (page change auto; new page, directory submission and outreach approve; request indexing auto). | M |
 | FR-SEO-PACK-03 | The pack shall seed the task catalog of section 3 and register summary providers for rankings, findings, index state, changes under observation and the contact ledger. | M |
-| FR-SEO-PACK-04 | The pack's headline metric for the home screen is 28-day organic clicks, from the property totals, with the trend against the previous 28 days. | S |
+| FR-SEO-PACK-04 | The pack's headline metric for the home screen is 28-day organic clicks, from the property totals, with the trend against the previous 28 days. Both periods end at the last day with figures, as in the rankings summary. | S |
 
 ## 2. Requirements
 
@@ -109,7 +109,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 |---|---|---|
 | FR-SEO-RANK-01 | The evaluator's baseline is 28 days before the change: clicks, impressions and impressions-weighted position for each query with at least 10 impressions on the changed page, and in total. The page address is brought into the full form that Google uses (`https://WWW.example.com` becomes `https://www.example.com/`, without `#…`) for the baseline, the crawl, the control and the verdict. | M |
 | FR-SEO-RANK-02 | A change is live when the live page (rendered in Chrome for SPA sites) shows the changed element; checked every 15 minutes for 48 hours, then the change is stuck and you are told. | M |
-| FR-SEO-RANK-03 | The window starts at Google's first crawl after live (URL Inspection), or 7 days after live while no crawl is known, and lasts 21 days. A first crawl found later moves it once; later crawls never do. | M |
+| FR-SEO-RANK-03 | The window starts at Google's first crawl after live (URL Inspection), or 7 days after live while no crawl is known, and lasts 21 days. A first crawl found later moves it once; later crawls never do. The page is inspected daily until its first crawl is known. | M |
 | FR-SEO-RANK-04 | Verdict: revert when the page's weighted position worsens by more than 3 beyond the control (the site's unchanged pages over the same days) or its clicks fall by more than 25% beyond the control, with at least 100 impressions in the window; inconclusive with fewer, when the control has no impressions before or after the change, or when the Search Console property changed after the commit; keep otherwise, also when the page had no impressions before the change, because it had no position or clicks to lose. For a new page: revert only if an existing page loses more than 25% of clicks beyond the control on the same queries. | M |
 | FR-SEO-RANK-05 | The before-and-after (per query numbers and daily series) is written to the change and shown as a view; the instance has an overview view of clicks, impressions, position and key events with change markers. | M |
 

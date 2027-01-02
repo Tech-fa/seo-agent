@@ -8,7 +8,8 @@ Pack implementation lives under `api/src/agents/seo/index-coverage/`.
 - **Decisions (`seo.index_decide`):** `{ url, decision: index|exclude, reason }` for URLs in **sitemap not indexed**; refuses missing reason or unknown URLs. **Exclude** writes an `index-exclude` recommendation finding. Excluding the same URL again updates its open finding; a later **index** decision marks it fixed.
 - **Sitemap submit:** Daily job `sitemap-stale-submit` submits when content hash changed since last submission, or last Search Console read had errors and is older than 7 days (`seo_sitemap_tracking`). Uses Search Console API (`seo.sitemaps_submit` path).
 - **Request indexing (`seo.index_request`):** For URLs with an **index** decision, HTTP 200, indexable (no `noindex`), in the sitemap, within **10/day** `seo.indexRequest` budget (D2). Drives Search Console in Chrome (inspection bar → Request indexing). Creates `seo_index_followups` and re-inspects via API daily for up to 7 days (`index-followups` job). A failure is stored for its agent, shown in the `index_state` summary, and does not stop the other agents. When the account no longer has the property, the agent waits with `no_property`.
-- **Summary provider `index_state`:** Text summary from the latest coverage report and pending follow-ups.
+- **Changed pages:** The daily job `changed-page-inspections` inspects the page of each observed change until Google's first crawl after it went live is known (FR-SEO-RANK-03), because Google tells the latest crawl only. It skips a page already inspected that day, stays within the daily inspection quota, and does nothing without a Search Console connection. A page that Google refuses does not stop the others; the failure is shown in the `index_state` summary.
+- **Summary provider `index_state`:** Text summary from the latest coverage report, pending follow-ups, and failures of the two daily inspection jobs.
 
 ## Collections
 

@@ -8,6 +8,10 @@ export {
   INDEX_REQUEST_BUDGET_KEY,
 } from './request-indexing';
 export { indexCoverageTools } from './tools';
-export { runIndexFollowupsJob, runSitemapStaleSubmitJob } from './jobs';
+export {
+  runChangedPageInspectionsJob,
+  runIndexFollowupsJob,
+  runSitemapStaleSubmitJob,
+} from './jobs';
 export { summarizeIndexCoverage } from './summarize-index';
 export * from './types';

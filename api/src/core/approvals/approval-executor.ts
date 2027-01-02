@@ -1,6 +1,6 @@
 import type { AgentsService } from '../agents/agents.service';
 import type { GitService } from '../git/git.service';
-import type { ApprovalRecord, RepoChangeDraft } from './approval.types';
+import { APPROVALS_COLLECTION, type ApprovalRecord, type RepoChangeDraft } from './approval.types';
 import {
   BROWSER_SUBMIT_ACTION_TYPE,
   CHANGE_REVERT_ACTION_TYPE,
@@ -8,7 +8,7 @@ import {
   REPO_CHANGE_ACTION_TYPE,
 } from './platform-action-types';
 import type { ChangeRevertDraft } from './approval.types';
-import { MailPolicyError } from '../mail/mail.errors';
+import { MailMaybeSentError, MailPolicyError } from '../mail/mail.errors';
 import type { MailService } from '../mail/mail.service';
 import type { OutboundMailDraft } from '../mail/mail.service.interface';
 import type { BrowserService } from '../browser/browser.service';
@@ -236,6 +236,11 @@ async function executeMailSend(
       instanceId: approval.instanceId,
       kindId,
       draft: approval.draft as OutboundMailDraft,
+      approvalId: approval.id,
+      // Stored before the sending, so that even a crash cannot send the email twice.
+      beforeSend: () => {
+        deps.store.patch(APPROVALS_COLLECTION, approval.id, { status: 'maybe_sent' });
+      },
     });
     return { ok: true, patch: { status: 'executed', messageId } };
   } catch (error) {
@@ -245,6 +250,16 @@ async function executeMailSend(
         ok: false,
         patch: { status: 'failed', executionDetail: error.message },
       };
+    }
+    if (error instanceof MailMaybeSentError) {
+      return {
+        ok: false,
+        patch: { status: 'maybe_sent', executionDetail: error.message },
+      };
+    }
+    // Not sent. The owner can have decided during the sending; that decision stays.
+    if (deps.store.get(APPROVALS_COLLECTION, approval.id)?.status === 'maybe_sent') {
+      deps.store.patch(APPROVALS_COLLECTION, approval.id, { status: 'approved' });
     }
     throw error;
   }

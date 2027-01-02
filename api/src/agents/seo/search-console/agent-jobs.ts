@@ -2,7 +2,7 @@ import type { IStoreService, StoreDocument } from '../../../core/sdk';
 import { errorText } from './google-errors';
 import { SEO_PULL_STATE_COLLECTION } from './types';
 
-export type AgentJob = 'search-console-pull' | 'index-followups';
+export type AgentJob = 'search-console-pull' | 'index-followups' | 'changed-page-inspections';
 
 function errorId(instanceId: string, job: AgentJob): string {
   return `${instanceId}:${job}`;
