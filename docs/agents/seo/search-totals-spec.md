@@ -24,6 +24,10 @@ Google counts pages and the property differently. Page totals are never added up
 - With query rows, a page is judged by the queries it had in the baseline, as before.
 - A new page is judged by the clicks other pages lose on its queries. That, and its control, come from query rows for both periods.
 
+## The days that are compared
+
+Search Console is about three days late. The headline and the rankings summary compare the 28 days up to the last day with figures with the 28 days before, not the days up to today. `lastDayWithFigures` in `periods.ts` gives that day, also for `seo.rankings_declines`.
+
 ## Still from query rows
 
 `seo.rankings_declines` needs the queries of a page to see whether its searches moved, so it compares query rows in both periods. Clicks without a visible query are missing there.

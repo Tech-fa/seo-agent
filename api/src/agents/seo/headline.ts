@@ -1,5 +1,8 @@
 import type { IStoreService } from '../../core/sdk';
-import { findSiteRows, lastDays, totalsSource } from './search-console/totals';
+import { isInPeriod, lastDayWithFigures, periodsUntil } from './search-console/periods';
+import { findSiteRows, totalsSource } from './search-console/totals';
+
+const LABEL = '28-day organic clicks';
 
 export interface SeoHeadlineMetric {
   label: string;
@@ -13,19 +16,12 @@ interface RankingDoc {
   clicks?: number;
 }
 
-function parseDateKey(date: string): number {
-  return Date.parse(date.length === 10 ? `${date}T00:00:00Z` : date);
-}
-
+/** Compares the 28 days that end on `lastDay` with the 28 days before. */
 export function computeSeoHeadlineFromRows(
   rows: RankingDoc[],
-  now = new Date(),
+  lastDay: string,
 ): SeoHeadlineMetric {
-  const end = now.getTime();
-  const msDay = 86_400_000;
-  const currentStart = end - 28 * msDay;
-  const previousStart = end - 56 * msDay;
-
+  const periods = periodsUntil(lastDay);
   let current = 0;
   let previous = 0;
 
@@ -33,10 +29,9 @@ export function computeSeoHeadlineFromRows(
     if (!row.date || typeof row.clicks !== 'number') {
       continue;
     }
-    const t = parseDateKey(row.date);
-    if (t >= currentStart && t < end) {
+    if (isInPeriod(row.date, periods.current)) {
       current += row.clicks;
-    } else if (t >= previousStart && t < currentStart) {
+    } else if (isInPeriod(row.date, periods.previous)) {
       previous += row.clicks;
     }
   }
@@ -45,7 +40,7 @@ export function computeSeoHeadlineFromRows(
     previous === 0 ? (current > 0 ? 100 : 0) : ((current - previous) / previous) * 100;
 
   return {
-    label: '28-day organic clicks',
+    label: LABEL,
     value: current,
     previousValue: previous,
     trend: Math.round(trend * 10) / 10,
@@ -55,12 +50,15 @@ export function computeSeoHeadlineFromRows(
 export function computeSeoHeadline(
   store: IStoreService,
   instanceId: string,
-  now = new Date(),
 ): SeoHeadlineMetric {
-  const range = lastDays(57, now);
+  const lastDay = lastDayWithFigures(store, instanceId);
+  if (!lastDay) {
+    return { label: LABEL, value: 0, previousValue: 0, trend: 0 };
+  }
+  const range = { start: periodsUntil(lastDay).previous.startDate, end: lastDay };
   const source = totalsSource(store, instanceId, range.start);
   return computeSeoHeadlineFromRows(
     findSiteRows(store, instanceId, range, source) as RankingDoc[],
-    now,
+    lastDay,
   );
 }

@@ -17,7 +17,7 @@ The SEO agent works as an SEO employee for a site whose source is in a git works
 | FR-SEO-PACK-01 | The pack manifest shall require a git workspace with an origin, the Google connection with Search Console and Analytics read-only scopes, and the platform's browser, mail and git capabilities. | M |
 | FR-SEO-PACK-02 | The settings schema shall hold: Search Console property, GA4 property, brand words, accepted hosts, budgets (page changes per day, new pages per week, outreach per day, indexing requests per day), measurement thresholds, and approval defaults (page change auto; new page, directory submission and outreach approve; request indexing auto). | M |
 | FR-SEO-PACK-03 | The pack shall seed the task catalog of section 3 and register summary providers for rankings, findings, index state, changes under observation and the contact ledger. | M |
-| FR-SEO-PACK-04 | The pack's headline metric for the home screen is 28-day organic clicks, from the property totals, with the trend against the previous 28 days. | S |
+| FR-SEO-PACK-04 | The pack's headline metric for the home screen is 28-day organic clicks, from the property totals, with the trend against the previous 28 days. Both periods end at the last day with figures, as in the rankings summary. | S |
 
 ## 2. Requirements
 

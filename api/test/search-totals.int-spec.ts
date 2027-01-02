@@ -255,7 +255,7 @@ describe('Search Console totals with hidden queries', () => {
       });
       // Not the 150 clicks and 1,800 impressions of the pages together.
       expect(await tool({})).toMatchObject({ clicks: 140, impressions: 1500, position: 6, source: 'totals', visibleQueryClicks: 20, hiddenClickShare: 0.857 });
-      expect(computeSeoHeadline(store, 'i', new Date('2026-12-21T00:00:00Z'))).toMatchObject({
+      expect(computeSeoHeadline(store, 'i')).toMatchObject({
         value: 28 * 14, previousValue: 28 * 14, trend: 0,
       });
     });
@@ -301,7 +301,7 @@ describe('Search Console totals with hidden queries', () => {
       store.delete('seo_pull_state', 'i:totals');
       expect(await tool(range)).toMatchObject({ clicks: 40 * 300, rowCount: 12_000, source: 'queries' });
       expect(await tool({ ...range, page: PAGE })).toMatchObject({ clicks: 40 * 150 });
-      expect(computeSeoHeadline(store, 'i', new Date('2026-12-21T00:00:00Z')).value).toBe(28 * 300);
+      expect(computeSeoHeadline(store, 'i').value).toBe(28 * 300);
     });
 
     it('choose the important pages by all their impressions', async () => {
@@ -333,6 +333,63 @@ describe('Search Console totals with hidden queries', () => {
       } finally {
         jest.useRealTimers();
       }
+    });
+
+    describe('three days after the last day with figures', () => {
+      const ctx = (): PackSummaryContext => ({ store, instanceId: 'i', workspaceId: 'w' }) as unknown as PackSummaryContext;
+      const clicksPerDay = (clicks: (date: string) => number): Google => ({
+        queries: (date) => [[PAGE, 'roof', clicks(date), 100]],
+        pages: (date) => [[PAGE, clicks(date), 100]],
+        site: (date) => [clicks(date), 100],
+      });
+      const pullAt = async (data: Google): Promise<void> => {
+        await pull(data);
+        putPullState(store, 'i', 'w', { property: SITE, dataThrough: '2026-12-20' });
+      };
+
+      beforeEach(() => {
+        jest.useFakeTimers({ now: NOW, doNotFake: ['nextTick', 'setImmediate'] });
+      });
+      afterEach(() => {
+        jest.useRealTimers();
+      });
+
+      it('show no trend and no movers for the same clicks every day', async () => {
+        await pullAt(clicksPerDay(() => 20));
+        expect(computeSeoHeadline(store, 'i')).toMatchObject({ value: 560, previousValue: 560, trend: 0 });
+        const text = await summarizeSearchConsoleRankings(ctx());
+        expect(text).toContain('Clicks (28d): 560.');
+        expect(text).toContain(`${PAGE} (560 clicks)`);
+        expect(text).toContain('Movers: none yet');
+        expect(text).toContain('Data through 2026-12-20');
+      });
+
+      it('show a real fall', async () => {
+        await pullAt(clicksPerDay((date) => (date >= '2026-11-23' ? 10 : 20)));
+        expect(computeSeoHeadline(store, 'i')).toMatchObject({ value: 280, previousValue: 560, trend: -50 });
+        expect(await summarizeSearchConsoleRankings(ctx())).toContain(`Movers: ${PAGE} (-280 clicks vs prior 28d)`);
+      });
+
+      it('end on the last day Google has when it is later than usual', async () => {
+        const steady = clicksPerDay(() => 20);
+        const isThere = (date: string): boolean => date <= '2026-12-18';
+        await pullAt({
+          queries: (date) => (isThere(date) ? steady.queries(date) : []),
+          pages: (date) => (isThere(date) ? steady.pages(date) : []),
+          site: (date) => (isThere(date) ? steady.site(date) : null),
+        });
+        store.put('seo_pull_state', { id: 'i:dates', instanceId: 'i', first: '2026-09-21', last: '2026-12-18' });
+        expect(computeSeoHeadline(store, 'i')).toMatchObject({ value: 560, previousValue: 560, trend: 0 });
+        const text = await summarizeSearchConsoleRankings(ctx());
+        expect(text).toContain('Movers: none yet');
+        expect(text).toContain('Data through 2026-12-18');
+      });
+    });
+
+    it('have no trend before the first pull', async () => {
+      expect(computeSeoHeadline(store, 'i')).toMatchObject({ value: 0, previousValue: 0, trend: 0 });
+      const ctx = { store, instanceId: 'i', workspaceId: 'w' } as unknown as PackSummaryContext;
+      expect(await summarizeSearchConsoleRankings(ctx)).toBe('No Search Console data has been pulled yet.');
     });
 
     it('are the same in the list of important pages', async () => {
