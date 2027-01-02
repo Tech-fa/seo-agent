@@ -381,6 +381,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 
 ## Changelog
 
+- SE-180: The verdict of a `page` change does not read position 0 of a period without impressions as a place: a page without impressions before is not judged by position or clicks, and without figures of other pages in both periods the verdict is `inconclusive`.
 - SE-177: The guard refuses a change when the diff cannot be read, is over 10 MB or hides a page as binary (`-diff`, UTF-16), and makes the diff with fixed options whatever the git settings are.
 - SE-178: Ids in `seo_index_decisions` and `seo_index_followups` include the agent. Read and store the row an agent keeps for a URL with `getUrlRow` and `putUrlRow` (`api/src/agents/seo/url-rows.ts`), which also handle ids from before the update.
 - SE-176: The guard for changed page URLs compares the whole addresses of Search Console by host and path, and uses page totals, so it also protects pages whose queries Google does not name.
