@@ -21,6 +21,8 @@ jest.setTimeout(120_000);
 const OLD_ROWS = 100_001;
 const A = 'https://acme.example/a';
 const B = 'https://acme.example/b';
+/** On the host of the example profile. */
+const ABOUT = 'https://example.com/about';
 const OLD_PAGE = 'https://acme.example/old';
 
 describe('a site with more old ranking rows than the old limits', () => {
@@ -52,9 +54,8 @@ describe('a site with more old ranking rows than the old limits', () => {
         put(A, daysAgo, daysAgo % 2 ? 11 : 13);
         put(B, daysAgo, 12);
       }
-      // The guard compares with the path in the profile.
-      put('/about', 10, 15);
-      put('/retired', 100, 15);
+      put(ABOUT, 10, 15);
+      put('https://example.com/retired', 100, 15);
     });
     for (const finalUrl of [A, B]) {
       store.put('seo_pages', { instanceId: 'i', finalUrl, title: 'Home', h1s: [], headings: [], internalLinks: [], jsonLd: [] });
@@ -63,7 +64,7 @@ describe('a site with more old ranking rows than the old limits', () => {
 
   it('lists the important pages of the last 28 days', async () => {
     expect(await run('onpage_important_urls')).toMatchObject({
-      urls: [{ url: A, impressions: 200 }, { url: B, impressions: 200 }, { url: '/about', impressions: 20 }],
+      urls: [{ url: A, impressions: 200 }, { url: B, impressions: 200 }, { url: ABOUT, impressions: 20 }],
     });
   });
 

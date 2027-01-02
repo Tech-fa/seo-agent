@@ -1,13 +1,16 @@
 import { posix } from 'node:path';
-import type { PackGuardContext } from '../../../core/sdk';
-import type { SeoDiscoveryProfile } from '../profile.types';
+import type { PackGuardContext, PackSummaryContext } from '../../../core/sdk';
+import { isSameDomain } from '../crawl/wrong-domain';
 import { hasPageFileName } from '../newpage/page-files';
+import { comparablePath } from '../newpage/parse-content';
 import {
   isNewPageChangeKind,
   newPageSourcePath,
   targetPagePath,
 } from '../newpage/quality-gate';
-import { lastDays } from '../search-console/totals';
+import type { SeoDiscoveryProfile } from '../profile.types';
+import { hostFromDomainValue } from '../search-console/property-match';
+import { findPageRows, lastDays, totalsSource } from '../search-console/totals';
 
 export function readSeoDiscoveryProfile(
   ctx: Pick<PackGuardContext, 'instanceProfile'>,
@@ -19,15 +22,29 @@ export function readSeoDiscoveryProfile(
   return raw as SeoDiscoveryProfile;
 }
 
-export function impressionsLast90Days(
+/** The paths, as `comparablePath` gives them, of the site's pages that Google showed in the last 90 days. */
+export function pathsWithImpressionsLast90Days(
   ctx: Pick<PackGuardContext, 'guardSupplement'>,
-  pagePath: string,
-): number {
-  const { rankingsOfPage } = (ctx.guardSupplement ?? {}) as {
-    rankingsOfPage?: (page: string, since: string) => { impressions?: unknown }[];
-  };
-  const rows = rankingsOfPage?.(pagePath, lastDays(90).start) ?? [];
-  return rows.reduce((total, row) => total + Number(row.impressions ?? 0), 0);
+  profile: SeoDiscoveryProfile,
+): Set<string> {
+  const searchData = ctx.guardSupplement?.searchData as
+    | Pick<PackSummaryContext, 'store' | 'instanceId'>
+    | undefined;
+  if (!searchData) {
+    return new Set();
+  }
+  const { store, instanceId } = searchData;
+  const site = new URL(`https://${hostFromDomainValue(profile.domain.value)}`);
+  const range = lastDays(90);
+  const rows = findPageRows(store, instanceId, range, totalsSource(store, instanceId, range.start));
+  const shown = new Set(
+    rows.filter(({ impressions }) => Number(impressions) > 0).map(({ page }) => String(page)),
+  );
+  return new Set(
+    [...shown]
+      .filter((page) => URL.canParse(page) && isSameDomain(site, new URL(page)))
+      .map(comparablePath),
+  );
 }
 
 function collectAllowedSourcePaths(profile: SeoDiscoveryProfile): Set<string> {
