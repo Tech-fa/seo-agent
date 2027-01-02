@@ -1,4 +1,5 @@
 import { forwardRef, Module } from '@nestjs/common';
+import { GitSettingsModule } from '../git/git-settings.module';
 import { InstancesModule } from '../instances/instances.module';
 import { StoreModule } from '../store/store.module';
 import { ToolsModule } from '../tools/tools.module';
@@ -12,6 +13,7 @@ import { TranscriptService } from './transcript.service';
 @Module({
   imports: [
     StoreModule,
+    GitSettingsModule,
     forwardRef(() => InstancesModule),
     forwardRef(() => WorkspacesModule),
     forwardRef(() => ToolsModule),

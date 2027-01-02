@@ -6,6 +6,7 @@ import {
 import { InstanceSessionManager } from './session-manager';
 import { TranscriptService } from './transcript.service';
 import { InstanceStreamService } from './instance-stream.service';
+import { GitSettingsWatch } from '../git/git-settings-watch';
 import { EventsService } from '../store/events.service';
 import { InstancesService } from '../instances/instances.service';
 import type { IInstancesService } from '../instances/instances.service.interface';
@@ -41,6 +42,7 @@ export class AgentSessionService
     private readonly workspaces: IWorkspacesService,
     @Inject(forwardRef(() => ToolsService))
     private readonly tools: IToolsService,
+    private readonly gitSettings: GitSettingsWatch,
   ) {}
 
   onModuleInit(): void {
@@ -92,7 +94,17 @@ export class AgentSessionService
     text: string,
   ): Promise<PromptRunResult> {
     const manager = this.getOrCreateManager(instanceId);
-    return manager.prompt(runId, text);
+    const work = {
+      workspacePath: manager.workspaceRoot,
+      workspaceId: manager.workspaceId,
+      instanceId,
+    };
+    this.gitSettings.startAgentWork(work);
+    try {
+      return await manager.prompt(runId, text);
+    } finally {
+      this.gitSettings.endAgentWork(work);
+    }
   }
 
   async cancelPrompt(instanceId: string): Promise<void> {

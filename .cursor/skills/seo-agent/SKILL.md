@@ -81,6 +81,7 @@ Core modules (spec §7): `store`, `workspaces`, `agents`, `instances`, `tasks`, 
 
 - **GitService** (`api/src/core/git/`): preflight, propose, applyDraft, revert, `patchGuardSettings`. Git via `git-exec.ts` (child_process argument arrays only; no `--force`; `git-exec.spec.ts` asserts safety).
 - **Guard:** platform rules in `guard/platform-rules.ts` plus pack `guardRules` (fail-closed); optional workspace extras; refusals restore the tree and record via `ChangesService` / `guard.refused` events.
+- **Git settings and hooks:** `GitSettingsWatch` (`git-settings-watch.ts`) keeps a copy during each prompt and puts changes back. In `GitService` run git only through `this.git`, which checks first. It has its own `GitSettingsModule`, because importing `GitModule` in the agent session breaks the module load order.
 - **Diff text:** make every diff for the guard with `PATCH_OPTIONS` (`diff-collect.ts`). A diff that fails, is over 10 MB or hides a page as binary sets `diffProblem`, and `platform.readable-diff` refuses it. Never fall back to an empty diff.
 - **Tool:** `git.propose` in `api/src/core/tools/git-tools.ts` (pass context supplies workspace path, publish branch, build command, origin).
 - **SDK:** `api/src/core/sdk/guard-rule.ts` (`GuardRule.inspect`).
@@ -383,6 +384,7 @@ Ticket runner uses `npm test` as `--test-cmd` unless a ticket says otherwise.
 ## Changelog
 
 - SE-189: An error in the loop tick, while waking up, or when a pass starts is logged (`LoopService.logProblem`) and no longer ends the app. An agent whose start failed is tried again at the next tick.
+- SE-188: The guard notices a change of git settings or hooks during the work of an agent before any git command runs, named or not and in any case, refuses it and puts the earlier files back.
 - SE-187: The task `request_confirm_indexing` may use `seo.index_request`. An agent gets only the tools its task lists, so `pack.spec.ts` fails when a tool of the SEO pack that is not `readOnly` is on no seed task.
 - SE-184: `seo.index_report` also re-inspects pages that are in the report only because of their last inspection (indexed but not in the sitemap, soft 404), so a deleted page leaves it. It reads only the inspections of the current property, because Google refuses pages outside it.
 - SE-186: An agent kind created in the app stays registered when it is off, like a pack, so it can be turned on again. Check `enabled`, not only `getRegistered`. The registry's `disabled` list holds refused packs only.

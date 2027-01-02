@@ -7,7 +7,8 @@ export interface GitFacts {
   gitBranch: string | null;
 }
 
-function runGit(cwd: string, args: string[]): string | null {
+/** Null when the command fails. */
+export function runGit(cwd: string, args: string[]): string | null {
   try {
     return execFileSync('git', args, {
       cwd,

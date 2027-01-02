@@ -6,6 +6,7 @@
  * {
  *   "prompts": [
  *     { "updates": [{ "sessionUpdate": "agent_message_chunk", "content": { "type": "text", "text": "hi" } }], "stopReason": "end_turn" },
+ *     { "writeFiles": { ".git/config": "text" } },
  *     { "exitDuringPrompt": true }
  *   ]
  * }
@@ -89,6 +90,10 @@ rl.on('line', (line) => {
     const finishPrompt = () => {
       if (scenario.exitDuringPrompt) {
         process.exit(0);
+      }
+
+      for (const [path, text] of Object.entries(scenario.writeFiles ?? {})) {
+        fs.writeFileSync(path, text);
       }
 
       for (const update of scenario.updates ?? []) {

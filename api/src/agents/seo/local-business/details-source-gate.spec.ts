@@ -8,6 +8,7 @@ import { AgentsService } from '../../../core/agents/agents.service';
 import { ChangesService } from '../../../core/changes/changes.service';
 import { collectLatestCommitDiff, collectWorkingTreeDiff } from '../../../core/git/diff-collect';
 import { defaultGitExec } from '../../../core/git/git-exec';
+import { GitSettingsWatch } from '../../../core/git/git-settings-watch';
 import { GitService } from '../../../core/git/git.service';
 import { EventsService } from '../../../core/store/events.service';
 import { SqliteStore } from '../../../core/store/sqlite-store';
@@ -536,7 +537,7 @@ describe('the rule in a proposed change', () => {
         manifest: { ...testPack.manifest, id: 'seo' },
         guardRules: seoGuardRules.filter(({ id }) => id === BUSINESS_DETAILS_SOURCE_RULE_ID),
       });
-      const service = new GitService(agents, new ChangesService(), events, store);
+      const service = new GitService(agents, new ChangesService(), events, store, new GitSettingsWatch(events));
       service.attachGitForTests(defaultGitExec);
       const propose = async (number: string): Promise<string> => {
         writeFileSync(join(fx.cloneDir, 'contact.html'), `<a href="tel:${number}">Call</a>\n`);

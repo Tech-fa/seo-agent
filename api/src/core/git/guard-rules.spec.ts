@@ -1,6 +1,7 @@
 import { PackRegistry } from '../agents/pack-registry';
 import { PLATFORM_GUARD_RULE } from './guard/platform-rule-ids';
 import { applyGuardSettingsPatch, matchExtraRules } from './guard/guard-settings';
+import { GitSettingsWatch } from './git-settings-watch';
 import { GitService } from './git.service';
 import { SqliteStore } from '../store/sqlite-store';
 import { StoreService } from '../store/store.service';
@@ -24,7 +25,7 @@ describe('guard rules settings (AC-6)', () => {
     events.attachForTests(sqlite);
     const agents = new AgentsService(store);
     agents.registerPackForTests(testPack);
-    gitService = new GitService(agents, new ChangesService(), events, store);
+    gitService = new GitService(agents, new ChangesService(), events, store, new GitSettingsWatch(events));
   });
 
   it('refuses disabling a platform rule', () => {
